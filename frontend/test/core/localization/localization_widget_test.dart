@@ -105,6 +105,12 @@ void main() {
         final screen = tester.element(find.byKey(const Key('login-screen')));
         expect(Localizations.localeOf(screen).languageCode, code);
         expect(find.text(l10n.welcome), findsOneWidget);
+        expect(find.bySemanticsIdentifier('login-email-field'), findsOneWidget);
+        expect(
+          find.bySemanticsIdentifier('login-password-field'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsIdentifier('login-button'), findsOneWidget);
         await tap(tester, 'login-button');
         expect(find.text(l10n.emailRequired), findsOneWidget);
         expect(find.text(l10n.passwordRequired), findsOneWidget);

@@ -3,12 +3,19 @@ name: Meal Plan generates a preview for each date
 ---
 - launchApp:
     clearState: true
-- tapOn: "Email"
+- extendedWaitUntil:
+    visible:
+      id: "login-email-field"
+    timeout: 30000
+- tapOn:
+    id: "login-email-field"
 - inputText: "android-qa@example.com"
-- tapOn: "Password"
+- tapOn:
+    id: "login-password-field"
 - inputText: "Mealio-Android-QA-123"
 - hideKeyboard
-- tapOn: "Login"
+- tapOn:
+    id: "login-button"
 - extendedWaitUntil:
     visible: ".*Android QA.*"
     timeout: 15000
