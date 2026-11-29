@@ -166,44 +166,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
               const SizedBox(height: 32),
-              TextFormField(
-                key: const Key('login-email-field'),
-                controller: _emailController,
-                validator: _validateEmail,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                decoration: InputDecoration(
-                  labelText: context.l10n.email,
-                  hintText: context.l10n.emailHint,
-                  prefixIcon: Icon(Icons.email_outlined),
+              Semantics(
+                identifier: 'login-email-field',
+                child: TextFormField(
+                  key: const Key('login-email-field'),
+                  controller: _emailController,
+                  validator: _validateEmail,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: InputDecoration(
+                    labelText: context.l10n.email,
+                    hintText: context.l10n.emailHint,
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('login-password-field'),
-                controller: _passwordController,
-                validator: _validatePassword,
-                obscureText: _obscurePassword,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.password],
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: context.l10n.password,
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                  suffixIcon: IconButton(
-                    tooltip: _obscurePassword
-                        ? context.l10n.showPassword
-                        : context.l10n.hidePassword,
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
-                    },
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+              Semantics(
+                identifier: 'login-password-field',
+                child: TextFormField(
+                  key: const Key('login-password-field'),
+                  controller: _passwordController,
+                  validator: _validatePassword,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.password,
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword
+                          ? context.l10n.showPassword
+                          : context.l10n.hidePassword,
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
                     ),
                   ),
                 ),
@@ -227,17 +233,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              FilledButton(
-                key: const Key('login-button'),
-                onPressed: isLoginInProgress ? null : _submit,
-                child: isLoginInProgress
-                    ? const SizedBox(
-                        key: Key('login-loading-indicator'),
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(context.l10n.login),
+              Semantics(
+                identifier: 'login-button',
+                child: FilledButton(
+                  key: const Key('login-button'),
+                  onPressed: isLoginInProgress ? null : _submit,
+                  child: isLoginInProgress
+                      ? const SizedBox(
+                          key: Key('login-loading-indicator'),
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(context.l10n.login),
+                ),
               ),
               const SizedBox(height: 24),
               TextButton(
