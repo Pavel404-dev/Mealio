@@ -24,8 +24,10 @@ today=$(date -u +%F)
 lunch_date=$(date -u -d "$today +2 days" +%F)
 dinner_date=$(date -u -d "$today +3 days" +%F)
 date_arguments=(
+  -e "LUNCH_DATE_ISO=$lunch_date"
   -e "LUNCH_DATE_INPUT=$(date -u -d "$lunch_date" +%m/%d/%Y)"
   -e "LUNCH_DATE_LABEL=$(LC_ALL=C date -u -d "$lunch_date" '+%A, %B %-d, %Y')"
+  -e "DINNER_DATE_ISO=$dinner_date"
   -e "DINNER_DATE_INPUT=$(date -u -d "$dinner_date" +%m/%d/%Y)"
   -e "DINNER_DATE_LABEL=$(LC_ALL=C date -u -d "$dinner_date" '+%A, %B %-d, %Y')"
 )
@@ -89,3 +91,4 @@ run_flow meal-plan-offline
 "${device[@]}" reverse tcp:8120 tcp:8120
 wait_for_backend
 run_flow meal-plan-retry
+run_flow meal-plan-range

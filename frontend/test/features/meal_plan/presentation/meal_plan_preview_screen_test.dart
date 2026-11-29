@@ -117,6 +117,30 @@ void main() {
     expect(find.text(labels.formatFullDate(date)), findsOneWidget);
   }
 
+  Future<MaterialLocalizations> chooseRange(
+    WidgetTester tester,
+    DateTime start,
+    DateTime end,
+  ) async {
+    final rangeButton = key('meal-plan-preview-date-range');
+    await tester.ensureVisible(rangeButton);
+    await tester.tap(rangeButton);
+    await tester.pumpAndSettle();
+    final dialog = find.byType(DateRangePickerDialog);
+    final labels = MaterialLocalizations.of(tester.element(dialog));
+    await tester.tap(find.byTooltip(labels.inputDateModeButtonLabel));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: dialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.first, labels.formatCompactDate(start));
+    await tester.enterText(fields.last, labels.formatCompactDate(end));
+    await tester.tap(find.text(labels.okButtonLabel));
+    await tester.pumpAndSettle();
+    return labels;
+  }
+
   Future<void> submitPreview(WidgetTester tester) async {
     await tester.ensureVisible(generate);
     await tester.tap(generate);
@@ -337,6 +361,179 @@ void main() {
       original.headers['Idempotency-Key'],
     );
     expect(key('meal-plan-preview-result'), findsOneWidget);
+  });
+
+  testWidgets('generates two days once and retries only the failed day', (
+    tester,
+  ) async {
+    final firstDate = DateTime.utc(2026, 12, 31);
+    final secondDate = DateTime.utc(2027, 1, 1);
+    final firstDay = find.byKey(ValueKey(firstDate));
+    final secondDay = find.byKey(ValueKey(secondDate));
+    final first = Completer<FakeHttpResponse>();
+    final second = Completer<FakeHttpResponse>();
+    final posts = <RequestOptions>[];
+    adapter.responseHandler = (request) {
+      if (request.method == 'GET') {
+        final id = request.uri.pathSegments.last;
+        return FakeHttpResponse(
+          statusCode: 200,
+          body: recipeJson(
+            id: id,
+            title: id == _recipeId ? 'First day lunch' : 'Second day lunch',
+          ),
+        );
+      }
+      posts.add(request);
+      return switch (posts.length) {
+        1 => first.future,
+        2 => second.future,
+        _ => previewFor(request, recipeId: _secondRecipeId, calories: '206.25'),
+      };
+    };
+    await pumpApp(tester);
+    await openPreview(tester);
+    await chooseRange(tester, firstDate, secondDate);
+    await tester.tap(key('meal-plan-slot-breakfast'));
+    await tester.pump();
+    await tester.tap(key('meal-plan-slot-dinner'));
+    await tester.pump();
+    await tester.ensureVisible(generate);
+    await tester.tap(generate);
+    await tester.tap(generate);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(posts, hasLength(1));
+    expect(posts.single.data['planned_date'], '2026-12-31');
+    expect(find.text('Generating preview…'), findsOneWidget);
+
+    first.complete(previewFor(posts.single));
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(posts.map((request) => request.data['planned_date']), [
+      '2026-12-31',
+      '2027-01-01',
+    ]);
+    expect(posts.map((request) => request.data['meal_types']), [
+      ['lunch'],
+      ['lunch'],
+    ]);
+    expect(
+      posts[1].headers['Idempotency-Key'],
+      isNot(posts[0].headers['Idempotency-Key']),
+    );
+    expect(
+      find.descendant(of: firstDay, matching: find.text('First day lunch')),
+      findsOneWidget,
+    );
+
+    second.complete(
+      const FakeHttpResponse.error(DioExceptionType.connectionError),
+    );
+    await tester.pumpAndSettle();
+    final retry = find
+        .descendant(of: secondDay, matching: find.text('Retry'))
+        .hitTestable();
+    final firstCalories = find.descendant(
+      of: firstDay,
+      matching: find.text('Calories (kcal): 103.13'),
+    );
+    expect(firstCalories, findsOneWidget);
+    expect(
+      find.bySemanticsIdentifier('meal-plan-preview-day-2026-12-31'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsIdentifier('meal-plan-preview-day-2027-01-01'),
+      findsNothing,
+    );
+    await tester.scrollUntilVisible(retry, 120);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(posts, hasLength(3));
+    expect(posts[2].data, posts[1].data);
+    expect(
+      posts[2].headers['Idempotency-Key'],
+      posts[1].headers['Idempotency-Key'],
+    );
+    expect(retry, findsNothing);
+    final secondCalories = find.descendant(
+      of: secondDay,
+      matching: find.text('Calories (kcal): 206.25'),
+    );
+    await tester.scrollUntilVisible(firstCalories, -120);
+    expect(firstCalories, findsOneWidget);
+    await tester.scrollUntilVisible(secondCalories, 120);
+    expect(secondCalories, findsOneWidget);
+    expect(
+      find.bySemanticsIdentifier('meal-plan-preview-day-2027-01-01'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: secondDay, matching: find.text('Second day lunch')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a date range includes at most five calendar days', (
+    tester,
+  ) async {
+    adapter.responseHandler = (request) => request.method == 'GET'
+        ? FakeHttpResponse(
+            statusCode: 200,
+            body: recipeJson(id: _recipeId, title: 'Test recipe'),
+          )
+        : previewFor(request);
+    await pumpApp(tester);
+    await openPreview(tester);
+    final labels = await chooseRange(
+      tester,
+      DateTime(2026, 12, 30),
+      DateTime(2027, 1, 4),
+    );
+    final dialog = find.byType(DateRangePickerDialog);
+    expect(dialog, findsOneWidget);
+    expect(find.text(labels.dateOutOfRangeLabel), findsOneWidget);
+    expect(adapter.requests, isEmpty);
+    final fields = find.descendant(
+      of: dialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(
+      fields.last,
+      labels.formatCompactDate(DateTime(2027, 1, 3)),
+    );
+    await tester.tap(find.text(labels.okButtonLabel));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    await submitPreview(tester);
+    expect(
+      adapter.requests
+          .where((request) => request.method == 'POST')
+          .map((request) => request.data['planned_date']),
+      ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'],
+    );
+  });
+
+  testWidgets('logout cancels the remaining days of a pending range', (
+    tester,
+  ) async {
+    final pending = Completer<FakeHttpResponse>();
+    adapter.responseHandler = (_) => pending.future;
+    await pumpApp(tester);
+    await openPreview(tester);
+    await chooseRange(tester, DateTime(2026, 12, 1), DateTime(2026, 12, 2));
+    await tester.tap(generate);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(adapter.requests, hasLength(1));
+    await container.read(authControllerProvider.notifier).logout();
+    await tester.pumpAndSettle();
+    pending.complete(previewFor(adapter.requests.single));
+    await tester.pumpAndSettle();
+    expect(key('login-screen'), findsOneWidget);
+    expect(key('meal-plan-preview-result'), findsNothing);
+    expect(adapter.requests, hasLength(1));
   });
 
   testWidgets('an idempotency conflict starts a fresh preview on retry', (

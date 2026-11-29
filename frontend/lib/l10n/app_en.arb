@@ -399,6 +399,23 @@
   "@mealPlanDate": {
     "description": "mealPlanDate"
   },
+  "mealPlanDateRange": "Date range",
+  "@mealPlanDateRange": {
+    "description": "mealPlanDateRange"
+  },
+  "mealPlanSingleDay": "Single day",
+  "@mealPlanSingleDay": {
+    "description": "mealPlanSingleDay"
+  },
+  "mealPlanRangeLimit": "Choose up to {days} days",
+  "@mealPlanRangeLimit": {
+    "description": "Instruction in the meal plan date range picker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "mealPlanMealTypes": "Meals",
   "@mealPlanMealTypes": {
     "description": "mealPlanMealTypes"
