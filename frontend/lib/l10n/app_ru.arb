@@ -391,7 +391,7 @@
   "@mealPlan": {
     "description": "mealPlan"
   },
-  "mealPlanDescription": "Посмотрите план на день из сохранённых рецептов.",
+  "mealPlanDescription": "Создавайте и сохраняйте планы питания из своих рецептов.",
   "@mealPlanDescription": {
     "description": "mealPlanDescription"
   },
@@ -447,6 +447,42 @@
   "mealPlanGenerating": "Создаём предпросмотр…",
   "@mealPlanGenerating": {
     "description": "mealPlanGenerating"
+  },
+  "mealPlanSave": "Сохранить план",
+  "@mealPlanSave": {
+    "description": "mealPlanSave"
+  },
+  "mealPlanSaveReadyDays": "Сохранить готовые дни",
+  "@mealPlanSaveReadyDays": {
+    "description": "Action when some days in the selected range could not be generated"
+  },
+  "mealPlanSaving": "Сохраняем план…",
+  "@mealPlanSaving": {
+    "description": "mealPlanSaving"
+  },
+  "mealPlanOpenSaved": "Открыть сохранённый план",
+  "@mealPlanOpenSaved": {
+    "description": "mealPlanOpenSaved"
+  },
+  "mealPlanSavedPlans": "Сохранённые планы",
+  "@mealPlanSavedPlans": {
+    "description": "mealPlanSavedPlans"
+  },
+  "mealPlanSavedPlan": "Сохранённый план",
+  "@mealPlanSavedPlan": {
+    "description": "mealPlanSavedPlan"
+  },
+  "mealPlanSavedEmpty": "Сохранённых планов пока нет.",
+  "@mealPlanSavedEmpty": {
+    "description": "mealPlanSavedEmpty"
+  },
+  "mealPlanSavedNoMeals": "В этом плане пока нет блюд.",
+  "@mealPlanSavedNoMeals": {
+    "description": "mealPlanSavedNoMeals"
+  },
+  "mealPlanSavedUnavailable": "Сохранённый план недоступен.",
+  "@mealPlanSavedUnavailable": {
+    "description": "mealPlanSavedUnavailable"
   },
   "mealPlanDailyTotals": "КБЖУ на день",
   "@mealPlanDailyTotals": {

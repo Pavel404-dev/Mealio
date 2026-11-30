@@ -1,0 +1,48 @@
+appId: com.mealio.app
+name: Meal Plan saves a range and reopens it after restart
+---
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-save"
+    direction: UP
+- tapOn:
+    id: "meal-plan-save"
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-day-${RANGE_START_ISO}"
+    timeout: 20000
+- takeScreenshot: "07-range-saved"
+
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ".*Android QA.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-card"
+    direction: DOWN
+- tapOn:
+    id: "meal-plan-card"
+- tapOn:
+    id: "meal-plan-open-saved"
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-item-[0-9a-f-]+"
+    timeout: 20000
+- tapOn:
+    id: "saved-meal-plan-item-[0-9a-f-]+"
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-day-${RANGE_START_ISO}"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "saved-meal-plan-day-${RANGE_END_ISO}"
+    direction: DOWN
+- runFlow:
+    file: helpers/assert-preview.yaml
+    env:
+      CALORIES: "82.5"
+      RECIPE: "QA Lunch Bowl"
+- takeScreenshot: "08-range-reopened"

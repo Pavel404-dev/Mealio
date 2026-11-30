@@ -1,18 +1,23 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/meal_plan_preview_repository.dart';
+import '../data/saved_meal_plan_repository.dart';
 import '../domain/meal_plan_preview.dart';
 import '../domain/meal_plan_preview_failure.dart';
+import '../domain/saved_meal_plan.dart';
 import 'meal_plan_preview_controller.dart';
+import 'meal_plan_result_widgets.dart';
 
 const _maxPreviewDays = 5;
 const _dateRangeButtonId = 'meal-plan-preview-date-range';
@@ -40,8 +45,10 @@ class _PreviewForm extends ConsumerStatefulWidget {
 
 class _PreviewFormState extends ConsumerState<_PreviewForm> {
   final _days = <DateTime, _DayPreview>{};
+  final _saveAttempts = <String, _SaveAttempt>{};
   DateTime _date = DateUtils.dateOnly(DateTime.now());
   _RangePreview? _range;
+  CancelToken? _saveToken;
   bool _generatingRange = false;
 
   MealPlanPreviewController get _controller => _days[_date]!.controller;
@@ -51,7 +58,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
   bool get _loading =>
       _generatingRange ||
       _visibleControllers.any((controller) => controller.loading);
-  bool get _canEdit => _controller.isCurrent && !_loading;
+  bool get _canEdit => _controller.isCurrent && !_loading && _saveToken == null;
 
   @override
   void initState() {
@@ -68,6 +75,10 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
       for (final controller
           in _range?.days.values ?? const <MealPlanPreviewController>[]) {
         controller.checkOwnership();
+      }
+      if (!_controller.isCurrent) {
+        _saveToken?.cancel();
+        _saveAttempts.clear();
       }
     });
   }
@@ -87,6 +98,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
 
   @override
   void dispose() {
+    _saveToken?.cancel();
     _range?.dispose();
     for (final day in _days.values) {
       day.controller.dispose();
@@ -197,6 +209,71 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
     if (_canEdit) unawaited(controller.retry());
   }
 
+  MealPlanSaveRequest? _readyPlan(String title) {
+    final days = _range?.days ?? {_date: _controller};
+    final meals = [
+      for (final entry in days.entries)
+        if (entry.value.preview case final day?)
+          for (final item in day.items)
+            PlannedMeal(
+              date: entry.key,
+              mealType: item.slot.name,
+              recipeId: item.recipeId,
+              servings: item.servings,
+            ),
+    ];
+    return meals.isEmpty
+        ? null
+        : MealPlanSaveRequest(title: title, meals: meals);
+  }
+
+  void _openSavedPlan(String id) {
+    context.push('/meal-plan/saved/${Uri.encodeComponent(id)}');
+  }
+
+  Future<void> _savePlan(MealPlanSaveRequest request) async {
+    if (!_canEdit) return;
+    final attempt = _saveAttempts.putIfAbsent(
+      request.fingerprint,
+      _SaveAttempt.new,
+    );
+    if (attempt.planId case final id?) {
+      _openSavedPlan(id);
+      return;
+    }
+    final lifetime = ref.read(secureStorageServiceProvider).sessionLifetime;
+    final token = CancelToken();
+    setState(() {
+      _saveToken = token;
+      attempt.failure = null;
+    });
+    try {
+      final plan = await ref
+          .read(savedMealPlanRepositoryProvider)
+          .save(
+            request: request,
+            idempotencyKey: attempt.key,
+            lifetime: lifetime,
+            cancelToken: token,
+          );
+      if (!mounted || !_controller.isCurrent || token.isCancelled) return;
+      attempt.planId = plan.id;
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        _openSavedPlan(plan.id);
+      }
+    } catch (error) {
+      if (mounted && _controller.isCurrent && !token.isCancelled) {
+        attempt.failure = error is SavedMealPlanFailure
+            ? error
+            : SavedMealPlanFailure.unexpected;
+      }
+    } finally {
+      if (mounted && identical(_saveToken, token)) {
+        setState(() => _saveToken = null);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _range == null
@@ -207,12 +284,15 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
       final l10n = context.l10n;
       final material = MaterialLocalizations.of(context);
       final loading = _loading;
+      final saving = _saveToken != null;
+      final busy = loading || saving;
       final range = _range;
       final failure = range == null ? _controller.failure : null;
       final preview = range == null ? _controller.preview : null;
-      final hasPreview = _visibleControllers.any(
-        (controller) => controller.preview != null,
-      );
+      final readyPlan = _readyPlan(l10n.mealPlan);
+      final saveAttempt = _saveAttempts[readyPlan?.fingerprint];
+      final partialPlan =
+          range?.days.values.any((day) => day.preview == null) ?? false;
       final dateButtonId = range == null
           ? 'meal-plan-preview-date'
           : _dateRangeButtonId;
@@ -221,7 +301,22 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
           : 'meal-plan-preview-single-day';
       return Scaffold(
         key: const Key('meal-plan-preview-screen'),
-        appBar: AppBar(title: Text(l10n.mealPlan)),
+        appBar: AppBar(
+          title: Text(l10n.mealPlan),
+          actions: [
+            Semantics(
+              identifier: 'meal-plan-open-saved',
+              child: IconButton(
+                key: const Key('meal-plan-open-saved'),
+                tooltip: l10n.mealPlanSavedPlans,
+                onPressed: saving
+                    ? null
+                    : () => context.push('/meal-plan/saved'),
+                icon: const Icon(Icons.bookmark_outline_rounded),
+              ),
+            ),
+          ],
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -243,7 +338,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                         identifier: dateModeId,
                         child: TextButton(
                           key: ValueKey(dateModeId),
-                          onPressed: loading
+                          onPressed: busy
                               ? null
                               : range == null
                               ? _selectRange
@@ -261,7 +356,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                     identifier: dateButtonId,
                     child: OutlinedButton.icon(
                       key: ValueKey(dateButtonId),
-                      onPressed: loading
+                      onPressed: busy
                           ? null
                           : range == null
                           ? _selectDate
@@ -288,9 +383,9 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                       for (final slot in MealPlanSlot.values)
                         FilterChip(
                           key: ValueKey('meal-plan-slot-${slot.name}'),
-                          label: Text(_slotLabel(context, slot)),
+                          label: Text(mealPlanSlotLabel(context, slot.name)),
                           selected: _slots.contains(slot),
-                          onSelected: loading
+                          onSelected: busy
                               ? null
                               : (selected) => _setSlot(slot, selected),
                         ),
@@ -312,7 +407,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                   ],
                   FilledButton.icon(
                     key: const Key('meal-plan-preview-generate'),
-                    onPressed: loading || _slots.isEmpty ? null : _generate,
+                    onPressed: busy || _slots.isEmpty ? null : _generate,
                     icon: loading
                         ? const SizedBox.square(
                             dimension: 18,
@@ -324,11 +419,53 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                           ? l10n.mealPlanGenerating
                           : failure != null
                           ? l10n.retry
-                          : hasPreview
+                          : readyPlan != null
                           ? l10n.mealPlanRegenerate
                           : l10n.mealPlanGenerate,
                     ),
                   ),
+                  if (readyPlan != null) ...[
+                    const SizedBox(height: 8),
+                    if (saveAttempt?.failure case final saveFailure?) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          savedPlanFailureMessage(context, saveFailure),
+                          key: const Key('meal-plan-save-error'),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Semantics(
+                      identifier: 'meal-plan-save',
+                      child: OutlinedButton.icon(
+                        key: const Key('meal-plan-save'),
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(_savePlan(readyPlan)),
+                        icon: saving
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.bookmark_add_outlined),
+                        label: Text(
+                          saving
+                              ? l10n.mealPlanSaving
+                              : saveAttempt?.planId != null
+                              ? l10n.mealPlanOpenSaved
+                              : partialPlan
+                              ? l10n.mealPlanSaveReadyDays
+                              : l10n.mealPlanSave,
+                        ),
+                      ),
+                    ),
+                  ],
                   if (preview != null) ...[
                     const SizedBox(height: 24),
                     _PreviewResult(
@@ -346,9 +483,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                           key: ValueKey(entry.key),
                           date: entry.key,
                           controller: entry.value,
-                          onRetry: loading
-                              ? null
-                              : () => _retryDay(entry.value),
+                          onRetry: busy ? null : () => _retryDay(entry.value),
                         ),
                       ],
                 ],
@@ -359,6 +494,12 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
       );
     },
   );
+}
+
+class _SaveAttempt {
+  final key = newIdempotencyKey();
+  String? planId;
+  SavedMealPlanFailure? failure;
 }
 
 class _DayPreview {
@@ -477,31 +618,18 @@ class _PreviewResult extends StatelessWidget {
       key: const Key('meal-plan-preview-result'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.mealPlanDailyTotals,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(l10n.recipeCalories(number(preview.calories))),
-                Text(l10n.recipeProtein(number(preview.proteinG))),
-                Text(l10n.recipeCarbs(number(preview.carbsG))),
-                Text(l10n.recipeFat(number(preview.fatG))),
-                if (fit != null) ...[const SizedBox(height: 8), Text(fit)],
-              ],
-            ),
-          ),
+        MealPlanNutritionCard(
+          calories: preview.calories,
+          proteinG: preview.proteinG,
+          carbsG: preview.carbsG,
+          fatG: preview.fatG,
+          targetFit: fit,
         ),
         for (final item in preview.items)
           Card(
             child: ListTile(
               key: ValueKey('meal-plan-preview-${item.slot.name}'),
-              title: Text(_slotLabel(context, item.slot)),
+              title: Text(mealPlanSlotLabel(context, item.slot.name)),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -519,13 +647,6 @@ class _PreviewResult extends StatelessWidget {
     );
   }
 }
-
-String _slotLabel(BuildContext context, MealPlanSlot slot) => switch (slot) {
-  MealPlanSlot.breakfast => context.l10n.mealPlanBreakfast,
-  MealPlanSlot.lunch => context.l10n.mealPlanLunch,
-  MealPlanSlot.dinner => context.l10n.mealPlanDinner,
-  MealPlanSlot.snack => context.l10n.mealPlanSnack,
-};
 
 String _failureMessage(BuildContext context, MealPlanPreviewFailureType type) =>
     switch (type) {

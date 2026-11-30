@@ -101,3 +101,4 @@ run_flow meal-plan-offline
 wait_for_backend
 run_flow meal-plan-retry
 run_flow meal-plan-range
+run_flow meal-plan-save

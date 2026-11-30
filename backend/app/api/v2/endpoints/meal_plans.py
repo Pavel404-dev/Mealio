@@ -26,6 +26,13 @@ router = APIRouter(prefix="/meal-plans", tags=["Meal Plans V2"])
 IDEMPOTENCY_KEY_PATTERN = r"^[A-Za-z0-9._~-]{1,128}$"
 
 
+def _validate_idempotency_key(key: str | None) -> None:
+    if key is not None and not re.fullmatch(IDEMPOTENCY_KEY_PATTERN, key):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid Idempotency-Key"
+        )
+
+
 @router.post(
     "/ai/generate-preview",
     response_model=AIMealPlanPreview,
@@ -63,12 +70,7 @@ async def generate_meal_plan_preview(
     ),
 ):
     """Suggest one day of assignments from the authenticated user's saved recipes."""
-    if idempotency_key is not None and not re.fullmatch(
-        IDEMPOTENCY_KEY_PATTERN, idempotency_key
-    ):
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid Idempotency-Key"
-        )
+    _validate_idempotency_key(idempotency_key)
     return await AIMealPlanPreviewService(db, provider).generate(
         user_id=current_user.id, request=payload, idempotency_key=idempotency_key
     )
@@ -105,16 +107,29 @@ async def get_meal_plan(
     )
 
 
-@router.post("", response_model=MealPlanV2Read, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=MealPlanV2Read,
+    status_code=status.HTTP_201_CREATED,
+    responses={409: {"description": "Duplicate slot or idempotency key conflict"}},
+)
 async def create_meal_plan(
     payload: MealPlanV2Create,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    idempotency_key: str | None = Header(
+        default=None,
+        alias="Idempotency-Key",
+        description="Client key for retrying creation of the same meal plan",
+        json_schema_extra={"pattern": IDEMPOTENCY_KEY_PATTERN},
+    ),
 ):
     """Create canonical slots, optionally selecting portions of each recipe."""
+    _validate_idempotency_key(idempotency_key)
     return await MealPlansService(db).create_meal_plan(
         user_id=current_user.id,
         data=payload,
+        idempotency_key=idempotency_key,
     )
 
 

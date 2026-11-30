@@ -1,12 +1,11 @@
-import 'dart:math';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../recipes/data/recipe_repository.dart';
-import '../../recipes/domain/recipe_failure.dart';
 import '../data/meal_plan_preview_repository.dart';
+import '../data/meal_plan_recipe_titles.dart';
 import '../domain/meal_plan_preview.dart';
 import '../domain/meal_plan_preview_failure.dart';
 
@@ -65,7 +64,7 @@ class MealPlanPreviewController extends ChangeNotifier {
   }
 
   Future<void> generate(MealPlanPreviewRequest request) =>
-      _generate(request, _newKey());
+      _generate(request, newIdempotencyKey());
 
   Future<void> retry() async {
     final request = _lastRequest;
@@ -74,7 +73,9 @@ class MealPlanPreviewController extends ChangeNotifier {
     if (request == null || key == null || error == null) return;
     await _generate(
       request,
-      error.type == MealPlanPreviewFailureType.inputsChanged ? _newKey() : key,
+      error.type == MealPlanPreviewFailureType.inputsChanged
+          ? newIdempotencyKey()
+          : key,
     );
   }
 
@@ -102,25 +103,14 @@ class MealPlanPreviewController extends ChangeNotifier {
         cancelToken: cancelToken,
       );
       if (!checkOwnership()) return;
-      final recipeIds = result.items.map((item) => item.recipeId).toSet();
-      final titles = await Future.wait(
-        recipeIds.map((id) async {
-          try {
-            final recipe = await _recipes.getRecipe(
-              recipeId: id,
-              lifetime: _lifetime,
-              cancelToken: cancelToken,
-            );
-            return MapEntry(recipe.id, recipe.title);
-          } on RecipeFailure {
-            return null;
-          }
-        }),
+      final titles = await loadMealPlanRecipeTitles(
+        repository: _recipes,
+        recipeIds: result.items.map((item) => item.recipeId),
+        lifetime: _lifetime,
+        cancelToken: cancelToken,
       );
       if (!checkOwnership()) return;
-      recipeTitles = Map.unmodifiable(
-        Map.fromEntries(titles.whereType<MapEntry<String, String>>()),
-      );
+      recipeTitles = titles;
       preview = result;
     } catch (error) {
       if (!checkOwnership()) return;
@@ -151,12 +141,4 @@ class MealPlanPreviewController extends ChangeNotifier {
     _clear();
     super.dispose();
   }
-}
-
-String _newKey() {
-  final random = Random.secure();
-  return List.generate(
-    16,
-    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-  ).join();
 }

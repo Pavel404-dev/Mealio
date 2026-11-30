@@ -20,6 +20,15 @@ from app.db.base import Base
 
 class MealPlan(Base):
     __tablename__ = "meal_plans"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "creation_key_hash", name="uq_meal_plans_user_creation_key"
+        ),
+        CheckConstraint(
+            "(creation_key_hash IS NULL) = (creation_request_hash IS NULL)",
+            name="ck_meal_plans_creation_hashes",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -47,6 +56,9 @@ class MealPlan(Base):
         Date,
         nullable=True,
     )
+
+    creation_key_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    creation_request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

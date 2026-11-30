@@ -391,7 +391,7 @@
   "@mealPlan": {
     "description": "mealPlan"
   },
-  "mealPlanDescription": "Preview one day of meals from your saved recipes.",
+  "mealPlanDescription": "Preview and save plans from your recipes.",
   "@mealPlanDescription": {
     "description": "mealPlanDescription"
   },
@@ -447,6 +447,42 @@
   "mealPlanGenerating": "Generating preview…",
   "@mealPlanGenerating": {
     "description": "mealPlanGenerating"
+  },
+  "mealPlanSave": "Save plan",
+  "@mealPlanSave": {
+    "description": "mealPlanSave"
+  },
+  "mealPlanSaveReadyDays": "Save ready days",
+  "@mealPlanSaveReadyDays": {
+    "description": "Action when some days in the selected range could not be generated"
+  },
+  "mealPlanSaving": "Saving plan…",
+  "@mealPlanSaving": {
+    "description": "mealPlanSaving"
+  },
+  "mealPlanOpenSaved": "Open saved plan",
+  "@mealPlanOpenSaved": {
+    "description": "mealPlanOpenSaved"
+  },
+  "mealPlanSavedPlans": "Saved plans",
+  "@mealPlanSavedPlans": {
+    "description": "mealPlanSavedPlans"
+  },
+  "mealPlanSavedPlan": "Saved plan",
+  "@mealPlanSavedPlan": {
+    "description": "mealPlanSavedPlan"
+  },
+  "mealPlanSavedEmpty": "No saved plans yet.",
+  "@mealPlanSavedEmpty": {
+    "description": "mealPlanSavedEmpty"
+  },
+  "mealPlanSavedNoMeals": "This plan has no meals.",
+  "@mealPlanSavedNoMeals": {
+    "description": "mealPlanSavedNoMeals"
+  },
+  "mealPlanSavedUnavailable": "The saved plan is unavailable.",
+  "@mealPlanSavedUnavailable": {
+    "description": "mealPlanSavedUnavailable"
   },
   "mealPlanDailyTotals": "Daily nutrition",
   "@mealPlanDailyTotals": {

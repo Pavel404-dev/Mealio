@@ -391,7 +391,7 @@
   "@mealPlan": {
     "description": "mealPlan"
   },
-  "mealPlanDescription": "Перегляньте план на день зі збережених рецептів.",
+  "mealPlanDescription": "Створюйте й зберігайте плани харчування зі своїх рецептів.",
   "@mealPlanDescription": {
     "description": "mealPlanDescription"
   },
@@ -447,6 +447,42 @@
   "mealPlanGenerating": "Створюємо попередній перегляд…",
   "@mealPlanGenerating": {
     "description": "mealPlanGenerating"
+  },
+  "mealPlanSave": "Зберегти план",
+  "@mealPlanSave": {
+    "description": "mealPlanSave"
+  },
+  "mealPlanSaveReadyDays": "Зберегти готові дні",
+  "@mealPlanSaveReadyDays": {
+    "description": "Action when some days in the selected range could not be generated"
+  },
+  "mealPlanSaving": "Зберігаємо план…",
+  "@mealPlanSaving": {
+    "description": "mealPlanSaving"
+  },
+  "mealPlanOpenSaved": "Відкрити збережений план",
+  "@mealPlanOpenSaved": {
+    "description": "mealPlanOpenSaved"
+  },
+  "mealPlanSavedPlans": "Збережені плани",
+  "@mealPlanSavedPlans": {
+    "description": "mealPlanSavedPlans"
+  },
+  "mealPlanSavedPlan": "Збережений план",
+  "@mealPlanSavedPlan": {
+    "description": "mealPlanSavedPlan"
+  },
+  "mealPlanSavedEmpty": "Збережених планів поки немає.",
+  "@mealPlanSavedEmpty": {
+    "description": "mealPlanSavedEmpty"
+  },
+  "mealPlanSavedNoMeals": "У цьому плані поки немає страв.",
+  "@mealPlanSavedNoMeals": {
+    "description": "mealPlanSavedNoMeals"
+  },
+  "mealPlanSavedUnavailable": "Збережений план недоступний.",
+  "@mealPlanSavedUnavailable": {
+    "description": "mealPlanSavedUnavailable"
   },
   "mealPlanDailyTotals": "КБЖВ на день",
   "@mealPlanDailyTotals": {

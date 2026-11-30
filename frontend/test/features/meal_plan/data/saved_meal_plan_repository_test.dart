@@ -1,0 +1,84 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mealio/core/network/api_client.dart';
+import 'package:mealio/core/network/session_request.dart';
+import 'package:mealio/features/meal_plan/data/saved_meal_plan_repository.dart';
+import 'package:mealio/features/meal_plan/domain/saved_meal_plan.dart';
+
+import '../../../helpers/auth_test_fakes.dart';
+
+void main() {
+  late FakeHttpClientAdapter adapter;
+  late FakeSecureStorageService storage;
+  late SavedMealPlanRepository repository;
+
+  setUp(() {
+    adapter = FakeHttpClientAdapter();
+    storage = FakeSecureStorageService();
+    repository = SavedMealPlanRepository(
+      apiClient: ApiClient(createFakeDio(adapter), storage: storage),
+      storage: storage,
+      apiV1BaseUrl: 'http://test.local/api/v1',
+      apiV2BaseUrl: 'http://test.local/api/v2',
+    );
+  });
+
+  Map<String, Object?> oldPlan(String id) => {
+    'id': id,
+    'title': 'Legacy meals',
+    'start_date': '2026-05-12',
+    'end_date': null,
+    'items': [
+      {
+        'planned_date': '2026-05-12',
+        'meal_type': 'brunch',
+        'recipe_id': '83490b18-c1b7-4f47-8de6-303731cad35e',
+        'planned_servings': null,
+      },
+    ],
+  };
+
+  test('lists all pages and accepts legacy meal labels and portions', () async {
+    adapter.enqueue(
+      FakeHttpResponse(
+        statusCode: 200,
+        body: [for (var index = 0; index < 50; index++) oldPlan('plan-$index')],
+      ),
+    );
+    adapter.enqueue(
+      FakeHttpResponse(statusCode: 200, body: [oldPlan('plan-50')]),
+    );
+    final result = await repository.list(
+      lifetime: storage.sessionLifetime,
+      cancelToken: CancelToken(),
+    );
+    expect(result, hasLength(51));
+    expect(result.last.endDate, isNull);
+    expect(result.last.meals.single.mealType, 'brunch');
+    expect(result.last.meals.single.servings, isNull);
+    expect(adapter.requests.map((request) => request.uri.path), [
+      '/api/v2/meal-plans',
+      '/api/v2/meal-plans',
+    ]);
+    expect(adapter.requests.map((request) => request.queryParameters), [
+      {'limit': 50, 'offset': 0},
+      {'limit': 50, 'offset': 50},
+    ]);
+    for (final request in adapter.requests) {
+      expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
+    }
+  });
+
+  test('rejects detail response for a different plan', () async {
+    adapter.enqueue(FakeHttpResponse(statusCode: 200, body: oldPlan('other')));
+    await expectLater(
+      repository.get(
+        id: 'chosen',
+        lifetime: storage.sessionLifetime,
+        cancelToken: CancelToken(),
+      ),
+      throwsA(SavedMealPlanFailure.unexpected),
+    );
+    expect(adapter.requests.single.uri.path, '/api/v2/meal-plans/chosen');
+  });
+}
