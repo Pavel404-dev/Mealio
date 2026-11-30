@@ -23,11 +23,22 @@ device=(adb -s "$serial")
 today=$(date -u +%F)
 lunch_date=$(date -u -d "$today +2 days" +%F)
 dinner_date=$(date -u -d "$today +3 days" +%F)
+range_start=$lunch_date
+range_end=$dinner_date
+# The range picker opens on the dinner date's month.
+if [[ ${lunch_date:0:7} != "${dinner_date:0:7}" ]]; then
+  range_start=$dinner_date
+  range_end=$(date -u -d "$dinner_date +1 day" +%F)
+fi
 date_arguments=(
   -e "LUNCH_DATE_INPUT=$(date -u -d "$lunch_date" +%m/%d/%Y)"
   -e "LUNCH_DATE_LABEL=$(LC_ALL=C date -u -d "$lunch_date" '+%A, %B %-d, %Y')"
   -e "DINNER_DATE_INPUT=$(date -u -d "$dinner_date" +%m/%d/%Y)"
   -e "DINNER_DATE_LABEL=$(LC_ALL=C date -u -d "$dinner_date" '+%A, %B %-d, %Y')"
+  -e "RANGE_START_ISO=$range_start"
+  -e "RANGE_START_LABEL=$(LC_ALL=C date -u -d "$range_start" '+%A, %B %-d, %Y')"
+  -e "RANGE_END_ISO=$range_end"
+  -e "RANGE_END_LABEL=$(LC_ALL=C date -u -d "$range_end" '+%A, %B %-d, %Y')"
 )
 
 (
@@ -89,3 +100,4 @@ run_flow meal-plan-offline
 "${device[@]}" reverse tcp:8120 tcp:8120
 wait_for_backend
 run_flow meal-plan-retry
+run_flow meal-plan-range

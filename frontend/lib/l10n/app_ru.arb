@@ -399,6 +399,23 @@
   "@mealPlanDate": {
     "description": "mealPlanDate"
   },
+  "mealPlanDateRange": "Диапазон дат",
+  "@mealPlanDateRange": {
+    "description": "mealPlanDateRange"
+  },
+  "mealPlanSingleDay": "Один день",
+  "@mealPlanSingleDay": {
+    "description": "mealPlanSingleDay"
+  },
+  "mealPlanRangeLimit": "Выберите до {days} дней",
+  "@mealPlanRangeLimit": {
+    "description": "Instruction in the meal plan date range picker",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "mealPlanMealTypes": "Приёмы пищи",
   "@mealPlanMealTypes": {
     "description": "mealPlanMealTypes"

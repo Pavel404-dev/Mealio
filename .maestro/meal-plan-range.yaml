@@ -1,0 +1,38 @@
+appId: com.mealio.app
+name: Meal Plan generates a two-day range with one action
+---
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-preview-date-range"
+    direction: UP
+- tapOn:
+    id: "meal-plan-preview-date-range"
+- tapOn: '(?s)^\d{1,2}, \Q${RANGE_START_LABEL}\E.*$'
+- tapOn: '(?s)^\d{1,2}, \Q${RANGE_END_LABEL}\E.*$'
+- tapOn: '(?i)^Save$'
+- extendedWaitUntil:
+    visible:
+      id: "meal-plan-preview-single-day"
+    timeout: 10000
+- tapOn: "Lunch"
+- tapOn: "Dinner"
+- tapOn: "Generate preview"
+- extendedWaitUntil:
+    visible: "Generate again"
+    timeout: 30000
+
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-preview-day-${RANGE_START_ISO}"
+    direction: DOWN
+- takeScreenshot: "05-range-first-day"
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-preview-day-${RANGE_END_ISO}"
+    direction: DOWN
+- runFlow:
+    file: helpers/assert-preview.yaml
+    env:
+      CALORIES: "82.5"
+      RECIPE: "QA Lunch Bowl"
+- takeScreenshot: "06-range-second-day"
