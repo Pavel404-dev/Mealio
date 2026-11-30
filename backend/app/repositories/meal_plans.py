@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -22,6 +23,16 @@ from app.schemas.meal_plan import (
 
 class MealPlanItemSlotConflictError(Exception):
     pass
+
+
+class MealPlanCreationConflictError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class MealPlanCreationKey:
+    key_hash: str
+    request_hash: str
 
 
 def normalize_meal_type(meal_type: str) -> str:
@@ -329,17 +340,36 @@ class MealPlansRepository:
 
         return result.scalar_one_or_none()
 
+    async def get_create_replay(
+        self, *, user_id: uuid.UUID, key: MealPlanCreationKey
+    ) -> MealPlan | None:
+        result = await self.db.execute(
+            select(MealPlan)
+            .options(selectinload(MealPlan.items))
+            .where(
+                MealPlan.user_id == user_id,
+                MealPlan.creation_key_hash == key.key_hash,
+            )
+        )
+        plan = result.scalar_one_or_none()
+        if plan is not None and plan.creation_request_hash != key.request_hash:
+            raise MealPlanCreationConflictError
+        return plan
+
     async def create(
         self,
         *,
         user_id: uuid.UUID,
         data: MealPlanCreate,
+        key: MealPlanCreationKey | None = None,
     ) -> MealPlan:
         meal_plan = MealPlan(
             user_id=user_id,
             title=data.title.strip(),
             start_date=data.start_date,
             end_date=data.end_date,
+            creation_key_hash=key.key_hash if key else None,
+            creation_request_hash=key.request_hash if key else None,
         )
 
         meal_plan.items = [
@@ -358,6 +388,11 @@ class MealPlansRepository:
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
+            # A concurrent create can commit the same key after the first read.
+            if key is not None:
+                replay = await self.get_create_replay(user_id=user_id, key=key)
+                if replay is not None:
+                    return replay
             raise MealPlanItemSlotConflictError from exc
 
         created = await self.get_by_id(

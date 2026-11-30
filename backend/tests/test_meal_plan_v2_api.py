@@ -1,11 +1,13 @@
 """PostgreSQL roundtrips for canonical writes and legacy plan compatibility."""
 
+import asyncio
 from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
+from app.repositories.meal_plans import MealPlansRepository
 from tests.test_meal_plans_api import (
     MEAL_PLANS_URL,
     create_authenticated_user,
@@ -37,6 +39,108 @@ async def read_plan(client, headers, plan_id):
     response = await client.get(f"{MEAL_PLANS_URL}/{plan_id}", headers=headers)
     assert response.status_code == 200
     return response.json()
+
+
+async def test_v2_create_replay_saves_multiple_dates_and_portions_once(client):
+    _, headers = await create_authenticated_user(client)
+    recipe_id = await create_test_recipe(client, headers=headers)
+    headers = {**headers, "Idempotency-Key": "save-two-days"}
+    first_day = {**item_payload(recipe_id), "planned_servings": "1.25"}
+    second_day = {
+        **item_payload(recipe_id, planned_date="2026-05-19"),
+        "planned_servings": "2.50",
+    }
+    payload = plan_payload([first_day, second_day])
+    created = await client.post(V2_URL, headers=headers, json=payload)
+    assert created.status_code == 201
+    plan = created.json()
+    assert {
+        item["planned_date"]: item["planned_servings"] for item in plan["items"]
+    } == {"2026-05-18": "1.25", "2026-05-19": "2.5"}
+
+    repeated = await client.post(
+        V2_URL,
+        headers=headers,
+        json=plan_payload([{**second_day, "planned_servings": "2.5"}, first_day]),
+    )
+    assert repeated.status_code == 201
+    assert repeated.json() == plan
+    reopened = await client.get(f"{V2_URL}/{plan['id']}", headers=headers)
+    assert reopened.status_code == 200
+    assert reopened.json() == plan
+    listed = await client.get(V2_URL, headers=headers)
+    assert listed.status_code == 200
+    assert listed.json() == [plan]
+
+
+async def test_v2_create_key_conflicts_and_replays_are_scoped_to_owner(client):
+    _, owner = await create_authenticated_user(client)
+    _, other = await create_authenticated_user(client)
+    owner_recipe = await create_test_recipe(client, headers=owner)
+    other_recipe = await create_test_recipe(client, headers=other)
+    owner = {**owner, "Idempotency-Key": "same-key"}
+    other = {**other, "Idempotency-Key": "same-key"}
+    original_payload = plan_payload([item_payload(owner_recipe)])
+    original = await client.post(V2_URL, headers=owner, json=original_payload)
+    assert original.status_code == 201
+    conflict = await client.post(
+        V2_URL, headers=owner, json={**original_payload, "title": "Changed"}
+    )
+    assert conflict.status_code == 409
+    other_plan = await client.post(
+        V2_URL, headers=other, json=plan_payload([item_payload(other_recipe)])
+    )
+    assert other_plan.status_code == 201
+    assert original.json()["id"] != other_plan.json()["id"]
+    no_access = await client.get(f"{V2_URL}/{original.json()['id']}", headers=other)
+    assert no_access.status_code == 404
+    assert (await client.get(V2_URL, headers=owner)).json() == [original.json()]
+
+
+async def test_v2_invalid_creation_does_not_consume_key(client):
+    _, headers = await create_authenticated_user(client)
+    recipe_id = await create_test_recipe(client, headers=headers)
+    valid = plan_payload([item_payload(recipe_id)])
+    bad_key = await client.post(
+        V2_URL, headers={**headers, "Idempotency-Key": "bad key"}, json=valid
+    )
+    assert bad_key.status_code == 422
+
+    headers = {**headers, "Idempotency-Key": "recover"}
+    invalid = await client.post(
+        V2_URL,
+        headers=headers,
+        json=plan_payload([item_payload(recipe_id, planned_date="2026-05-17")]),
+    )
+    assert invalid.status_code == 422
+    assert (await client.get(V2_URL, headers=headers)).json() == []
+    assert (await client.post(V2_URL, headers=headers, json=valid)).status_code == 201
+
+
+async def test_v2_concurrent_creation_with_one_key_creates_one_plan(
+    client, monkeypatch
+):
+    _, headers = await create_authenticated_user(client)
+    recipe_id = await create_test_recipe(client, headers=headers)
+    headers = {**headers, "Idempotency-Key": "concurrent-save"}
+    payload = plan_payload([item_payload(recipe_id)])
+    both_read = asyncio.Barrier(2)
+    get_create_replay = MealPlansRepository.get_create_replay
+
+    async def read_before_insert(self, *, user_id, key):
+        replay = await get_create_replay(self, user_id=user_id, key=key)
+        if replay is None:
+            await asyncio.wait_for(both_read.wait(), timeout=10)
+        return replay
+
+    monkeypatch.setattr(MealPlansRepository, "get_create_replay", read_before_insert)
+    results = await asyncio.gather(
+        client.post(V2_URL, headers=headers, json=payload),
+        client.post(V2_URL, headers=headers, json=payload),
+    )
+    assert [response.status_code for response in results] == [201, 201]
+    assert results[0].json() == results[1].json()
+    assert (await client.get(V2_URL, headers=headers)).json() == [results[0].json()]
 
 
 async def test_v2_plan_create_roundtrips_all_slots_through_existing_reads(client):

@@ -19,6 +19,7 @@ import '../../../helpers/recipe_test_fakes.dart';
 
 const _recipeId = 'c7c69d0e-d6c4-48c6-8b0e-3e068af3e96a';
 const _secondRecipeId = 'c775f031-f980-4843-a8fb-a17e4fd86e05';
+const _savedPlanId = 'd2d241dc-1b06-4873-847a-8f23919daaa6';
 
 class _TestConfig extends AppConfig {
   const _TestConfig();
@@ -62,6 +63,7 @@ void main() {
 
   Finder key(String name) => find.byKey(Key(name));
   final generate = key('meal-plan-preview-generate');
+  final save = key('meal-plan-save');
 
   setUp(() => adapter = FakeHttpClientAdapter());
 
@@ -534,6 +536,209 @@ void main() {
     expect(key('login-screen'), findsOneWidget);
     expect(key('meal-plan-preview-result'), findsNothing);
     expect(adapter.requests, hasLength(1));
+  });
+
+  testWidgets('retries the same save and opens both days after app restart', (
+    tester,
+  ) async {
+    final pendingResponse = Completer<FakeHttpResponse>();
+    final saves = <RequestOptions>[];
+    Map<String, Object?>? savedPlan;
+    adapter.responseHandler = (request) {
+      final path = request.uri.path;
+      if (path.endsWith('/generate-preview')) return previewFor(request);
+      if (path == '/api/v2/meal-plans' && request.method == 'POST') {
+        saves.add(request);
+        savedPlan ??= {
+          ...request.data as Map<String, Object?>,
+          'id': _savedPlanId,
+        };
+        return saves.length == 1
+            ? pendingResponse.future
+            : FakeHttpResponse(statusCode: 201, body: savedPlan);
+      }
+      if (path == '/api/v2/meal-plans') {
+        return FakeHttpResponse(statusCode: 200, body: [savedPlan]);
+      }
+      if (path == '/api/v2/meal-plans/$_savedPlanId') {
+        return FakeHttpResponse(statusCode: 200, body: savedPlan);
+      }
+      if (path == '/api/v1/meal-plans/$_savedPlanId/daily-summary') {
+        return FakeHttpResponse(
+          statusCode: 200,
+          body: [
+            for (final (date, calories) in [
+              ('2026-12-31', '103.13'),
+              ('2027-01-01', '206.25'),
+            ])
+              {
+                'date': date,
+                'total_calories': calories,
+                'total_protein_g': '19.38',
+                'total_carbs_g': '0.00',
+                'total_fat_g': '2.25',
+              },
+          ],
+        );
+      }
+      expect(path, '/api/v1/recipes/$_recipeId');
+      return FakeHttpResponse(
+        statusCode: 200,
+        body: recipeJson(id: _recipeId, title: 'Saved lunch recipe'),
+      );
+    };
+
+    await pumpApp(tester);
+    await openPreview(tester);
+    await chooseRange(tester, DateTime(2026, 12, 31), DateTime(2027, 1, 1));
+    await tester.tap(key('meal-plan-slot-breakfast'));
+    await tester.pump();
+    await tester.tap(key('meal-plan-slot-dinner'));
+    await tester.pump();
+    await submitPreview(tester);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.tap(save);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(saves, hasLength(1));
+    expect(find.text('Saving plan…'), findsOneWidget);
+    expect(saves.single.data, {
+      'title': 'Meal Plan',
+      'start_date': '2026-12-31',
+      'end_date': '2027-01-01',
+      'items': [
+        for (final date in ['2026-12-31', '2027-01-01'])
+          {
+            'planned_date': date,
+            'meal_type': 'lunch',
+            'recipe_id': _recipeId,
+            'planned_servings': '1.25',
+          },
+      ],
+    });
+
+    pendingResponse.complete(
+      const FakeHttpResponse.error(DioExceptionType.connectionError),
+    );
+    await tester.pumpAndSettle();
+    expect(key('meal-plan-save-error'), findsOneWidget);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(saves, hasLength(2));
+    expect(saves.last.data, saves.first.data);
+    expect(
+      saves.last.headers['Idempotency-Key'],
+      saves.first.headers['Idempotency-Key'],
+    );
+    expect(key('saved-meal-plan-screen'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Open saved plan'), findsOneWidget);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(key('saved-meal-plan-screen'), findsOneWidget);
+    expect(saves, hasLength(2));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await pumpApp(tester);
+    await openPreview(tester);
+    await tester.tap(key('meal-plan-open-saved'));
+    await tester.pumpAndSettle();
+    expect(key('saved-meal-plans-screen'), findsOneWidget);
+    await tester.tap(
+      find.bySemanticsIdentifier('saved-meal-plan-item-$_savedPlanId'),
+    );
+    await tester.pumpAndSettle();
+    expect(key('saved-meal-plan-screen'), findsOneWidget);
+    expect(find.text('Calories (kcal): 103.13'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Calories (kcal): 206.25'), 140);
+    expect(find.text('Saved lunch recipe'), findsWidgets);
+    expect(find.text('Planned servings 1.25'), findsWidgets);
+    expect(saves, hasLength(2));
+  });
+
+  testWidgets('a partially generated range saves only its ready dates', (
+    tester,
+  ) async {
+    RequestOptions? saveRequest;
+    adapter.responseHandler = (request) {
+      final path = request.uri.path;
+      if (path.endsWith('/generate-preview')) {
+        return request.data['planned_date'] == '2026-12-01'
+            ? previewFor(request)
+            : const FakeHttpResponse(statusCode: 422, body: {});
+      }
+      if (path == '/api/v2/meal-plans') {
+        saveRequest = request;
+        return const FakeHttpResponse.error(DioExceptionType.connectionError);
+      }
+      return FakeHttpResponse(
+        statusCode: 200,
+        body: recipeJson(id: _recipeId, title: 'Ready recipe'),
+      );
+    };
+    await pumpApp(tester);
+    await openPreview(tester);
+    await chooseRange(tester, DateTime(2026, 12, 1), DateTime(2026, 12, 2));
+    await submitPreview(tester);
+    expect(find.text('Save ready days'), findsOneWidget);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(saveRequest?.data['start_date'], '2026-12-01');
+    expect(saveRequest?.data['end_date'], '2026-12-01');
+    expect(
+      (saveRequest?.data['items'] as List).map((item) => item['planned_date']),
+      everyElement('2026-12-01'),
+    );
+    final failedDay = find.textContaining('suitable saved recipes');
+    await tester.scrollUntilVisible(failedDay, 150);
+    expect(failedDay, findsOneWidget);
+  });
+
+  testWidgets('logout discards a late save response', (tester) async {
+    final saving = Completer<FakeHttpResponse>();
+    final saves = <RequestOptions>[];
+    adapter.responseHandler = (request) {
+      if (request.uri.path.endsWith('/generate-preview')) {
+        return previewFor(request);
+      }
+      if (request.uri.path == '/api/v2/meal-plans') {
+        saves.add(request);
+        return saving.future;
+      }
+      expect(request.uri.path, '/api/v1/recipes/$_recipeId');
+      return FakeHttpResponse(
+        statusCode: 200,
+        body: recipeJson(id: _recipeId, title: 'Ready recipe'),
+      );
+    };
+    await pumpApp(tester);
+    await openPreview(tester);
+    await submitPreview(tester);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(saves, hasLength(1));
+    await container.read(authControllerProvider.notifier).logout();
+    await tester.pumpAndSettle();
+    saving.complete(
+      FakeHttpResponse(
+        statusCode: 201,
+        body: {
+          ...saves.single.data as Map<String, Object?>,
+          'id': _savedPlanId,
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(key('login-screen'), findsOneWidget);
+    expect(key('saved-meal-plan-screen'), findsNothing);
   });
 
   testWidgets('an idempotency conflict starts a fresh preview on retry', (

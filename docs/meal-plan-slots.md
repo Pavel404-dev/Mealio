@@ -103,3 +103,18 @@ Regression tests cover validation, versioned reads and PATCH behavior, ownership
 live recipe edits, exact aggregate rounding, pantry subtraction/refill, storage
 bounds, and populated migration preservation/rejection. Flutter and AI generation
 are unchanged by this backend slice.
+
+## Retrying plan creation (W15)
+
+`POST /api/v2/meal-plans` accepts an optional `Idempotency-Key` header. The
+plan, its dated assignments and the request hashes are committed in the same
+transaction. A repeat with the same key and validated input returns the same
+plan ID with 201, including when two clients send the request concurrently.
+Changing the input for a stored key returns 409. The request hash uses
+assignments sorted by date and meal type.
+
+The key is scoped to the account and retained with the saved plan. To recover
+from a lost response, resend the original request with the same key. A failed
+validation leaves the key available. Migration `6c47f4e76c0a` adds the nullable
+hashes and the account-scoped uniqueness constraint before the new backend
+can process these requests.

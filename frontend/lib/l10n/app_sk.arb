@@ -391,7 +391,7 @@
   "@mealPlan": {
     "description": "mealPlan"
   },
-  "mealPlanDescription": "Zobrazte si denný jedálniček z uložených receptov.",
+  "mealPlanDescription": "Vytvárajte a ukladajte jedálničky zo svojich receptov.",
   "@mealPlanDescription": {
     "description": "mealPlanDescription"
   },
@@ -447,6 +447,42 @@
   "mealPlanGenerating": "Vytvára sa náhľad…",
   "@mealPlanGenerating": {
     "description": "mealPlanGenerating"
+  },
+  "mealPlanSave": "Uložiť plán",
+  "@mealPlanSave": {
+    "description": "mealPlanSave"
+  },
+  "mealPlanSaveReadyDays": "Uložiť pripravené dni",
+  "@mealPlanSaveReadyDays": {
+    "description": "Action when some days in the selected range could not be generated"
+  },
+  "mealPlanSaving": "Ukladá sa plán…",
+  "@mealPlanSaving": {
+    "description": "mealPlanSaving"
+  },
+  "mealPlanOpenSaved": "Otvoriť uložený plán",
+  "@mealPlanOpenSaved": {
+    "description": "mealPlanOpenSaved"
+  },
+  "mealPlanSavedPlans": "Uložené plány",
+  "@mealPlanSavedPlans": {
+    "description": "mealPlanSavedPlans"
+  },
+  "mealPlanSavedPlan": "Uložený plán",
+  "@mealPlanSavedPlan": {
+    "description": "mealPlanSavedPlan"
+  },
+  "mealPlanSavedEmpty": "Zatiaľ nemáte uložené plány.",
+  "@mealPlanSavedEmpty": {
+    "description": "mealPlanSavedEmpty"
+  },
+  "mealPlanSavedNoMeals": "Tento plán zatiaľ neobsahuje jedlá.",
+  "@mealPlanSavedNoMeals": {
+    "description": "mealPlanSavedNoMeals"
+  },
+  "mealPlanSavedUnavailable": "Uložený plán nie je dostupný.",
+  "@mealPlanSavedUnavailable": {
+    "description": "mealPlanSavedUnavailable"
   },
   "mealPlanDailyTotals": "Denné nutričné hodnoty",
   "@mealPlanDailyTotals": {

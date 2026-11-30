@@ -1,11 +1,15 @@
+import json
 import uuid
 from datetime import date
+from hashlib import sha256
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.meal_plan import MealPlan
 from app.repositories.meal_plans import (
+    MealPlanCreationConflictError,
+    MealPlanCreationKey,
     MealPlanItemSlotConflictError,
     MealPlansRepository,
     normalize_meal_type,
@@ -162,25 +166,45 @@ class MealPlansService:
         *,
         user_id: uuid.UUID,
         data: MealPlanCreate,
+        idempotency_key: str | None = None,
     ):
         await self._validate_user_exists(user_id)
-        await self._validate_items(
-            user_id=user_id,
-            items=data.items,
-        )
-        self._validate_unique_slots(data.items)
-
-        for item in data.items:
-            self._validate_planned_date_inside_range(
-                planned_date=item.planned_date,
-                start_date=data.start_date,
-                end_date=data.end_date,
+        key = None
+        if idempotency_key is not None:
+            payload = data.model_dump(mode="json")
+            payload["items"].sort(
+                key=lambda item: (item["planned_date"], item["meal_type"])
+            )
+            key = MealPlanCreationKey(
+                key_hash=sha256(idempotency_key.encode()).hexdigest(),
+                request_hash=sha256(
+                    json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+                ).hexdigest(),
             )
 
         try:
-            return await self.repository.create(
+            if key is not None:
+                replay = await self.repository.get_create_replay(
+                    user_id=user_id, key=key
+                )
+                if replay is not None:
+                    return replay
+            await self._validate_items(
                 user_id=user_id,
-                data=data,
+                items=data.items,
+            )
+            self._validate_unique_slots(data.items)
+            for item in data.items:
+                self._validate_planned_date_inside_range(
+                    planned_date=item.planned_date,
+                    start_date=data.start_date,
+                    end_date=data.end_date,
+                )
+            return await self.repository.create(user_id=user_id, data=data, key=key)
+        except MealPlanCreationConflictError:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Idempotency-Key already used with different meal plan inputs",
             )
         except MealPlanItemSlotConflictError:
             raise HTTPException(

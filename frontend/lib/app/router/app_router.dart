@@ -11,6 +11,7 @@ import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/meal_plan/presentation/meal_plan_preview_screen.dart';
+import '../../features/meal_plan/presentation/saved_meal_plans_screen.dart';
 import '../../features/nutrition/presentation/nutrition_setup_screen.dart';
 import '../../features/pantry/domain/pantry_item.dart';
 import '../../features/pantry/presentation/add_pantry_item_screen.dart';
@@ -125,6 +126,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/meal-plan',
         builder: (context, state) => const MealPlanPreviewScreen(),
+      ),
+      GoRoute(
+        path: '/meal-plan/saved',
+        builder: (context, state) => const SavedMealPlansScreen(),
+      ),
+      GoRoute(
+        path: '/meal-plan/saved/:planId',
+        builder: (context, state) =>
+            SavedMealPlansScreen(planId: state.pathParameters['planId']!),
       ),
       GoRoute(
         path: '/recipes',
