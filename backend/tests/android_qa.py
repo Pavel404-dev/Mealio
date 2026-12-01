@@ -20,6 +20,10 @@ ACCOUNT = {
     "email": "android-qa@example.com",
     "password": "Mealio-Android-QA-123",
 }
+ONBOARDING_ACCOUNT = {
+    "email": "android-onboarding-qa@example.com",
+    "password": ACCOUNT["password"],
+}
 
 
 class FixtureMealPlanProvider:
@@ -42,10 +46,16 @@ class FixtureMealPlanProvider:
         return MealPlanProviderResult({"items": items})
 
 
-async def seed_account_and_recipes(app: FastAPI) -> None:
+async def seed_account_and_recipes(
+    app: FastAPI,
+    *,
+    account: dict[str, str],
+    full_name: str,
+    profile_inputs: dict[str, str] | None = None,
+) -> None:
     async with get_sessionmaker()() as db:
         registration = await AuthService(db).register_user(
-            UserRegister(full_name="Android QA", **ACCOUNT)
+            UserRegister(full_name=full_name, **account)
         )
         registration.user.email_verified_at = datetime.now(UTC)
         await db.commit()
@@ -53,13 +63,20 @@ async def seed_account_and_recipes(app: FastAPI) -> None:
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://localhost"
     ) as client:
-        login = await client.post("/api/v1/auth/login", json=ACCOUNT)
+        login = await client.post("/api/v1/auth/login", json=account)
         login.raise_for_status()
         headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        if profile_inputs is not None:
+            profile = await client.patch(
+                "/api/v1/user-preferences/nutrition",
+                headers=headers,
+                json=profile_inputs,
+            )
+            profile.raise_for_status()
         ingredient = await create_test_ingredient(
             client,
             headers=headers,
-            name="Android QA ingredient",
+            name=f"{full_name} ingredient",
             nutrition_value={
                 "portion_g": "100",
                 "calories": "165",
@@ -109,7 +126,20 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         async with api_lifespan(app):
-            await seed_account_and_recipes(app)
+            await seed_account_and_recipes(app, account=ACCOUNT, full_name="Android QA")
+            await seed_account_and_recipes(
+                app,
+                account=ONBOARDING_ACCOUNT,
+                full_name="Android Onboarding QA",
+                profile_inputs={
+                    "goal": "maintain",
+                    "sex": "male",
+                    "birth_date": "1995-06-15",
+                    "height_cm": "178",
+                    "weight_kg": "75",
+                    "activity_level": "sedentary",
+                },
+            )
             yield
 
     app.router.lifespan_context = lifespan

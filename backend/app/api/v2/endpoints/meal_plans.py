@@ -17,6 +17,7 @@ from app.schemas.meal_plan_v2 import (
     MealPlanItemV2Read,
     MealPlanItemV2Update,
     MealPlanV2Create,
+    MealPlanV2DetailRead,
     MealPlanV2Read,
 )
 from app.services.ai_meal_plan_preview import AIMealPlanPreviewService
@@ -96,14 +97,21 @@ async def list_current_user_meal_plans(
     )
 
 
-@router.get("/{meal_plan_id}", response_model=MealPlanV2Read)
+@router.get(
+    "/{meal_plan_id}",
+    response_model=MealPlanV2DetailRead,
+    response_model_exclude_unset=True,
+)
 async def get_meal_plan(
     meal_plan_id: uuid.UUID,
+    include_nutrition: bool = False,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     return await MealPlansService(db).get_meal_plan(
-        user_id=current_user.id, meal_plan_id=meal_plan_id
+        user_id=current_user.id,
+        meal_plan_id=meal_plan_id,
+        include_nutrition=include_nutrition,
     )
 
 

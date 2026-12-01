@@ -206,6 +206,20 @@ async def test_preview_validates_owner_snapshot_and_recalculates_in_request_orde
         (str(db.recipes[1].id), "dinner", Decimal("0.5")),
     ]
     assert {row["planned_date"] for row in body["items"]} == {REQUEST["planned_date"]}
+    assert [row["nutrition"] for row in body["items"]] == [
+        {
+            "total_calories": "82.50",
+            "total_protein_g": "15.50",
+            "total_carbs_g": "0.00",
+            "total_fat_g": "1.80",
+        },
+        {
+            "total_calories": "41.25",
+            "total_protein_g": "7.75",
+            "total_carbs_g": "0.00",
+            "total_fat_g": "0.90",
+        },
+    ]
     assert body["nutrition"] == {
         "total_calories": "123.75",
         "total_protein_g": "23.25",
@@ -242,7 +256,12 @@ async def test_preview_rounds_once_for_the_entire_day(preview):
     provider.result = {"items": [selection("lunch"), selection("dinner")]}
     response = await client.post(URL, json=REQUEST)
     assert response.status_code == 200
-    assert response.json()["nutrition"]["total_calories"] == "0.67"
+    body = response.json()
+    assert [row["nutrition"]["total_calories"] for row in body["items"]] == [
+        "0.33",
+        "0.33",
+    ]
+    assert body["nutrition"]["total_calories"] == "0.67"
 
 
 async def test_partial_day_preview_only_offers_recipes_matching_diet(preview):

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../domain/meal_plan_nutrition.dart';
 import '../domain/saved_meal_plan.dart';
 
 final savedMealPlanRepositoryProvider = Provider<SavedMealPlanRepository>((
@@ -96,6 +97,7 @@ class SavedMealPlanRepository {
     cancelToken: cancelToken,
     send: () => _apiClient.get<Object?>(
       '$_v2Url/${Uri.encodeComponent(id)}',
+      queryParameters: {'include_nutrition': true},
       sessionLifetime: lifetime,
       cancelToken: cancelToken,
     ),
@@ -106,7 +108,7 @@ class SavedMealPlanRepository {
     },
   );
 
-  Future<Map<DateTime, MealPlanDailyNutrition>> dailyNutrition({
+  Future<Map<DateTime, MealPlanNutrition>> dailyNutrition({
     required String id,
     required int lifetime,
     required CancelToken cancelToken,
@@ -118,10 +120,7 @@ class SavedMealPlanRepository {
       sessionLifetime: lifetime,
       cancelToken: cancelToken,
     ),
-    parse: (data) => {
-      for (final day in _list(data).map(MealPlanDailyNutrition.fromJson))
-        day.date: day,
-    },
+    parse: parseMealPlanDailyNutrition,
   );
 
   Future<T> _request<T>({

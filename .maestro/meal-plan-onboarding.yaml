@@ -1,0 +1,96 @@
+appId: com.mealio.app
+name: Meal Plan shows meal nutrition after onboarding and saving
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "login-email-field"
+    timeout: 30000
+- tapOn:
+    id: "login-email-field"
+- inputText: "android-onboarding-qa@example.com"
+- tapOn:
+    id: "login-password-field"
+- inputText: "Mealio-Android-QA-123"
+- hideKeyboard
+- tapOn:
+    id: "login-button"
+- extendedWaitUntil:
+    visible: ".*Android Onboarding QA.*"
+    timeout: 20000
+
+- scrollUntilVisible:
+    element:
+      text: "(?s).*Nutrition setup.*"
+    direction: DOWN
+- tapOn:
+    text: "(?s).*Nutrition setup.*"
+- extendedWaitUntil:
+    visible: "(?s).*Step 1 of 6.*"
+    timeout: 15000
+- repeat:
+    times: 5
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Save and continue"
+          direction: DOWN
+      - tapOn: "Save and continue"
+- scrollUntilVisible:
+    element:
+      text: "Calculate estimate"
+    direction: DOWN
+- tapOn: "Calculate estimate"
+- scrollUntilVisible:
+    element:
+      text: "(?s).*Estimate — not saved.*"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: "Confirm and save displayed targets"
+    direction: DOWN
+- tapOn: "Confirm and save displayed targets"
+- extendedWaitUntil:
+    visible: ".*Android Onboarding QA.*"
+    timeout: 20000
+
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-card"
+    direction: DOWN
+- tapOn:
+    id: "meal-plan-card"
+- tapOn: "Breakfast"
+- tapOn: "Generate preview"
+- extendedWaitUntil:
+    visible: "Generate again"
+    timeout: 20000
+- runFlow:
+    file: helpers/assert-preview.yaml
+    env:
+      CALORIES: "288.75"
+      RECIPE: "QA Lunch Bowl"
+- scrollUntilVisible:
+    element:
+      text: '(?s).*Calories \(kcal\): 82\.5.*'
+    direction: DOWN
+- assertVisible: '(?s).*Protein \(g\): 15\.5.*'
+- takeScreenshot: "09-meal-nutrition-preview"
+
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-save"
+    direction: UP
+- tapOn:
+    id: "meal-plan-save"
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-day-[0-9-]+"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: '(?s).*Calories \(kcal\): 206\.25.*'
+    direction: DOWN
+- assertVisible: '(?s).*Protein \(g\): 38\.75.*'
+- takeScreenshot: "10-meal-nutrition-saved"

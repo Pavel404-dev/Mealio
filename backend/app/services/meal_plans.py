@@ -1,6 +1,8 @@
 import json
 import uuid
+from collections import defaultdict
 from datetime import date
+from fractions import Fraction
 from hashlib import sha256
 
 from fastapi import HTTPException, status
@@ -22,6 +24,10 @@ from app.schemas.meal_plan import (
     MealPlanShoppingListItemRead,
     MealPlanUpdate,
 )
+from app.schemas.meal_plan_summary import MealPlanDailyNutritionSummaryRead
+from app.schemas.meal_plan_v2 import MealPlanV2DetailRead
+from app.schemas.recipe import RecipeNutritionTotals
+from app.services.gram_nutrition import TOTALS, round_nutrition_hundredths
 
 
 class MealPlansService:
@@ -145,12 +151,14 @@ class MealPlansService:
         *,
         user_id: uuid.UUID,
         meal_plan_id: uuid.UUID,
+        include_nutrition: bool = False,
     ):
         await self._validate_user_exists(user_id)
 
         meal_plan = await self.repository.get_by_id(
             user_id=user_id,
             meal_plan_id=meal_plan_id,
+            include_nutrition=include_nutrition,
         )
 
         if meal_plan is None:
@@ -159,6 +167,8 @@ class MealPlansService:
                 detail="Meal plan not found",
             )
 
+        if include_nutrition:
+            return _plan_with_nutrition(meal_plan)
         return meal_plan
 
     async def create_meal_plan(
@@ -524,3 +534,40 @@ class MealPlansService:
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Planned date cannot be later than meal plan end date",
             )
+
+
+def _plan_with_nutrition(plan: MealPlan) -> MealPlanV2DetailRead:
+    detail = MealPlanV2DetailRead.model_validate(plan)
+    daily: dict[date, list[dict[str, Fraction]]] = defaultdict(list)
+    for row, item in zip(plan.items, detail.items, strict=True):
+        recipe = row.recipe
+        multiplier = (
+            Fraction(row.planned_servings) / recipe.servings
+            if row.planned_servings is not None
+            else Fraction(1)
+        )
+        amounts = {
+            field: Fraction(getattr(recipe, field) or 0) * multiplier
+            for field in TOTALS
+        }
+        daily[row.planned_date].append(amounts)
+        item.nutrition = RecipeNutritionTotals(
+            **{
+                field: round_nutrition_hundredths(amount)
+                for field, amount in amounts.items()
+            }
+        )
+
+    # Sum the exact amounts before rounding each day's totals.
+    detail.daily_nutrition = [
+        MealPlanDailyNutritionSummaryRead(
+            date=day,
+            items_count=len(meals),
+            **{
+                field: round_nutrition_hundredths(sum(meal[field] for meal in meals))
+                for field in TOTALS
+            },
+        )
+        for day, meals in sorted(daily.items())
+    ]
+    return detail

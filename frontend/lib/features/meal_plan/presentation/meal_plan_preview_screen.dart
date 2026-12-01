@@ -618,13 +618,7 @@ class _PreviewResult extends StatelessWidget {
       key: const Key('meal-plan-preview-result'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MealPlanNutritionCard(
-          calories: preview.calories,
-          proteinG: preview.proteinG,
-          carbsG: preview.carbsG,
-          fatG: preview.fatG,
-          targetFit: fit,
-        ),
+        MealPlanNutritionCard(nutrition: preview.nutrition, targetFit: fit),
         for (final item in preview.items)
           Card(
             child: ListTile(
@@ -635,6 +629,8 @@ class _PreviewResult extends StatelessWidget {
                 children: [
                   Text(recipeTitles[item.recipeId] ?? l10n.mealPlanOpenRecipe),
                   Text(l10n.mealPlanPortions(number(item.servings))),
+                  if (item.nutrition case final nutrition?)
+                    MealPlanItemNutrition(nutrition: nutrition),
                 ],
               ),
               trailing: const Icon(Icons.chevron_right_rounded),

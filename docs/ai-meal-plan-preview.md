@@ -18,7 +18,9 @@ nutrition totals based on the saved recipes and their current serving yields.
 The authenticated route is `POST /api/v2/meal-plans/ai/generate-preview`.
 It accepts `planned_date`, `locale` (`en`, `ru`, `uk` or `sk`) and
 `meal_types`. It returns `items` with `recipe_id`, `planned_date`,
-`meal_type` and `planned_servings`, plus `nutrition` for the proposed day.
+`meal_type`, `planned_servings` and `nutrition` for the planned portions, plus
+`nutrition` for the proposed day. Cached previews from before meal nutrition
+was added can have null nutrition on individual items.
 Saving remains an explicit v2 plan write with its normal ownership and slot
 checks. A preview describes the recipe snapshot read for the request. Recipe
 edits made afterwards can change saved-plan nutrition.
@@ -55,8 +57,9 @@ keeps the model plan if it ties. Partial requests, requests with no preferred
 meal count, and profiles with no targets use the validated model selection.
 The comparison uses the same model response.
 
-Nutrition is summed as exact fractions and rounded half up once for the day,
-using the same policy as saved plans.
+Nutrition is summed as exact fractions and rounded half up for each meal and
+for the day, using the same policy as saved plans. The sum of displayed meal
+values can differ from the independently rounded daily total.
 
 ## Verified allergen information
 

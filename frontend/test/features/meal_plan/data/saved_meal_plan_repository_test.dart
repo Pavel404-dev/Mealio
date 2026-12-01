@@ -56,6 +56,8 @@ void main() {
     expect(result.last.endDate, isNull);
     expect(result.last.meals.single.mealType, 'brunch');
     expect(result.last.meals.single.servings, isNull);
+    expect(result.last.meals.single.nutrition, isNull);
+    expect(result.last.dailyNutrition, isNull);
     expect(adapter.requests.map((request) => request.uri.path), [
       '/api/v2/meal-plans',
       '/api/v2/meal-plans',
@@ -80,5 +82,8 @@ void main() {
       throwsA(SavedMealPlanFailure.unexpected),
     );
     expect(adapter.requests.single.uri.path, '/api/v2/meal-plans/chosen');
+    expect(adapter.requests.single.queryParameters, {
+      'include_nutrition': true,
+    });
   });
 }

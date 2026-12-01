@@ -10,6 +10,7 @@ import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/meal_plan_recipe_titles.dart';
 import '../data/saved_meal_plan_repository.dart';
+import '../domain/meal_plan_nutrition.dart';
 import '../domain/saved_meal_plan.dart';
 import 'meal_plan_result_widgets.dart';
 
@@ -24,7 +25,7 @@ final _savedPlansProvider = FutureProvider.autoDispose
 
 typedef _PlanDetail = ({
   SavedMealPlan plan,
-  Map<DateTime, MealPlanDailyNutrition> nutrition,
+  Map<DateTime, MealPlanNutrition> nutrition,
   Map<String, String> titles,
 });
 
@@ -39,11 +40,13 @@ final _savedPlanProvider = FutureProvider.autoDispose
         lifetime: input.lifetime,
         cancelToken: token,
       );
-      final nutrition = await plans.dailyNutrition(
-        id: input.id,
-        lifetime: input.lifetime,
-        cancelToken: token,
-      );
+      final nutrition =
+          plan.dailyNutrition ??
+          await plans.dailyNutrition(
+            id: input.id,
+            lifetime: input.lifetime,
+            cancelToken: token,
+          );
       final titles = await loadMealPlanRecipeTitles(
         repository: recipes,
         recipeIds: plan.meals.map((meal) => meal.recipeId),
@@ -195,12 +198,7 @@ class _SavedPlanDetailView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (detail.nutrition[date] case final totals?)
-            MealPlanNutritionCard(
-              calories: totals.calories,
-              proteinG: totals.proteinG,
-              carbsG: totals.carbsG,
-              fatG: totals.fatG,
-            ),
+            MealPlanNutritionCard(nutrition: totals),
           for (final meal in days[date]!)
             Card(
               child: ListTile(
@@ -217,6 +215,8 @@ class _SavedPlanDetailView extends StatelessWidget {
                           formatRecipeNumber(context, servings),
                         ),
                       ),
+                    if (meal.nutrition case final nutrition?)
+                      MealPlanItemNutrition(nutrition: nutrition),
                   ],
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),

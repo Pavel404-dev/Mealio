@@ -1,17 +1,21 @@
 import 'dart:convert';
 
+import 'meal_plan_nutrition.dart';
+
 class PlannedMeal {
   const PlannedMeal({
     required this.date,
     required this.mealType,
     required this.recipeId,
     required this.servings,
+    this.nutrition,
   });
 
   factory PlannedMeal.fromJson(Object? json) {
     final object = _object(json);
     final rawServings = object['planned_servings'];
     final servings = rawServings == null ? null : _decimal(rawServings);
+    final nutrition = object['nutrition'];
     if (servings != null && (servings < 0.01 || servings > 12)) {
       throw const FormatException('Invalid planned servings');
     }
@@ -20,6 +24,9 @@ class PlannedMeal {
       mealType: _text(object['meal_type']),
       recipeId: _text(object['recipe_id']),
       servings: servings,
+      nutrition: nutrition == null
+          ? null
+          : MealPlanNutrition.fromJson(nutrition),
     );
   }
 
@@ -27,6 +34,7 @@ class PlannedMeal {
   final String mealType;
   final String recipeId;
   final double? servings;
+  final MealPlanNutrition? nutrition;
 
   Map<String, Object> toJson() => {
     'planned_date': _dateString(date),
@@ -71,6 +79,7 @@ class SavedMealPlan {
     required this.startDate,
     required this.endDate,
     required this.meals,
+    this.dailyNutrition,
   });
 
   factory SavedMealPlan.fromJson(Object? json) {
@@ -79,6 +88,7 @@ class SavedMealPlan {
     if (items is! List) throw const FormatException('Invalid saved meals');
     final start = _date(object['start_date']);
     final end = object['end_date'] == null ? null : _date(object['end_date']);
+    final dailyNutrition = object['daily_nutrition'];
     if (end != null && end.isBefore(start)) {
       throw const FormatException('Invalid saved plan dates');
     }
@@ -88,6 +98,9 @@ class SavedMealPlan {
       startDate: start,
       endDate: end,
       meals: List.unmodifiable(items.map(PlannedMeal.fromJson)),
+      dailyNutrition: dailyNutrition == null
+          ? null
+          : parseMealPlanDailyNutrition(dailyNutrition),
     );
   }
 
@@ -96,33 +109,17 @@ class SavedMealPlan {
   final DateTime startDate;
   final DateTime? endDate;
   final List<PlannedMeal> meals;
+  final Map<DateTime, MealPlanNutrition>? dailyNutrition;
 }
 
-class MealPlanDailyNutrition {
-  const MealPlanDailyNutrition({
-    required this.date,
-    required this.calories,
-    required this.proteinG,
-    required this.carbsG,
-    required this.fatG,
-  });
-
-  factory MealPlanDailyNutrition.fromJson(Object? json) {
-    final object = _object(json);
-    return MealPlanDailyNutrition(
-      date: _date(object['date']),
-      calories: _decimal(object['total_calories']),
-      proteinG: _decimal(object['total_protein_g']),
-      carbsG: _decimal(object['total_carbs_g']),
-      fatG: _decimal(object['total_fat_g']),
-    );
+Map<DateTime, MealPlanNutrition> parseMealPlanDailyNutrition(Object? json) {
+  if (json is! List) {
+    throw const FormatException('Invalid daily nutrition');
   }
-
-  final DateTime date;
-  final double calories;
-  final double proteinG;
-  final double carbsG;
-  final double fatG;
+  return Map.unmodifiable({
+    for (final day in json.map(_object))
+      _date(day['date']): MealPlanNutrition.fromJson(day),
+  });
 }
 
 enum SavedMealPlanFailure implements Exception {
