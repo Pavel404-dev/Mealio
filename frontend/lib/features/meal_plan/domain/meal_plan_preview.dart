@@ -1,3 +1,5 @@
+import 'meal_plan_nutrition.dart';
+
 enum MealPlanSlot { breakfast, lunch, dinner, snack }
 
 class MealPlanPreviewRequest {
@@ -37,10 +39,7 @@ final _recipeIdPattern = RegExp(
 class MealPlanPreview {
   const MealPlanPreview._({
     required this.items,
-    required this.calories,
-    required this.proteinG,
-    required this.carbsG,
-    required this.fatG,
+    required this.nutrition,
     required this.targetFit,
     required this.tolerancePercent,
   });
@@ -68,7 +67,17 @@ class MealPlanPreview {
           servings > 12) {
         throw const FormatException('Mismatched preview item');
       }
-      items.add(MealPlanPreviewItem(slot, recipeId, servings));
+      final mealNutrition = row['nutrition'];
+      items.add(
+        MealPlanPreviewItem(
+          slot,
+          recipeId,
+          servings,
+          nutrition: mealNutrition == null
+              ? null
+              : MealPlanNutrition.fromJson(mealNutrition),
+        ),
+      );
     }
 
     final nutrition = _object(json['nutrition']);
@@ -79,10 +88,12 @@ class MealPlanPreview {
     }
     return MealPlanPreview._(
       items: List.unmodifiable(items),
-      calories: _decimal(nutrition['total_calories']),
-      proteinG: _decimal(nutrition['total_protein_g']),
-      carbsG: _decimal(nutrition['total_carbs_g']),
-      fatG: _decimal(nutrition['total_fat_g']),
+      nutrition: MealPlanNutrition(
+        calories: _decimal(nutrition['total_calories']),
+        proteinG: _decimal(nutrition['total_protein_g']),
+        carbsG: _decimal(nutrition['total_carbs_g']),
+        fatG: _decimal(nutrition['total_fat_g']),
+      ),
       targetFit: switch (fit['status']) {
         'within_tolerance' => MealPlanTargetFit.withinTolerance,
         'outside_tolerance' => MealPlanTargetFit.outsideTolerance,
@@ -94,20 +105,23 @@ class MealPlanPreview {
   }
 
   final List<MealPlanPreviewItem> items;
-  final double calories;
-  final double proteinG;
-  final double carbsG;
-  final double fatG;
+  final MealPlanNutrition nutrition;
   final MealPlanTargetFit targetFit;
   final int tolerancePercent;
 }
 
 class MealPlanPreviewItem {
-  const MealPlanPreviewItem(this.slot, this.recipeId, this.servings);
+  const MealPlanPreviewItem(
+    this.slot,
+    this.recipeId,
+    this.servings, {
+    this.nutrition,
+  });
 
   final MealPlanSlot slot;
   final String recipeId;
   final double servings;
+  final MealPlanNutrition? nutrition;
 }
 
 Map<String, dynamic> _object(Object? value) {

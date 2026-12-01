@@ -77,8 +77,8 @@ void main() {
       expect(wire.receiveTimeout, const Duration(seconds: 130));
       expect(result.items.map((item) => item.slot), previewRequest.slots);
       expect(result.items.first.servings, 1.25);
-      expect(result.calories, 825);
-      expect(result.carbsG, 0);
+      expect(result.nutrition.calories, 825);
+      expect(result.nutrition.carbsG, 0);
       expect(result.targetFit, MealPlanTargetFit.outsideTolerance);
     },
   );

@@ -118,3 +118,11 @@ from a lost response, resend the original request with the same key. A failed
 validation leaves the key available. Migration `6c47f4e76c0a` adds the nullable
 hashes and the account-scoped uniqueness constraint before the new backend
 can process these requests.
+
+## Reading meal nutrition (W15)
+
+`GET /api/v2/meal-plans/{meal_plan_id}?include_nutrition=true` adds a
+`nutrition` object to each assignment and a `daily_nutrition` list to the plan.
+It reads portions and current recipe totals together. Null `planned_servings`
+uses the whole recipe. The API rounds each meal and day independently using the
+same exact portion calculation as the existing daily summary.

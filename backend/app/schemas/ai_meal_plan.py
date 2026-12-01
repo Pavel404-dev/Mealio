@@ -49,6 +49,7 @@ class AIMealPlanPreviewItem(BaseModel):
     planned_date: date
     meal_type: MealSlot
     planned_servings: PlannedServings
+    nutrition: RecipeNutritionTotals | None = None
 
 
 class AIMealPlanTargetFitMetric(BaseModel):

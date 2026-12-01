@@ -22,8 +22,8 @@ Explain skipped, blocked or inapplicable checks and the next action.
 `main` and pushes to `main` that touch the app, backend, or test workflow. It
 builds a debug APK from the checked-out SHA with an API origin of
 `http://127.0.0.1:8120`. ADB forwards that emulator port to FastAPI on the
-runner. The job starts FastAPI with a fresh PostgreSQL database, a synthetic
-account, two saved recipes, and a deterministic meal-plan provider.
+runner. The job starts FastAPI with a fresh PostgreSQL database, synthetic
+accounts with saved recipes, and a deterministic meal-plan provider.
 
 Maestro drives the installed APK through login and Meal Plan. The calendar
 scenario generates lunch (82.5 kcal) and dinner (206.25 kcal) for different
@@ -32,6 +32,11 @@ mode and verifies both previews through calendar navigation. Explicit
 generation must show **Retry**. The runner restores ADB forwarding and checks
 that FastAPI is ready. Maestro presses **Retry** and verifies the restored
 dinner through the app.
+
+The onboarding scenario uses a separate account with profile inputs already
+entered. Maestro completes the wizard, calculates and confirms the targets,
+then generates and saves a plan. The preview and saved plan both show nutrition
+for planned portions alongside daily totals.
 
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as

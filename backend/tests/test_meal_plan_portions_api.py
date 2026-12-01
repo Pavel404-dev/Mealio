@@ -108,6 +108,11 @@ async def test_one_portion_reconciles_summary_progress_gaps_shopping_and_refill(
     daily = await get_json(client, f"{V1}/{saved['id']}/daily-summary", headers)
     assert len(daily) == 1
     assert_totals(daily[0], "82.50", "15.50", "0", "1.80")
+    detail = await get_json(
+        client, f"{V2}/{saved['id']}", headers, include_nutrition=True
+    )
+    assert detail["daily_nutrition"] == daily
+    assert_totals(detail["items"][0]["nutrition"], "82.50", "15.50", "0", "1.80")
     response = await client.patch(
         "/api/v1/user-preferences/nutrition",
         headers=headers,
@@ -250,6 +255,10 @@ async def test_live_recipe_edits_and_v1_patch_preserve_explicit_or_whole_semanti
     assert (await get_json(client, f"{V2}/{legacy['id']}", headers))["items"][0][
         "planned_servings"
     ] is None
+    detail = await get_json(
+        client, f"{V2}/{legacy['id']}", headers, include_nutrition=True
+    )
+    assert detail["items"][0]["nutrition"]["total_calories"] == "660.00"
     assert (
         Decimal(
             (await get_json(client, f"{V1}/{legacy['id']}/summary", headers))[
@@ -306,8 +315,9 @@ async def test_portion_write_failures_are_atomic_and_v2_reads_enforce_ownership(
     assert response.status_code == 422
     response = await client.patch(item_url, headers=other, json={"planned_servings": 2})
     assert response.status_code == 404
-    response = await client.get(f"{V2}/{saved['id']}", headers=other)
-    assert response.status_code == 404
+    for params in [{}, {"include_nutrition": True}]:
+        response = await client.get(f"{V2}/{saved['id']}", headers=other, params=params)
+        assert response.status_code == 404
     assert await get_json(client, V2, other) == []
     assert await get_json(client, SHOPPING, other, **DATES) == []
     assert await get_json(client, V2, owner, search="absent") == []
@@ -388,6 +398,17 @@ async def test_exact_fractions_round_once_per_group_across_all_aggregates(
     summary = await get_json(client, f"{V1}/{saved['id']}/summary", headers)
     assert_totals(summary, expected, expected, expected, expected)
     daily = await get_json(client, f"{V1}/{saved['id']}/daily-summary", headers)
+    detail = await get_json(
+        client, f"{V2}/{saved['id']}", headers, include_nutrition=True
+    )
+    assert detail["daily_nutrition"] == daily
+    expected_items = {
+        assignment["recipe_id"]: rounded_fraction(value)
+        for assignment, (_, value) in zip(assignments, expected_days, strict=True)
+    }
+    for meal in detail["items"]:
+        amount = expected_items[meal["recipe_id"]]
+        assert_totals(meal["nutrition"], amount, amount, amount, amount)
     progress = await get_json(
         client, f"{CALENDAR}/nutrition-progress", headers, **PROGRESS_DATES
     )

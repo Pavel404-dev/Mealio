@@ -12,6 +12,7 @@ import 'package:mealio/core/network/api_client.dart';
 import 'package:mealio/core/storage/secure_storage_provider.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
+import 'package:mealio/features/meal_plan/presentation/meal_plan_result_widgets.dart';
 
 import '../../../helpers/auth_test_fakes.dart';
 import '../../../helpers/locale_test_fakes.dart';
@@ -32,6 +33,7 @@ FakeHttpResponse previewFor(
   RequestOptions options, {
   String recipeId = _recipeId,
   String calories = '103.13',
+  bool includeMealNutrition = false,
 }) {
   final payload = options.data as Map<String, Object>;
   return FakeHttpResponse(
@@ -44,18 +46,21 @@ FakeHttpResponse previewFor(
             'planned_date': payload['planned_date'],
             'meal_type': slot,
             'planned_servings': '1.25',
+            if (includeMealNutrition) 'nutrition': nutritionJson(calories),
           },
       ],
-      'nutrition': {
-        'total_calories': calories,
-        'total_protein_g': '19.38',
-        'total_carbs_g': '0.00',
-        'total_fat_g': '2.25',
-      },
+      'nutrition': nutritionJson(calories),
       'target_fit': {'status': 'not_evaluated', 'tolerance_percent': 10},
     },
   );
 }
+
+Map<String, String> nutritionJson(String calories) => {
+  'total_calories': calories,
+  'total_protein_g': '19.38',
+  'total_carbs_g': '0.00',
+  'total_fat_g': '2.25',
+};
 
 void main() {
   late FakeHttpClientAdapter adapter;
@@ -163,7 +168,9 @@ void main() {
           );
         }
         submits += 1;
-        return submits == 1 ? pending.future : previewFor(request);
+        return submits == 1
+            ? pending.future
+            : previewFor(request, includeMealNutrition: true);
       };
       await pumpApp(tester);
       await openPreview(tester);
@@ -203,7 +210,19 @@ void main() {
       expect(key('meal-plan-preview-result'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Test recipe'), 150);
       expect(find.text('Planned servings 1.25'), findsOneWidget);
-      expect(find.text('Calories (kcal): 103.13'), findsOneWidget);
+      final mealNutrition = find.descendant(
+        of: key('meal-plan-preview-lunch'),
+        matching: find.byType(MealPlanItemNutrition),
+      );
+      expect(mealNutrition, findsOneWidget);
+      expect(
+        find.descendant(
+          of: mealNutrition,
+          matching: find.text('Calories (kcal): 103.13'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Calories (kcal): 103.13'), findsNWidgets(2));
       await tester.ensureVisible(generate);
       await tester.tap(generate);
       await tester.pumpAndSettle();
@@ -543,6 +562,10 @@ void main() {
   ) async {
     final pendingResponse = Completer<FakeHttpResponse>();
     final saves = <RequestOptions>[];
+    final nutritionByDate = {
+      '2026-12-31': nutritionJson('103.13'),
+      '2027-01-01': nutritionJson('206.25'),
+    };
     Map<String, Object?>? savedPlan;
     adapter.responseHandler = (request) {
       final path = request.uri.path;
@@ -561,24 +584,21 @@ void main() {
         return FakeHttpResponse(statusCode: 200, body: [savedPlan]);
       }
       if (path == '/api/v2/meal-plans/$_savedPlanId') {
-        return FakeHttpResponse(statusCode: 200, body: savedPlan);
-      }
-      if (path == '/api/v1/meal-plans/$_savedPlanId/daily-summary') {
+        expect(request.queryParameters, {'include_nutrition': true});
         return FakeHttpResponse(
           statusCode: 200,
-          body: [
-            for (final (date, calories) in [
-              ('2026-12-31', '103.13'),
-              ('2027-01-01', '206.25'),
-            ])
-              {
-                'date': date,
-                'total_calories': calories,
-                'total_protein_g': '19.38',
-                'total_carbs_g': '0.00',
-                'total_fat_g': '2.25',
-              },
-          ],
+          body: {
+            ...savedPlan!,
+            'items': [
+              for (final meal
+                  in savedPlan!['items']! as List<Map<String, Object>>)
+                {...meal, 'nutrition': nutritionByDate[meal['planned_date']]},
+            ],
+            'daily_nutrition': [
+              for (final day in nutritionByDate.entries)
+                {'date': day.key, ...day.value},
+            ],
+          },
         );
       }
       expect(path, '/api/v1/recipes/$_recipeId');
@@ -655,8 +675,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(key('saved-meal-plan-screen'), findsOneWidget);
-    expect(find.text('Calories (kcal): 103.13'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Calories (kcal): 206.25'), 140);
+    expect(find.text('Calories (kcal): 103.13'), findsNWidgets(2));
+    final secondMeal = find.descendant(
+      of: find.byType(MealPlanItemNutrition),
+      matching: find.text('Calories (kcal): 206.25'),
+    );
+    await tester.scrollUntilVisible(secondMeal, 140);
+    expect(secondMeal, findsOneWidget);
     expect(find.text('Saved lunch recipe'), findsWidgets);
     expect(find.text('Planned servings 1.25'), findsWidgets);
     expect(saves, hasLength(2));

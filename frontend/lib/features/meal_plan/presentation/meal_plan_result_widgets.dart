@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../recipes/presentation/recipe_localization.dart';
+import '../domain/meal_plan_nutrition.dart';
 import '../domain/saved_meal_plan.dart';
 
 String mealPlanSlotLabel(BuildContext context, String mealType) =>
@@ -24,23 +25,16 @@ String savedPlanFailureMessage(BuildContext context, Object failure) =>
 class MealPlanNutritionCard extends StatelessWidget {
   const MealPlanNutritionCard({
     super.key,
-    required this.calories,
-    required this.proteinG,
-    required this.carbsG,
-    required this.fatG,
+    required this.nutrition,
     this.targetFit,
   });
 
-  final double calories;
-  final double proteinG;
-  final double carbsG;
-  final double fatG;
+  final MealPlanNutrition nutrition;
   final String? targetFit;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    String number(double value) => formatRecipeNumber(context, value);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -52,10 +46,7 @@ class MealPlanNutritionCard extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            Text(l10n.recipeCalories(number(calories))),
-            Text(l10n.recipeProtein(number(proteinG))),
-            Text(l10n.recipeCarbs(number(carbsG))),
-            Text(l10n.recipeFat(number(fatG))),
+            ..._nutritionLabels(context, nutrition),
             if (targetFit case final fit?) ...[
               const SizedBox(height: 8),
               Text(fit),
@@ -65,4 +56,34 @@ class MealPlanNutritionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class MealPlanItemNutrition extends StatelessWidget {
+  const MealPlanItemNutrition({super.key, required this.nutrition});
+
+  final MealPlanNutrition nutrition;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Wrap(
+      spacing: 12,
+      runSpacing: 4,
+      children: _nutritionLabels(context, nutrition),
+    ),
+  );
+}
+
+List<Widget> _nutritionLabels(
+  BuildContext context,
+  MealPlanNutrition nutrition,
+) {
+  final l10n = context.l10n;
+  String number(double value) => formatRecipeNumber(context, value);
+  return [
+    Text(l10n.recipeCalories(number(nutrition.calories))),
+    Text(l10n.recipeProtein(number(nutrition.proteinG))),
+    Text(l10n.recipeCarbs(number(nutrition.carbsG))),
+    Text(l10n.recipeFat(number(nutrition.fatG))),
+  ];
 }

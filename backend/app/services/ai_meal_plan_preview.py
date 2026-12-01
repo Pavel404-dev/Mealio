@@ -427,9 +427,8 @@ class AIMealPlanPreviewService:
         assignments = []
         for item in items:
             candidate = candidates[item.candidate_number]
-            for field, amount in candidate.nutrition_for(
-                item.serving_hundredths
-            ).items():
+            meal_nutrition = candidate.nutrition_for(item.serving_hundredths)
+            for field, amount in meal_nutrition.items():
                 totals[field] += amount
             assignments.append(
                 AIMealPlanPreviewItem(
@@ -437,6 +436,12 @@ class AIMealPlanPreviewService:
                     planned_date=request.planned_date,
                     meal_type=item.meal_type,
                     planned_servings=Decimal(f"{item.serving_hundredths}e-2"),
+                    nutrition=RecipeNutritionTotals(
+                        **{
+                            field: round_nutrition_hundredths(amount)
+                            for field, amount in meal_nutrition.items()
+                        }
+                    ),
                 )
             )
         nutrition = RecipeNutritionTotals(

@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlalchemy import and_, case, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.models.ingredient import Ingredient, UserIngredient
 from app.models.meal_plan import MealPlan, MealPlanItem
@@ -326,10 +326,25 @@ class MealPlansRepository:
         *,
         user_id: uuid.UUID,
         meal_plan_id: uuid.UUID,
+        include_nutrition: bool = False,
     ) -> MealPlan | None:
+        items = selectinload(MealPlan.items)
+        if include_nutrition:
+            # Read the plan, portions and recipe totals in the same snapshot.
+            items = (
+                joinedload(MealPlan.items)
+                .joinedload(MealPlanItem.recipe)
+                .load_only(
+                    Recipe.servings,
+                    Recipe.total_calories,
+                    Recipe.total_protein_g,
+                    Recipe.total_carbs_g,
+                    Recipe.total_fat_g,
+                )
+            )
         stmt = (
             select(MealPlan)
-            .options(selectinload(MealPlan.items))
+            .options(items)
             .where(
                 MealPlan.id == meal_plan_id,
                 MealPlan.user_id == user_id,
@@ -338,7 +353,7 @@ class MealPlansRepository:
 
         result = await self.db.execute(stmt)
 
-        return result.scalar_one_or_none()
+        return result.unique().scalar_one_or_none()
 
     async def get_create_replay(
         self, *, user_id: uuid.UUID, key: MealPlanCreationKey

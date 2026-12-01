@@ -12,6 +12,8 @@ from app.schemas.meal_plan import (
     MealPlanItemUpdate,
     MealPlanRead,
 )
+from app.schemas.meal_plan_summary import MealPlanDailyNutritionSummaryRead
+from app.schemas.recipe import RecipeNutritionTotals
 from app.schemas.storage_decimal import exact_hundredths
 
 
@@ -62,3 +64,12 @@ class MealPlanItemV2Read(MealPlanItemRead):
 
 class MealPlanV2Read(MealPlanRead):
     items: list[MealPlanItemV2Read] = Field(default_factory=list)
+
+
+class MealPlanItemV2DetailRead(MealPlanItemV2Read):
+    nutrition: RecipeNutritionTotals | None = None
+
+
+class MealPlanV2DetailRead(MealPlanV2Read):
+    items: list[MealPlanItemV2DetailRead] = Field(default_factory=list)
+    daily_nutrition: list[MealPlanDailyNutritionSummaryRead] | None = None
