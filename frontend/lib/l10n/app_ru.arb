@@ -484,6 +484,46 @@
   "@mealPlanSavedUnavailable": {
     "description": "mealPlanSavedUnavailable"
   },
+  "mealPlanPreviewReplacement": "Посмотреть замену",
+  "@mealPlanPreviewReplacement": {
+    "description": "mealPlanPreviewReplacement"
+  },
+  "mealPlanReplacementPreview": "Предпросмотр замены",
+  "@mealPlanReplacementPreview": {
+    "description": "mealPlanReplacementPreview"
+  },
+  "mealPlanProjectedDailyNutrition": "КБЖУ на день после замены",
+  "@mealPlanProjectedDailyNutrition": {
+    "description": "mealPlanProjectedDailyNutrition"
+  },
+  "mealPlanReplacementIneligible": "Выберите будущий приём пищи, чтобы посмотреть замену.",
+  "@mealPlanReplacementIneligible": {
+    "description": "mealPlanReplacementIneligible"
+  },
+  "mealPlanNoReplacement": "Для этого приёма пищи нет подходящего сохранённого рецепта.",
+  "@mealPlanNoReplacement": {
+    "description": "mealPlanNoReplacement"
+  },
+  "mealPlanConfirmReplacement": "Подтвердить замену",
+  "@mealPlanConfirmReplacement": {
+    "description": "mealPlanConfirmReplacement"
+  },
+  "mealPlanSavingReplacement": "Сохраняем замену…",
+  "@mealPlanSavingReplacement": {
+    "description": "mealPlanSavingReplacement"
+  },
+  "mealPlanReplacementSaved": "Замена сохранена.",
+  "@mealPlanReplacementSaved": {
+    "description": "mealPlanReplacementSaved"
+  },
+  "mealPlanReplacementChanged": "Предпросмотр устарел. Обновите план и откройте новый предпросмотр.",
+  "@mealPlanReplacementChanged": {
+    "description": "mealPlanReplacementChanged"
+  },
+  "mealPlanRefreshPlan": "Обновить план",
+  "@mealPlanRefreshPlan": {
+    "description": "mealPlanRefreshPlan"
+  },
   "mealPlanDailyTotals": "КБЖУ на день",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

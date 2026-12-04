@@ -86,4 +86,116 @@ void main() {
       'include_nutrition': true,
     });
   });
+
+  final replacementItem = PlannedMeal(
+    id: 'meal-1',
+    date: DateTime.utc(2026, 12, 5),
+    mealType: 'lunch',
+    recipeId: 'original',
+    servings: 1.25,
+  );
+  const nutrition = {
+    'total_calories': '33.33',
+    'total_protein_g': '6.67',
+    'total_carbs_g': '2.67',
+    'total_fat_g': '1.33',
+  };
+  final replacementBody = {
+    'preview_id': 'a' * 64,
+    'item_id': 'meal-1',
+    'planned_date': '2026-12-05',
+    'meal_type': 'lunch',
+    'recipe_id': 'alternative',
+    'recipe_title': 'New lunch',
+    'planned_servings': '1',
+    'nutrition': nutrition,
+    'projected_daily_nutrition': {...nutrition, 'total_calories': '66.67'},
+  };
+
+  Future<MealReplacementPreview> replacement() => repository.previewReplacement(
+    planId: 'plan-1',
+    meal: replacementItem,
+    lifetime: storage.sessionLifetime,
+    cancelToken: CancelToken(),
+  );
+
+  test(
+    'reads a replacement preview for the selected meal and session',
+    () async {
+      adapter.enqueue(FakeHttpResponse(statusCode: 200, body: replacementBody));
+      final preview = await replacement();
+      expect(preview.recipeTitle, 'New lunch');
+      expect(preview.servings, 1);
+      expect(preview.nutrition.calories, 33.33);
+      expect(preview.projectedDailyNutrition.calories, 66.67);
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(
+        request.uri.path,
+        '/api/v2/meal-plans/plan-1/items/meal-1/replacement-preview',
+      );
+      expect(request.data, isNull);
+      expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
+    },
+  );
+
+  test('rejects a stale replacement and maps ineligible meals', () async {
+    adapter.enqueue(
+      FakeHttpResponse(
+        statusCode: 200,
+        body: {...replacementBody, 'planned_date': '2026-12-06'},
+      ),
+    );
+    await expectLater(replacement(), throwsA(SavedMealPlanFailure.unexpected));
+    for (final (status, failure) in [
+      (409, SavedMealPlanFailure.ineligibleReplacement),
+      (422, SavedMealPlanFailure.noReplacement),
+    ]) {
+      adapter.enqueue(FakeHttpResponse(statusCode: status, body: {}));
+      await expectLater(replacement(), throwsA(failure));
+    }
+  });
+
+  test('confirms the exact preview and checks the updated item', () async {
+    adapter.enqueue(FakeHttpResponse(statusCode: 200, body: replacementBody));
+    final preview = await replacement();
+    final savedItem = {
+      'id': replacementItem.id,
+      'planned_date': replacementBody['planned_date'],
+      'recipe_id': preview.recipeId,
+      'meal_type': replacementItem.mealType,
+      'planned_servings': '1.00',
+    };
+    Future<PlannedMeal> confirm() => repository.confirmReplacement(
+      planId: 'plan-1',
+      meal: replacementItem,
+      preview: preview,
+      lifetime: storage.sessionLifetime,
+      cancelToken: CancelToken(),
+    );
+
+    adapter.enqueue(FakeHttpResponse(statusCode: 200, body: savedItem));
+    expect((await confirm()).recipeId, preview.recipeId);
+    final request = adapter.requests.last;
+    expect(request.method, 'POST');
+    expect(
+      request.uri.path,
+      '/api/v2/meal-plans/plan-1/items/meal-1/replacement',
+    );
+    expect(request.data, {'preview_id': replacementBody['preview_id']});
+    expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
+
+    adapter.enqueue(
+      FakeHttpResponse(
+        statusCode: 200,
+        body: {...savedItem, 'planned_servings': '1.25'},
+      ),
+    );
+    await expectLater(confirm(), throwsA(SavedMealPlanFailure.unexpected));
+    adapter.enqueue(const FakeHttpResponse(statusCode: 409, body: {}));
+    await expectLater(
+      confirm(),
+      throwsA(SavedMealPlanFailure.replacementChanged),
+    );
+  });
 }

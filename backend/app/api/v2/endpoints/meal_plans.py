@@ -12,6 +12,10 @@ from app.db.session import get_db
 from app.integrations.meal_plan_generation import MealPlanGenerationProvider
 from app.models.user import User
 from app.schemas.ai_meal_plan import AIMealPlanPreview, AIMealPlanPreviewRequest
+from app.schemas.meal_plan_replacement import (
+    MealPlanReplacementConfirm,
+    MealPlanReplacementPreview,
+)
 from app.schemas.meal_plan_v2 import (
     MealPlanItemV2Create,
     MealPlanItemV2Read,
@@ -21,6 +25,7 @@ from app.schemas.meal_plan_v2 import (
     MealPlanV2Read,
 )
 from app.services.ai_meal_plan_preview import AIMealPlanPreviewService
+from app.services.meal_plan_replacement import MealPlanReplacementService
 from app.services.meal_plans import MealPlansService
 
 router = APIRouter(prefix="/meal-plans", tags=["Meal Plans V2"])
@@ -157,6 +162,53 @@ async def add_meal_plan_item(
         user_id=current_user.id,
         meal_plan_id=meal_plan_id,
         data=payload,
+    )
+
+
+@router.get(
+    "/{meal_plan_id}/items/{item_id}/replacement-preview",
+    response_model=MealPlanReplacementPreview,
+    responses={
+        404: {"description": "Meal plan or item not found"},
+        409: {"description": "The meal is outside the supported future slots"},
+        422: {"description": "No eligible saved recipe or invalid identifiers"},
+    },
+)
+async def preview_meal_plan_replacement(
+    meal_plan_id: uuid.UUID,
+    item_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Suggest one replacement and calculate the projected nutrition for its day."""
+    return await MealPlanReplacementService(db).preview(
+        user_id=current_user.id,
+        meal_plan_id=meal_plan_id,
+        item_id=item_id,
+    )
+
+
+@router.post(
+    "/{meal_plan_id}/items/{item_id}/replacement",
+    response_model=MealPlanItemV2Read,
+    responses={
+        404: {"description": "Meal plan or item not found"},
+        409: {"description": "The preview changed or the meal is no longer eligible"},
+    },
+)
+async def confirm_meal_plan_replacement(
+    meal_plan_id: uuid.UUID,
+    item_id: uuid.UUID,
+    payload: MealPlanReplacementConfirm,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Apply the exact confirmed preview. A retry of that edit returns the saved item."""
+    return await MealPlanReplacementService(db).confirm(
+        user_id=current_user.id,
+        meal_plan_id=meal_plan_id,
+        item_id=item_id,
+        preview_id=payload.preview_id,
     )
 
 

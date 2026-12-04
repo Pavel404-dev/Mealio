@@ -26,8 +26,11 @@ from app.schemas.meal_plan import (
 )
 from app.schemas.meal_plan_summary import MealPlanDailyNutritionSummaryRead
 from app.schemas.meal_plan_v2 import MealPlanV2DetailRead
-from app.schemas.recipe import RecipeNutritionTotals
 from app.services.gram_nutrition import TOTALS, round_nutrition_hundredths
+from app.services.meal_plan_nutrition import (
+    recipe_totals_for_servings,
+    rounded_nutrition,
+)
 
 
 class MealPlansService:
@@ -540,23 +543,9 @@ def _plan_with_nutrition(plan: MealPlan) -> MealPlanV2DetailRead:
     detail = MealPlanV2DetailRead.model_validate(plan)
     daily: dict[date, list[dict[str, Fraction]]] = defaultdict(list)
     for row, item in zip(plan.items, detail.items, strict=True):
-        recipe = row.recipe
-        multiplier = (
-            Fraction(row.planned_servings) / recipe.servings
-            if row.planned_servings is not None
-            else Fraction(1)
-        )
-        amounts = {
-            field: Fraction(getattr(recipe, field) or 0) * multiplier
-            for field in TOTALS
-        }
+        amounts = recipe_totals_for_servings(row.recipe, row.planned_servings)
         daily[row.planned_date].append(amounts)
-        item.nutrition = RecipeNutritionTotals(
-            **{
-                field: round_nutrition_hundredths(amount)
-                for field, amount in amounts.items()
-            }
-        )
+        item.nutrition = rounded_nutrition(amounts)
 
     # Sum the exact amounts before rounding each day's totals.
     detail.daily_nutrition = [

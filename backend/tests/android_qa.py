@@ -86,6 +86,8 @@ async def seed_account_and_recipes(
             },
         )
         for meal_type, title, servings, quantity_g in (
+            # Seed the alternate first so the fixture provider prefers the original.
+            ("lunch", "QA Replacement Bowl", 3, "120"),
             ("lunch", "QA Lunch Bowl", 4, "200"),
             ("dinner", "QA Dinner Bowl", 2, "250"),
         ):

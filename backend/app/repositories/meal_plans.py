@@ -349,11 +349,33 @@ class MealPlansRepository:
                 MealPlan.id == meal_plan_id,
                 MealPlan.user_id == user_id,
             )
+            .execution_options(populate_existing=True)
         )
 
         result = await self.db.execute(stmt)
 
         return result.unique().scalar_one_or_none()
+
+    async def get_for_replacement(
+        self, *, user_id: uuid.UUID, meal_plan_id: uuid.UUID
+    ) -> MealPlan | None:
+        # Lock the parent against inserts and all its items against edits or moves.
+        plan_id = await self.db.scalar(
+            select(MealPlan.id)
+            .where(MealPlan.id == meal_plan_id, MealPlan.user_id == user_id)
+            .with_for_update()
+        )
+        if plan_id is None:
+            return None
+        await self.db.execute(
+            select(MealPlanItem.id)
+            .where(MealPlanItem.meal_plan_id == plan_id)
+            .order_by(MealPlanItem.id)
+            .with_for_update()
+        )
+        return await self.get_by_id(
+            user_id=user_id, meal_plan_id=plan_id, include_nutrition=True
+        )
 
     async def get_create_replay(
         self, *, user_id: uuid.UUID, key: MealPlanCreationKey

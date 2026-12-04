@@ -123,12 +123,73 @@ class SavedMealPlanRepository {
     parse: parseMealPlanDailyNutrition,
   );
 
+  Future<MealReplacementPreview> previewReplacement({
+    required String planId,
+    required PlannedMeal meal,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) async {
+    final itemId = meal.id;
+    if (itemId == null) throw SavedMealPlanFailure.ineligibleReplacement;
+    return _request(
+      lifetime: lifetime,
+      cancelToken: cancelToken,
+      failureStatuses: const {
+        409: SavedMealPlanFailure.ineligibleReplacement,
+        422: SavedMealPlanFailure.noReplacement,
+      },
+      send: () => _apiClient.get<Object?>(
+        '${_mealPath(planId, itemId)}/replacement-preview',
+        sessionLifetime: lifetime,
+        cancelToken: cancelToken,
+      ),
+      parse: (data) => MealReplacementPreview.fromJson(data, meal),
+    );
+  }
+
+  Future<PlannedMeal> confirmReplacement({
+    required String planId,
+    required PlannedMeal meal,
+    required MealReplacementPreview preview,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) async {
+    final itemId = meal.id;
+    if (itemId == null) throw SavedMealPlanFailure.ineligibleReplacement;
+    return _request(
+      lifetime: lifetime,
+      cancelToken: cancelToken,
+      failureStatuses: const {409: SavedMealPlanFailure.replacementChanged},
+      send: () => _apiClient.post<Object?>(
+        '${_mealPath(planId, itemId)}/replacement',
+        data: {'preview_id': preview.id},
+        sessionLifetime: lifetime,
+        cancelToken: cancelToken,
+      ),
+      parse: (data) {
+        final saved = PlannedMeal.fromJson(data);
+        if (saved.id != itemId ||
+            saved.date != meal.date ||
+            saved.mealType != meal.mealType ||
+            saved.recipeId != preview.recipeId ||
+            saved.servings != preview.servings) {
+          throw const FormatException('Mismatched saved replacement');
+        }
+        return saved;
+      },
+    );
+  }
+
+  String _mealPath(String planId, String itemId) =>
+      '$_v2Url/${Uri.encodeComponent(planId)}/items/${Uri.encodeComponent(itemId)}';
+
   Future<T> _request<T>({
     required int lifetime,
     required CancelToken cancelToken,
     required Future<Response<Object?>> Function() send,
     required T Function(Object?) parse,
     int status = 200,
+    Map<int, SavedMealPlanFailure> failureStatuses = const {},
   }) async {
     try {
       _storage.checkSession(lifetime);
@@ -144,6 +205,8 @@ class SavedMealPlanRepository {
       _storage.checkSession(lifetime);
       if (error.error is SessionSuperseded) throw const SessionSuperseded();
       if (error.type == DioExceptionType.cancel) rethrow;
+      final failure = failureStatuses[error.response?.statusCode];
+      if (failure != null) throw failure;
       throw switch (error.response?.statusCode) {
         404 => SavedMealPlanFailure.unavailable,
         429 => SavedMealPlanFailure.rateLimited,
