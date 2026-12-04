@@ -1,5 +1,5 @@
 appId: com.mealio.app
-name: Meal Plan saves a range and reopens it after restart
+name: Meal Plan saves a range, reopens it and replaces one future meal
 ---
 - scrollUntilVisible:
     element:
@@ -46,3 +46,42 @@ name: Meal Plan saves a range and reopens it after restart
       CALORIES: "82.5"
       RECIPE: "QA Lunch Bowl"
 - takeScreenshot: "08-range-reopened"
+
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-replacement-${RANGE_END_ISO}-lunch"
+    direction: DOWN
+- tapOn:
+    id: "meal-plan-replacement-${RANGE_END_ISO}-lunch"
+- extendedWaitUntil:
+    visible: "QA Replacement Bowl"
+    timeout: 20000
+- assertVisible: "Confirm replacement"
+- takeScreenshot: "11-meal-replacement-preview"
+- tapOn: "Confirm replacement"
+- extendedWaitUntil:
+    visible: 'Replacement saved\.'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-day-${RANGE_START_ISO}"
+    timeout: 20000
+- runFlow:
+    file: helpers/assert-preview.yaml
+    env:
+      CALORIES: "82.5"
+      RECIPE: "QA Lunch Bowl"
+- scrollUntilVisible:
+    element:
+      id: "saved-meal-plan-day-${RANGE_END_ISO}"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: '(?s)(?:.*\n)?Calories \(kcal\): 66(?:\n.*)?'
+    direction: DOWN
+- runFlow:
+    file: helpers/assert-preview.yaml
+    env:
+      CALORIES: "66"
+      RECIPE: "QA Replacement Bowl"
+- takeScreenshot: "12-meal-replacement-saved"

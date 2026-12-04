@@ -19,6 +19,11 @@ String savedPlanFailureMessage(BuildContext context, Object failure) =>
       SavedMealPlanFailure.unavailable => context.l10n.mealPlanSavedUnavailable,
       SavedMealPlanFailure.connection => context.l10n.connectionError,
       SavedMealPlanFailure.rateLimited => context.l10n.rateLimited,
+      SavedMealPlanFailure.ineligibleReplacement =>
+        context.l10n.mealPlanReplacementIneligible,
+      SavedMealPlanFailure.noReplacement => context.l10n.mealPlanNoReplacement,
+      SavedMealPlanFailure.replacementChanged =>
+        context.l10n.mealPlanReplacementChanged,
       _ => context.l10n.unexpectedError,
     };
 
@@ -27,10 +32,12 @@ class MealPlanNutritionCard extends StatelessWidget {
     super.key,
     required this.nutrition,
     this.targetFit,
+    this.title,
   });
 
   final MealPlanNutrition nutrition;
   final String? targetFit;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +49,7 @@ class MealPlanNutritionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.mealPlanDailyTotals,
+              title ?? l10n.mealPlanDailyTotals,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),

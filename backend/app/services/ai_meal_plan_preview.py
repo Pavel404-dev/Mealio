@@ -9,7 +9,6 @@ from hashlib import sha256
 from itertools import product
 from math import lcm
 from time import monotonic
-from typing import get_args
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -25,7 +24,6 @@ from app.integrations.meal_plan_generation import (
     MealPlanProviderTransientError,
     MealPlanProviderUnavailable,
 )
-from app.models.recipe import Recipe
 from app.repositories.ai_meal_plan_preview_idempotency import (
     AIMealPlanPreviewIdempotencyRepository,
     PreviewReservation,
@@ -49,14 +47,17 @@ from app.schemas.ai_meal_plan import (
 from app.schemas.meal_plan_v2 import MealSlot
 from app.schemas.recipe import RecipeNutritionTotals
 from app.schemas.user_nutrition_profile import UserNutritionProfileRead
-from app.services.gram_nutrition import NUTRIENTS, TOTALS, round_nutrition_hundredths
-from app.services.recipe_suggestion_personalization import (
-    RecipeSuggestionPersonalization,
+from app.services.gram_nutrition import TOTALS, round_nutrition_hundredths
+from app.services.meal_plan_candidates import (
+    TRIAL_SERVING_HUNDREDTHS,
+    MealPlanCandidate,
+    build_meal_plan_candidates,
+    matches_ingredient_preferences,
+    profile_allergen_keys,
 )
+from app.services.meal_plan_nutrition import daily_nutrition_targets, rounded_nutrition
 
 logger = logging.getLogger("uvicorn.error.mealio.ai_meal_plan")
-CANONICAL_SLOTS = get_args(MealSlot)
-TRIAL_SERVING_HUNDREDTHS = (75, 100, 125, 150)
 INSUFFICIENT_ALLERGEN_COVERAGE = (
     "Not enough eligible saved recipes with verified allergen information "
     "for the requested meal slots"
@@ -69,33 +70,6 @@ class _MissingMealSlots(MealPlanProviderInvalidOutput):
         self.meal_types = meal_types
 
 
-@dataclass(frozen=True)
-class Candidate:
-    recipe_id: uuid.UUID
-    servings: int
-    allowed_slots: tuple[MealSlot, ...]
-    nutrition: dict[str, Decimal]
-    diet_type: str | None
-    liked_ingredients: int
-
-    def provider_context(self, number: int) -> dict:
-        return {
-            "candidate_number": number,
-            "allowed_slots": self.allowed_slots,
-            "recipe_servings": self.servings,
-            "whole_recipe_nutrition": self.nutrition,
-            "diet_type": self.diet_type,
-            "liked_ingredient_count": self.liked_ingredients,
-        }
-
-    def nutrition_for(self, serving_hundredths: int) -> dict[str, Fraction]:
-        multiplier = Fraction(serving_hundredths, 100 * self.servings)
-        return {
-            field: Fraction(total) * multiplier
-            for field, total in self.nutrition.items()
-        }
-
-
 class AIMealPlanPreviewService:
     def __init__(self, db: AsyncSession, provider: MealPlanGenerationProvider) -> None:
         self.db = db
@@ -104,7 +78,6 @@ class AIMealPlanPreviewService:
         self.profiles = UserNutritionProfilesRepository(db)
         self.rate_limits = AIMealPlanPreviewLimitsRepository(db)
         self.idempotency = AIMealPlanPreviewIdempotencyRepository(db)
-        self.personalization = RecipeSuggestionPersonalization()
 
     async def generate(
         self,
@@ -119,16 +92,14 @@ class AIMealPlanPreviewService:
             if stored_profile is not None
             else UserNutritionProfileRead.default()
         )
-        allergen_keys = {
-            key for value in profile.allergies if (key := value.strip().casefold())
-        }
+        allergen_keys = profile_allergen_keys(profile)
 
         recipes = await self.recipes.list_for_plan_preview(
             user_id=user_id,
             limit=MAX_PLAN_CANDIDATES,
             include_allergen_verifications=bool(allergen_keys),
         )
-        candidates = self._build_candidates(
+        candidates = build_meal_plan_candidates(
             recipes, profile, request.meal_types, allergen_keys
         )
         allowed_slots = {
@@ -146,12 +117,7 @@ class AIMealPlanPreviewService:
 
         # Release the read snapshot before reserving a model attempt.
         await self.db.rollback()
-        daily_targets = {
-            "total_calories": profile.daily_calories_target,
-            "total_protein_g": profile.daily_protein_target_g,
-            "total_carbs_g": profile.daily_carbs_target_g,
-            "total_fat_g": profile.daily_fat_target_g,
-        }
+        daily_targets = daily_nutrition_targets(profile)
         context_json = json.dumps(
             {
                 **request.model_dump(mode="json"),
@@ -252,7 +218,7 @@ class AIMealPlanPreviewService:
                 include_allergen_verifications=True,
             )
             if len(recipes) != len(recipe_ids) or any(
-                not self._matches_ingredient_preferences(recipe, profile, allergen_keys)
+                not matches_ingredient_preferences(recipe, profile, allergen_keys)
                 for recipe in recipes
             ):
                 raise HTTPException(422, INSUFFICIENT_ALLERGEN_COVERAGE)
@@ -261,7 +227,7 @@ class AIMealPlanPreviewService:
         self,
         user_id: uuid.UUID,
         request: AIMealPlanPreviewRequest,
-        candidates: dict[int, Candidate],
+        candidates: dict[int, MealPlanCandidate],
         profile: UserNutritionProfileRead,
         daily_targets: dict[str, int | None],
         context_json: str,
@@ -337,65 +303,11 @@ class AIMealPlanPreviewService:
                         else "unknown",
                     )
 
-    def _build_candidates(
-        self,
-        recipes: list[Recipe],
-        profile: UserNutritionProfileRead,
-        slots: list[MealSlot],
-        allergen_keys: set[str],
-    ) -> dict[int, Candidate]:
-        candidates = {}
-        preferred_diet = (profile.diet_type or "").strip().casefold()
-        liked = {name.strip().casefold() for name in profile.liked_ingredients}
-        for recipe in recipes:
-            if (
-                preferred_diet not in ("", "balanced")
-                and (recipe.diet_type or "").strip().casefold() != preferred_diet
-            ):
-                continue
-            if not _recipe_has_complete_nutrition(recipe):
-                continue
-            if not self._matches_ingredient_preferences(recipe, profile, allergen_keys):
-                continue
-            allowed = tuple(
-                slot
-                for slot in slots
-                if recipe.meal_type not in CANONICAL_SLOTS or slot == recipe.meal_type
-            )
-            if not allowed:
-                continue
-            candidates[len(candidates) + 1] = Candidate(
-                recipe_id=recipe.id,
-                servings=recipe.servings,
-                allowed_slots=allowed,
-                nutrition={field: getattr(recipe, field) for field in TOTALS},
-                diet_type=recipe.diet_type,
-                liked_ingredients=sum(
-                    row.ingredient.name.strip().casefold() in liked
-                    for row in recipe.recipe_ingredients
-                ),
-            )
-        return candidates
-
-    def _matches_ingredient_preferences(
-        self,
-        recipe: Recipe,
-        profile: UserNutritionProfileRead,
-        allergen_keys: set[str],
-    ) -> bool:
-        if allergen_keys and not _recipe_has_verified_allergen_coverage(
-            recipe, allergen_keys
-        ):
-            return False
-        return not self.personalization.should_exclude_recipe(
-            recipe=recipe, nutrition_profile=profile
-        )
-
     async def _build_preview(
         self,
         request: AIMealPlanPreviewRequest,
         selection: GeneratedMealPlanSelection,
-        candidates: dict[int, Candidate],
+        candidates: dict[int, MealPlanCandidate],
         profile: UserNutritionProfileRead,
         daily_targets: dict[str, int | None],
     ) -> AIMealPlanPreview:
@@ -436,20 +348,10 @@ class AIMealPlanPreviewService:
                     planned_date=request.planned_date,
                     meal_type=item.meal_type,
                     planned_servings=Decimal(f"{item.serving_hundredths}e-2"),
-                    nutrition=RecipeNutritionTotals(
-                        **{
-                            field: round_nutrition_hundredths(amount)
-                            for field, amount in meal_nutrition.items()
-                        }
-                    ),
+                    nutrition=rounded_nutrition(meal_nutrition),
                 )
             )
-        nutrition = RecipeNutritionTotals(
-            **{
-                field: round_nutrition_hundredths(total)
-                for field, total in totals.items()
-            }
-        )
+        nutrition = rounded_nutrition(totals)
         return AIMealPlanPreview(
             items=assignments,
             nutrition=nutrition,
@@ -513,7 +415,7 @@ class _PortionOption:
 
 def _fit_daily_targets(
     items: list[GeneratedMealSlot],
-    candidates: dict[int, Candidate],
+    candidates: dict[int, MealPlanCandidate],
     targets: dict[str, int],
 ) -> list[GeneratedMealSlot]:
     relative_per_hundredth = {}
@@ -570,7 +472,7 @@ def _fit_daily_targets(
 
 
 def _portion_options(
-    item: GeneratedMealSlot, candidates: dict[int, Candidate]
+    item: GeneratedMealSlot, candidates: dict[int, MealPlanCandidate]
 ) -> list[GeneratedMealSlot]:
     alternatives = (
         number
@@ -602,42 +504,3 @@ def _portion_options(
                 )
             )
     return options
-
-
-def _recipe_has_complete_nutrition(recipe: Recipe) -> bool:
-    def nonnegative(value: Decimal | None) -> bool:
-        return value is not None and value.is_finite() and value >= 0
-
-    if not recipe.recipe_ingredients or not 1 <= recipe.servings <= 12:
-        return False
-    if not all(nonnegative(getattr(recipe, field)) for field in TOTALS):
-        return False
-    for row in recipe.recipe_ingredients:
-        if row.ingredient is None:
-            return False
-        value = row.ingredient.nutrition_value
-        if (
-            not nonnegative(row.quantity_g)
-            or row.quantity_g == 0
-            or value is None
-            or not nonnegative(value.portion_g)
-            or value.portion_g == 0
-            or not all(nonnegative(getattr(value, field)) for field in NUTRIENTS)
-        ):
-            return False
-    return True
-
-
-def _recipe_has_verified_allergen_coverage(
-    recipe: Recipe, allergen_keys: set[str]
-) -> bool:
-    return bool(recipe.recipe_ingredients) and all(
-        row.ingredient is not None
-        and allergen_keys
-        <= {
-            evidence.allergen_key
-            for evidence in row.ingredient.allergen_verifications
-            if evidence.status == "absent"
-        }
-        for row in recipe.recipe_ingredients
-    )

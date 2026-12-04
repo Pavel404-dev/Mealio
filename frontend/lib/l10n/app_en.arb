@@ -484,6 +484,46 @@
   "@mealPlanSavedUnavailable": {
     "description": "mealPlanSavedUnavailable"
   },
+  "mealPlanPreviewReplacement": "Preview replacement",
+  "@mealPlanPreviewReplacement": {
+    "description": "mealPlanPreviewReplacement"
+  },
+  "mealPlanReplacementPreview": "Replacement preview",
+  "@mealPlanReplacementPreview": {
+    "description": "mealPlanReplacementPreview"
+  },
+  "mealPlanProjectedDailyNutrition": "Projected daily nutrition",
+  "@mealPlanProjectedDailyNutrition": {
+    "description": "mealPlanProjectedDailyNutrition"
+  },
+  "mealPlanReplacementIneligible": "Choose a future meal to preview a replacement.",
+  "@mealPlanReplacementIneligible": {
+    "description": "mealPlanReplacementIneligible"
+  },
+  "mealPlanNoReplacement": "No suitable saved recipe is available for this meal.",
+  "@mealPlanNoReplacement": {
+    "description": "mealPlanNoReplacement"
+  },
+  "mealPlanConfirmReplacement": "Confirm replacement",
+  "@mealPlanConfirmReplacement": {
+    "description": "mealPlanConfirmReplacement"
+  },
+  "mealPlanSavingReplacement": "Saving replacement…",
+  "@mealPlanSavingReplacement": {
+    "description": "mealPlanSavingReplacement"
+  },
+  "mealPlanReplacementSaved": "Replacement saved.",
+  "@mealPlanReplacementSaved": {
+    "description": "mealPlanReplacementSaved"
+  },
+  "mealPlanReplacementChanged": "This preview is out of date. Refresh the plan and open a new preview.",
+  "@mealPlanReplacementChanged": {
+    "description": "mealPlanReplacementChanged"
+  },
+  "mealPlanRefreshPlan": "Refresh plan",
+  "@mealPlanRefreshPlan": {
+    "description": "mealPlanRefreshPlan"
+  },
   "mealPlanDailyTotals": "Daily nutrition",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

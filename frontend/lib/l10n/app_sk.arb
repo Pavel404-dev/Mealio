@@ -484,6 +484,46 @@
   "@mealPlanSavedUnavailable": {
     "description": "mealPlanSavedUnavailable"
   },
+  "mealPlanPreviewReplacement": "Zobraziť náhradu",
+  "@mealPlanPreviewReplacement": {
+    "description": "mealPlanPreviewReplacement"
+  },
+  "mealPlanReplacementPreview": "Náhľad náhrady",
+  "@mealPlanReplacementPreview": {
+    "description": "mealPlanReplacementPreview"
+  },
+  "mealPlanProjectedDailyNutrition": "Denné nutričné hodnoty po výmene",
+  "@mealPlanProjectedDailyNutrition": {
+    "description": "mealPlanProjectedDailyNutrition"
+  },
+  "mealPlanReplacementIneligible": "Ak chcete zobraziť náhradu, vyberte budúce jedlo.",
+  "@mealPlanReplacementIneligible": {
+    "description": "mealPlanReplacementIneligible"
+  },
+  "mealPlanNoReplacement": "Pre toto jedlo nie je k dispozícii vhodný uložený recept.",
+  "@mealPlanNoReplacement": {
+    "description": "mealPlanNoReplacement"
+  },
+  "mealPlanConfirmReplacement": "Potvrdiť náhradu",
+  "@mealPlanConfirmReplacement": {
+    "description": "mealPlanConfirmReplacement"
+  },
+  "mealPlanSavingReplacement": "Ukladá sa náhrada…",
+  "@mealPlanSavingReplacement": {
+    "description": "mealPlanSavingReplacement"
+  },
+  "mealPlanReplacementSaved": "Náhrada je uložená.",
+  "@mealPlanReplacementSaved": {
+    "description": "mealPlanReplacementSaved"
+  },
+  "mealPlanReplacementChanged": "Náhľad už nie je aktuálny. Obnovte plán a otvorte nový náhľad.",
+  "@mealPlanReplacementChanged": {
+    "description": "mealPlanReplacementChanged"
+  },
+  "mealPlanRefreshPlan": "Obnoviť plán",
+  "@mealPlanRefreshPlan": {
+    "description": "mealPlanRefreshPlan"
+  },
   "mealPlanDailyTotals": "Denné nutričné hodnoty",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

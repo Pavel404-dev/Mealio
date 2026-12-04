@@ -82,6 +82,11 @@ class MealPlan(Base):
         "MealPlanItem",
         back_populates="meal_plan",
         cascade="all, delete-orphan",
+        order_by=lambda: (
+            MealPlanItem.planned_date,
+            MealPlanItem.meal_type,
+            MealPlanItem.id,
+        ),
     )
 
 
@@ -132,6 +137,12 @@ class MealPlanItem(Base):
 
     # NULL preserves the historical whole-recipe assignment.
     planned_servings: Mapped[Decimal | None] = mapped_column(Numeric(), nullable=True)
+
+    # A confirmed preview becomes the version of the row and its replay receipt.
+    # An ordinary edit advances the version, including edits that restore old values.
+    replacement_version: Mapped[str | None] = mapped_column(
+        String(64), onupdate=lambda: uuid.uuid4().hex, nullable=True
+    )
 
     meal_plan = relationship(
         "MealPlan",

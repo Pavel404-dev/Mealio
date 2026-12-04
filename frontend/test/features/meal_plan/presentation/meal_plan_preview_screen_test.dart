@@ -687,6 +687,265 @@ void main() {
     expect(saves, hasLength(2));
   });
 
+  testWidgets(
+    'previews only a future meal replacement and keeps the saved plan',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final now = DateTime.now().toUtc();
+      final today = DateTime.utc(now.year, now.month, now.day);
+      final tomorrow = DateTime.utc(now.year, now.month, now.day + 1);
+      String day(DateTime date) => date.toIso8601String().split('T').first;
+      final planPath = '/api/v2/meal-plans/$_savedPlanId';
+      const futureItem = 'future-item';
+      final previewPath = '$planPath/items/$futureItem/replacement-preview';
+      final previews = <RequestOptions>[];
+      final nextResponse = Completer<FakeHttpResponse>();
+      final longTitle = List.filled(12, 'Proposed lunch').join(' ');
+      final proposal = FakeHttpResponse(
+        statusCode: 200,
+        body: {
+          'preview_id': 'a' * 64,
+          'item_id': futureItem,
+          'planned_date': day(tomorrow),
+          'meal_type': 'lunch',
+          'recipe_id': _secondRecipeId,
+          'recipe_title': longTitle,
+          'planned_servings': '1.50',
+          'nutrition': nutritionJson('92.13'),
+          'projected_daily_nutrition': nutritionJson('392.13'),
+        },
+      );
+      adapter.responseHandler = (request) {
+        expect(request.method, 'GET');
+        final path = request.uri.path;
+        if (path == planPath) {
+          return FakeHttpResponse(
+            statusCode: 200,
+            body: {
+              'id': _savedPlanId,
+              'title': 'Saved test plan',
+              'start_date': day(today),
+              'end_date': day(tomorrow),
+              'items': [
+                for (final (date, id, type) in [
+                  (today, 'current-item', 'lunch'),
+                  (tomorrow, 'legacy-item', 'brunch'),
+                  (tomorrow, futureItem, 'lunch'),
+                ])
+                  {
+                    'id': id,
+                    'planned_date': day(date),
+                    'meal_type': type,
+                    'recipe_id': _recipeId,
+                    'planned_servings': '1.00',
+                  },
+              ],
+              'daily_nutrition': [],
+            },
+          );
+        }
+        if (path == previewPath) {
+          previews.add(request);
+          return switch (previews.length) {
+            1 => const FakeHttpResponse.error(DioExceptionType.connectionError),
+            2 => proposal,
+            _ => nextResponse.future,
+          };
+        }
+        expect(path, '/api/v1/recipes/$_recipeId');
+        return FakeHttpResponse(
+          statusCode: 200,
+          body: recipeJson(id: _recipeId, title: 'Original lunch'),
+        );
+      };
+
+      await pumpApp(tester);
+      GoRouter.of(
+        tester.element(key('home-screen')),
+      ).go('/meal-plan/saved/$_savedPlanId');
+      await tester.pumpAndSettle();
+      expect(key('saved-meal-plan-screen'), findsOneWidget);
+      expect(find.text('brunch'), findsOneWidget);
+      final action = find.text('Preview replacement');
+      await tester.scrollUntilVisible(action, 140);
+      expect(action, findsOneWidget);
+      expect(previews, isEmpty);
+
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(previews, hasLength(1));
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(previews, hasLength(2));
+      expect(find.text(longTitle), findsOneWidget);
+      expect(find.text('Planned servings 1.5'), findsOneWidget);
+      expect(find.text('Projected daily nutrition'), findsOneWidget);
+      expect(find.text('Calories (kcal): 92.13'), findsOneWidget);
+      final projectedCalories = find.text('Calories (kcal): 392.13');
+      await tester.ensureVisible(projectedCalories);
+      await tester.pumpAndSettle();
+      expect(projectedCalories.hitTestable(), findsOneWidget);
+
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text(longTitle), findsNothing);
+      expect(find.text('Original lunch'), findsWidgets);
+
+      await tester.tap(action);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(previews, hasLength(3));
+      expect(previews.last.cancelToken?.isCancelled, isFalse);
+      await container.read(authControllerProvider.notifier).logout();
+      await tester.pumpAndSettle();
+      expect(previews.last.cancelToken?.isCancelled, isTrue);
+      nextResponse.complete(proposal);
+      await tester.pumpAndSettle();
+      expect(key('login-screen'), findsOneWidget);
+      expect(find.text(longTitle), findsNothing);
+    },
+  );
+
+  for (final stale in [false, true]) {
+    testWidgets(
+      stale
+          ? 'refreshes the saved plan after a stale replacement'
+          : 'confirms and retries the same replacement and reloads the saved plan',
+      (tester) async {
+        final now = DateTime.now().toUtc();
+        final day = DateTime.utc(
+          now.year,
+          now.month,
+          now.day + 2,
+        ).toIso8601String().split('T').first;
+        const itemId = 'lunch-item';
+        final previewId = 'b' * 64;
+        final planPath = '/api/v2/meal-plans/$_savedPlanId';
+        final itemPath = '$planPath/items/$itemId';
+        final firstSave = Completer<FakeHttpResponse>();
+        final saves = <RequestOptions>[];
+        var planReads = 0;
+        var applied = false;
+        Map<String, Object> meal(String recipeId, String servings) => {
+          'id': itemId,
+          'planned_date': day,
+          'meal_type': 'lunch',
+          'recipe_id': recipeId,
+          'planned_servings': servings,
+        };
+        adapter.responseHandler = (request) {
+          switch (request.uri.path) {
+            case '/api/v1/recipes/$_recipeId':
+              return FakeHttpResponse(
+                statusCode: 200,
+                body: recipeJson(id: _recipeId, title: 'Original lunch'),
+              );
+            case '/api/v1/recipes/$_secondRecipeId':
+              return FakeHttpResponse(
+                statusCode: 200,
+                body: recipeJson(
+                  id: _secondRecipeId,
+                  title: 'Replacement lunch',
+                ),
+              );
+          }
+          if (request.uri.path == planPath) {
+            planReads++;
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {
+                'id': _savedPlanId,
+                'title': 'Saved lunch plan',
+                'start_date': day,
+                'end_date': day,
+                'items': [
+                  applied
+                      ? meal(_secondRecipeId, '1.50')
+                      : meal(_recipeId, '1'),
+                ],
+                'daily_nutrition': [
+                  {'date': day, ...nutritionJson(applied ? '82.5' : '100')},
+                ],
+              },
+            );
+          }
+          if (request.uri.path == '$itemPath/replacement-preview') {
+            expect(request.method, 'GET');
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {
+                ...meal(_secondRecipeId, '1.50'),
+                'preview_id': previewId,
+                'item_id': itemId,
+                'recipe_title': 'Replacement lunch',
+                'nutrition': nutritionJson('82.5'),
+                'projected_daily_nutrition': nutritionJson('82.5'),
+              },
+            );
+          }
+          expect(request.uri.path, '$itemPath/replacement');
+          expect(request.method, 'POST');
+          saves.add(request);
+          if (stale) return const FakeHttpResponse(statusCode: 409, body: {});
+          if (saves.length == 1) return firstSave.future;
+          applied = true;
+          return FakeHttpResponse(
+            statusCode: 200,
+            body: meal(_secondRecipeId, '1.50'),
+          );
+        };
+
+        await pumpApp(tester);
+        GoRouter.of(
+          tester.element(key('home-screen')),
+        ).go('/meal-plan/saved/$_savedPlanId');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Preview replacement'));
+        await tester.pumpAndSettle();
+        final confirm = find.text('Confirm replacement');
+        expect(saves, isEmpty);
+        await tester.tap(confirm);
+        await tester.tap(confirm);
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(saves, hasLength(1));
+        expect(saves.single.data, {'preview_id': previewId});
+
+        if (stale) {
+          await tester.pumpAndSettle();
+          expect(confirm, findsNothing);
+          expect(
+            find.textContaining('This preview is out of date'),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('Refresh plan'));
+          await tester.pumpAndSettle();
+          expect(planReads, 2);
+          expect(find.text('Original lunch'), findsOneWidget);
+          expect(find.text('Replacement saved.'), findsNothing);
+          return;
+        }
+
+        expect(find.text('Saving replacement…'), findsOneWidget);
+        firstSave.complete(
+          const FakeHttpResponse.error(DioExceptionType.connectionError),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+        expect(saves, hasLength(2));
+        expect(saves.last.data, saves.first.data);
+        expect(planReads, 2);
+        expect(find.text('Replacement saved.'), findsOneWidget);
+        expect(find.text('Replacement lunch'), findsOneWidget);
+        expect(find.text('Calories (kcal): 82.5'), findsOneWidget);
+        expect(find.text('Original lunch'), findsNothing);
+      },
+    );
+  }
+
   testWidgets('a partially generated range saves only its ready dates', (
     tester,
   ) async {

@@ -89,6 +89,8 @@ class RecipesRepository:
         limit: int,
         include_allergen_verifications: bool = False,
         recipe_ids: set[uuid.UUID] | None = None,
+        exclude_recipe_id: uuid.UUID | None = None,
+        max_prep_time_minutes: int | None = None,
     ) -> list[Recipe]:
         # A single read snapshot pairs stored recipe totals with their composition.
         ingredient = joinedload(Recipe.recipe_ingredients).joinedload(
@@ -117,7 +119,27 @@ class RecipesRepository:
             ).execution_options(populate_existing=True)
         if recipe_ids is not None:
             stmt = stmt.where(Recipe.id.in_(recipe_ids))
+        if exclude_recipe_id is not None:
+            stmt = stmt.where(Recipe.id != exclude_recipe_id)
+        if max_prep_time_minutes is not None:
+            stmt = stmt.where(Recipe.prep_time_minutes <= max_prep_time_minutes)
         return list((await self.db.execute(stmt)).unique().scalars().all())
+
+    async def lock_absent_allergen_verifications(
+        self, *, ingredient_ids: set[uuid.UUID], allergen_keys: set[str]
+    ) -> bool:
+        evidence = IngredientAllergenVerification
+        result = await self.db.execute(
+            select(evidence.ingredient_id, evidence.allergen_key)
+            .where(
+                evidence.ingredient_id.in_(ingredient_ids),
+                evidence.allergen_key.in_(allergen_keys),
+                evidence.status == "absent",
+            )
+            .order_by(evidence.ingredient_id, evidence.allergen_key)
+            .with_for_update(read=True)
+        )
+        return len(result.all()) == len(ingredient_ids) * len(allergen_keys)
 
     async def list_for_pantry_suggestions(
         self,

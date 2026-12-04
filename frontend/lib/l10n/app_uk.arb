@@ -484,6 +484,46 @@
   "@mealPlanSavedUnavailable": {
     "description": "mealPlanSavedUnavailable"
   },
+  "mealPlanPreviewReplacement": "Переглянути заміну",
+  "@mealPlanPreviewReplacement": {
+    "description": "mealPlanPreviewReplacement"
+  },
+  "mealPlanReplacementPreview": "Попередній перегляд заміни",
+  "@mealPlanReplacementPreview": {
+    "description": "mealPlanReplacementPreview"
+  },
+  "mealPlanProjectedDailyNutrition": "КБЖВ на день після заміни",
+  "@mealPlanProjectedDailyNutrition": {
+    "description": "mealPlanProjectedDailyNutrition"
+  },
+  "mealPlanReplacementIneligible": "Виберіть майбутній прийом їжі, щоб переглянути заміну.",
+  "@mealPlanReplacementIneligible": {
+    "description": "mealPlanReplacementIneligible"
+  },
+  "mealPlanNoReplacement": "Для цього прийому їжі немає відповідного збереженого рецепта.",
+  "@mealPlanNoReplacement": {
+    "description": "mealPlanNoReplacement"
+  },
+  "mealPlanConfirmReplacement": "Підтвердити заміну",
+  "@mealPlanConfirmReplacement": {
+    "description": "mealPlanConfirmReplacement"
+  },
+  "mealPlanSavingReplacement": "Зберігаємо заміну…",
+  "@mealPlanSavingReplacement": {
+    "description": "mealPlanSavingReplacement"
+  },
+  "mealPlanReplacementSaved": "Заміну збережено.",
+  "@mealPlanReplacementSaved": {
+    "description": "mealPlanReplacementSaved"
+  },
+  "mealPlanReplacementChanged": "Попередній перегляд застарів. Оновіть план і відкрийте новий попередній перегляд.",
+  "@mealPlanReplacementChanged": {
+    "description": "mealPlanReplacementChanged"
+  },
+  "mealPlanRefreshPlan": "Оновити план",
+  "@mealPlanRefreshPlan": {
+    "description": "mealPlanRefreshPlan"
+  },
   "mealPlanDailyTotals": "КБЖВ на день",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

@@ -8,18 +8,17 @@ class PlannedMeal {
     required this.mealType,
     required this.recipeId,
     required this.servings,
+    this.id,
     this.nutrition,
   });
 
   factory PlannedMeal.fromJson(Object? json) {
     final object = _object(json);
     final rawServings = object['planned_servings'];
-    final servings = rawServings == null ? null : _decimal(rawServings);
+    final servings = rawServings == null ? null : _servings(rawServings);
     final nutrition = object['nutrition'];
-    if (servings != null && (servings < 0.01 || servings > 12)) {
-      throw const FormatException('Invalid planned servings');
-    }
     return PlannedMeal(
+      id: object['id'] == null ? null : _text(object['id']),
       date: _date(object['planned_date']),
       mealType: _text(object['meal_type']),
       recipeId: _text(object['recipe_id']),
@@ -30,6 +29,7 @@ class PlannedMeal {
     );
   }
 
+  final String? id;
   final DateTime date;
   final String mealType;
   final String recipeId;
@@ -112,6 +112,50 @@ class SavedMealPlan {
   final Map<DateTime, MealPlanNutrition>? dailyNutrition;
 }
 
+class MealReplacementPreview {
+  const MealReplacementPreview._({
+    required this.id,
+    required this.recipeId,
+    required this.recipeTitle,
+    required this.servings,
+    required this.nutrition,
+    required this.projectedDailyNutrition,
+  });
+
+  factory MealReplacementPreview.fromJson(Object? json, PlannedMeal original) {
+    final object = _object(json);
+    final id = _text(object['preview_id']);
+    final recipeId = _text(object['recipe_id']);
+    if (original.id == null ||
+        !_previewIdPattern.hasMatch(id) ||
+        object['item_id'] != original.id ||
+        _date(object['planned_date']) != original.date ||
+        object['meal_type'] != original.mealType ||
+        recipeId == original.recipeId) {
+      throw const FormatException('Mismatched replacement preview');
+    }
+    return MealReplacementPreview._(
+      id: id,
+      recipeId: recipeId,
+      recipeTitle: _text(object['recipe_title']),
+      servings: _servings(object['planned_servings']),
+      nutrition: MealPlanNutrition.fromJson(object['nutrition']),
+      projectedDailyNutrition: MealPlanNutrition.fromJson(
+        object['projected_daily_nutrition'],
+      ),
+    );
+  }
+
+  static final _previewIdPattern = RegExp(r'^[0-9a-f]{64}$');
+
+  final String id;
+  final String recipeId;
+  final String recipeTitle;
+  final double servings;
+  final MealPlanNutrition nutrition;
+  final MealPlanNutrition projectedDailyNutrition;
+}
+
 Map<DateTime, MealPlanNutrition> parseMealPlanDailyNutrition(Object? json) {
   if (json is! List) {
     throw const FormatException('Invalid daily nutrition');
@@ -126,6 +170,9 @@ enum SavedMealPlanFailure implements Exception {
   unavailable,
   connection,
   rateLimited,
+  ineligibleReplacement,
+  noReplacement,
+  replacementChanged,
   unexpected,
 }
 
@@ -160,6 +207,14 @@ double _decimal(Object? value) {
     throw const FormatException('Invalid meal plan amount');
   }
   return number;
+}
+
+double _servings(Object? value) {
+  final servings = _decimal(value);
+  if (servings < 0.01 || servings > 12) {
+    throw const FormatException('Invalid planned servings');
+  }
+  return servings;
 }
 
 Map<String, dynamic> _object(Object? value) {

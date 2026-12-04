@@ -11,8 +11,10 @@ import '../../recipes/presentation/recipe_localization.dart';
 import '../data/meal_plan_recipe_titles.dart';
 import '../data/saved_meal_plan_repository.dart';
 import '../domain/meal_plan_nutrition.dart';
+import '../domain/meal_plan_preview.dart';
 import '../domain/saved_meal_plan.dart';
 import 'meal_plan_result_widgets.dart';
+import 'meal_replacement_preview_dialog.dart';
 
 final _savedPlansProvider = FutureProvider.autoDispose
     .family<List<SavedMealPlan>, int>((ref, lifetime) {
@@ -137,7 +139,21 @@ class SavedMealPlansScreen extends ConsumerWidget {
       context,
       ref.watch(request),
       onRetry: () => ref.invalidate(request),
-      content: (detail) => _SavedPlanDetailView(detail: detail),
+      content: (detail) => _SavedPlanDetailView(
+        detail: detail,
+        lifetime: lifetime,
+        onReplacement: (outcome) {
+          if (!ref.read(secureStorageServiceProvider).ownsSession(lifetime)) {
+            return;
+          }
+          ref.invalidate(request);
+          if (outcome == MealReplacementOutcome.confirmed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.l10n.mealPlanReplacementSaved)),
+            );
+          }
+        },
+      ),
     );
   }
 
@@ -147,6 +163,7 @@ class SavedMealPlansScreen extends ConsumerWidget {
     required VoidCallback onRetry,
     required Widget Function(T) content,
   }) => value.when(
+    skipLoadingOnRefresh: false,
     data: content,
     loading: () => const CircularProgressIndicator(),
     error: (error, _) => Padding(
@@ -164,9 +181,15 @@ class SavedMealPlansScreen extends ConsumerWidget {
 }
 
 class _SavedPlanDetailView extends StatelessWidget {
-  const _SavedPlanDetailView({required this.detail});
+  const _SavedPlanDetailView({
+    required this.detail,
+    required this.lifetime,
+    required this.onReplacement,
+  });
 
   final _PlanDetail detail;
+  final int lifetime;
+  final ValueChanged<MealReplacementOutcome> onReplacement;
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +198,8 @@ class _SavedPlanDetailView extends StatelessWidget {
       (days[meal.date] ??= []).add(meal);
     }
     final dates = days.keys.toList()..sort();
+    final now = DateTime.now().toUtc();
+    final today = DateTime.utc(now.year, now.month, now.day);
     final l10n = context.l10n;
     final theme = Theme.of(context);
     return ListView(
@@ -199,34 +224,70 @@ class _SavedPlanDetailView extends StatelessWidget {
           const SizedBox(height: 8),
           if (detail.nutrition[date] case final totals?)
             MealPlanNutritionCard(nutrition: totals),
-          for (final meal in days[date]!)
-            Card(
-              child: ListTile(
-                title: Text(mealPlanSlotLabel(context, meal.mealType)),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      detail.titles[meal.recipeId] ?? l10n.mealPlanOpenRecipe,
+          for (final meal in days[date]!) _mealCard(context, meal, today),
+        ],
+      ],
+    );
+  }
+
+  Widget _mealCard(BuildContext context, PlannedMeal meal, DateTime today) {
+    final l10n = context.l10n;
+    final canPreview =
+        meal.id != null &&
+        meal.date.isAfter(today) &&
+        MealPlanSlot.values.any((slot) => slot.name == meal.mealType);
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            title: Text(mealPlanSlotLabel(context, meal.mealType)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(detail.titles[meal.recipeId] ?? l10n.mealPlanOpenRecipe),
+                if (meal.servings case final servings?)
+                  Text(
+                    l10n.mealPlanPortions(
+                      formatRecipeNumber(context, servings),
                     ),
-                    if (meal.servings case final servings?)
-                      Text(
-                        l10n.mealPlanPortions(
-                          formatRecipeNumber(context, servings),
-                        ),
+                  ),
+                if (meal.nutrition case final nutrition?)
+                  MealPlanItemNutrition(nutrition: nutrition),
+              ],
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () =>
+                context.push('/recipes/${Uri.encodeComponent(meal.recipeId)}'),
+          ),
+          if (canPreview)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Semantics(
+                identifier:
+                    'meal-plan-replacement-${meal.date.toIso8601String().split('T').first}-${meal.mealType}',
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final outcome = await showDialog<MealReplacementOutcome>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => MealReplacementPreviewDialog(
+                        planId: detail.plan.id,
+                        meal: meal,
+                        lifetime: lifetime,
                       ),
-                    if (meal.nutrition case final nutrition?)
-                      MealPlanItemNutrition(nutrition: nutrition),
-                  ],
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push(
-                  '/recipes/${Uri.encodeComponent(meal.recipeId)}',
+                    );
+                    if (context.mounted && outcome != null) {
+                      onReplacement(outcome);
+                    }
+                  },
+                  icon: const Icon(Icons.swap_horiz_rounded),
+                  label: Text(l10n.mealPlanPreviewReplacement),
                 ),
               ),
             ),
         ],
-      ],
+      ),
     );
   }
 }
