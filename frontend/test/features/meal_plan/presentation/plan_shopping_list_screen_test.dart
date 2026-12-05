@@ -137,6 +137,20 @@ void main() {
       expect(find.text('Needed: 13.34 g'), findsWidgets);
       expect(find.text('In Pantry: 12 g'), findsWidgets);
       expect(find.text('To buy: 1.34 g'), findsOneWidget);
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pump();
+        // Android exposes the Card's text as one multiline accessibility label.
+        // Maestro must match an exact quantity line within that combined label.
+        expect(
+          tester.getSemantics(find.text('Needed: 13.34 g').first).label,
+          matches(
+            RegExp(r'^(?:.*\n)?Needed: 13\.34 g(?:\n.*)?$', dotAll: true),
+          ),
+        );
+      } finally {
+        semantics.dispose();
+      }
       await tester.scrollUntilVisible(find.text('Other ingredients'), 200);
       expect(find.text('Other ingredients'), findsOneWidget);
       expect(adapter.requests.map((r) => r.uri.path), [
