@@ -1,5 +1,5 @@
 appId: com.mealio.app
-name: Meal Plan saves a range, reopens it and replaces one future meal
+name: Meal Plan replaces a future meal and refreshes its shopping list
 ---
 - scrollUntilVisible:
     element:
@@ -47,6 +47,20 @@ name: Meal Plan saves a range, reopens it and replaces one future meal
       RECIPE: "QA Lunch Bowl"
 - takeScreenshot: "08-range-reopened"
 
+- tapOn:
+    id: "meal-plan-open-shopping"
+- extendedWaitUntil:
+    visible: '(?s)(?:.*\n)?Needed: 100 g(?:\n.*)?'
+    timeout: 20000
+- assertVisible: '(?s)(?:.*\n)?To buy: 100 g(?:\n.*)?'
+- takeScreenshot: "09-shopping-before-replacement"
+- tapOn:
+    id: "shopping-list-open-plan"
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-day-${RANGE_START_ISO}"
+    timeout: 20000
+
 - scrollUntilVisible:
     element:
       id: "meal-plan-replacement-${RANGE_END_ISO}-lunch"
@@ -85,3 +99,11 @@ name: Meal Plan saves a range, reopens it and replaces one future meal
       CALORIES: "66"
       RECIPE: "QA Replacement Bowl"
 - takeScreenshot: "12-meal-replacement-saved"
+
+- back
+- extendedWaitUntil:
+    visible: '(?s)(?:.*\n)?Needed: 90 g(?:\n.*)?'
+    timeout: 20000
+- assertVisible: '(?s)(?:.*\n)?To buy: 90 g(?:\n.*)?'
+- assertNotVisible: '(?s)(?:.*\n)?Needed: 100 g(?:\n.*)?'
+- takeScreenshot: "13-shopping-after-replacement"

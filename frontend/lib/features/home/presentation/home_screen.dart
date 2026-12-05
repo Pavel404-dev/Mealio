@@ -8,7 +8,7 @@ import '../../../core/localization/language_button.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/auth_controller.dart';
 
-enum _HomeFeature { aiRecipe, shoppingList }
+enum _HomeFeature { aiRecipe }
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -20,7 +20,6 @@ class HomeScreen extends ConsumerWidget {
           builder: (context) {
             final name = switch (feature) {
               _HomeFeature.aiRecipe => context.l10n.aiRecipe,
-              _HomeFeature.shoppingList => context.l10n.shoppingList,
             };
             return Text(context.l10n.featureComingSoon(name));
           },
@@ -155,7 +154,7 @@ class HomeScreen extends ConsumerWidget {
               description: context.l10n.shoppingListDescription,
               icon: Icons.shopping_basket_outlined,
               accentColor: const Color(0xFFD8C4E8),
-              onTap: () => _showPlaceholder(context, _HomeFeature.shoppingList),
+              onTap: () => context.push('/shopping-list'),
             ),
           ],
         ),

@@ -741,7 +741,7 @@ void main() {
     expect(find.text('Continue to Home'), findsNothing);
   });
 
-  testWidgets('Home keeps feature placeholders', (tester) async {
+  testWidgets('Home keeps the AI recipe placeholder', (tester) async {
     final repository = FakeAuthRepository(
       restoreHandler: () async => testAuthUser,
     );
@@ -751,10 +751,7 @@ void main() {
 
     expect(find.text('Pantry'), findsOneWidget);
 
-    for (final feature in const [
-      ('ai-recipe-card', 'AI Recipe'),
-      ('shopping-list-card', 'Shopping List'),
-    ]) {
+    for (final feature in const [('ai-recipe-card', 'AI Recipe')]) {
       final card = find.byKey(Key(feature.$1));
       await tester.scrollUntilVisible(card, 200);
       await tester.pumpAndSettle();

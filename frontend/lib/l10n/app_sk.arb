@@ -587,6 +587,61 @@
   "@shoppingListDescription": {
     "description": "shoppingListDescription"
   },
+  "shoppingListChoosePlan": "Vyberte uložený jedálny plán.",
+  "@shoppingListChoosePlan": {
+    "description": "shoppingListChoosePlan"
+  },
+  "shoppingListNoPlans": "Uložte jedálny plán a vytvorte nákupný zoznam.",
+  "@shoppingListNoPlans": {
+    "description": "shoppingListNoPlans"
+  },
+  "shoppingListCreatePlan": "Vytvoriť jedálny plán",
+  "@shoppingListCreatePlan": {
+    "description": "shoppingListCreatePlan"
+  },
+  "shoppingListEmpty": "Tento plán zatiaľ nemá suroviny na nákup.",
+  "@shoppingListEmpty": {
+    "description": "shoppingListEmpty"
+  },
+  "shoppingListOtherCategory": "Ostatné suroviny",
+  "@shoppingListOtherCategory": {
+    "description": "shoppingListOtherCategory"
+  },
+  "shoppingListRequired": "Potrebné: {quantity} g",
+  "@shoppingListRequired": {
+    "description": "shoppingListRequired",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListPantry": "V zásobách: {quantity} g",
+  "@shoppingListPantry": {
+    "description": "shoppingListPantry",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListMissing": "Kúpiť: {quantity} g",
+  "@shoppingListMissing": {
+    "description": "shoppingListMissing",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListRefresh": "Obnoviť nákupný zoznam",
+  "@shoppingListRefresh": {
+    "description": "shoppingListRefresh"
+  },
+  "shoppingListOpenPlan": "Otvoriť jedálny plán",
+  "@shoppingListOpenPlan": {
+    "description": "shoppingListOpenPlan"
+  },
   "splashTagline": "Plánujte jedlá. Využite svoje zásoby. Jedzte lepšie.",
   "@splashTagline": {
     "description": "splashTagline"

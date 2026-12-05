@@ -59,9 +59,14 @@ final _savedPlanProvider = FutureProvider.autoDispose
     }, retry: (_, _) => null);
 
 class SavedMealPlansScreen extends ConsumerWidget {
-  const SavedMealPlansScreen({super.key, this.planId});
+  const SavedMealPlansScreen({
+    super.key,
+    this.planId,
+    this.forShopping = false,
+  });
 
   final String? planId;
+  final bool forShopping;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,12 +79,40 @@ class SavedMealPlansScreen extends ConsumerWidget {
     final l10n = context.l10n;
     return Scaffold(
       key: Key(
-        id == null ? 'saved-meal-plans-screen' : 'saved-meal-plan-screen',
+        forShopping
+            ? 'shopping-plan-picker-screen'
+            : id == null
+            ? 'saved-meal-plans-screen'
+            : 'saved-meal-plan-screen',
       ),
       appBar: AppBar(
         title: Text(
-          id == null ? l10n.mealPlanSavedPlans : l10n.mealPlanSavedPlan,
+          forShopping
+              ? l10n.shoppingList
+              : id == null
+              ? l10n.mealPlanSavedPlans
+              : l10n.mealPlanSavedPlan,
         ),
+        actions: [
+          if (id != null)
+            Semantics(
+              identifier: 'meal-plan-open-shopping',
+              child: IconButton(
+                key: const Key('meal-plan-open-shopping'),
+                tooltip: l10n.shoppingList,
+                onPressed: () => context.push(
+                  '/meal-plan/saved/${Uri.encodeComponent(id)}/shopping-list',
+                ),
+                icon: const Icon(Icons.shopping_basket_outlined),
+              ),
+            ),
+          if (forShopping)
+            IconButton(
+              tooltip: l10n.shoppingListRefresh,
+              icon: const Icon(Icons.refresh),
+              onPressed: () => ref.invalidate(_savedPlansProvider(lifetime)),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -102,13 +135,41 @@ class SavedMealPlansScreen extends ConsumerWidget {
       onRetry: () => ref.invalidate(request),
       content: (plans) {
         if (plans.isEmpty) {
-          return Text(context.l10n.mealPlanSavedEmpty);
+          if (!forShopping) return Text(context.l10n.mealPlanSavedEmpty);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(context.l10n.shoppingListNoPlans),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () async {
+                    await context.push('/meal-plan');
+                    if (context.mounted &&
+                        ref
+                            .read(secureStorageServiceProvider)
+                            .ownsSession(lifetime)) {
+                      ref.invalidate(request);
+                    }
+                  },
+                  child: Text(context.l10n.shoppingListCreatePlan),
+                ),
+              ],
+            ),
+          );
         }
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          itemCount: plans.length,
+          itemCount: plans.length + (forShopping ? 1 : 0),
           itemBuilder: (context, index) {
-            final plan = plans[index];
+            if (forShopping && index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(context.l10n.shoppingListChoosePlan),
+              );
+            }
+            final plan = plans[index - (forShopping ? 1 : 0)];
             return Semantics(
               identifier: 'saved-meal-plan-item-${plan.id}',
               child: Card(
@@ -117,7 +178,7 @@ class SavedMealPlansScreen extends ConsumerWidget {
                   subtitle: Text(_dateRange(context, plan)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push(
-                    '/meal-plan/saved/${Uri.encodeComponent(plan.id)}',
+                    '/meal-plan/saved/${Uri.encodeComponent(plan.id)}${forShopping ? '/shopping-list' : ''}',
                   ),
                 ),
               ),

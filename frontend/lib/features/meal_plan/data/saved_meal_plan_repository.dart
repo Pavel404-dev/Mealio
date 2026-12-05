@@ -5,6 +5,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../domain/meal_plan_nutrition.dart';
+import '../domain/plan_shopping_item.dart';
 import '../domain/saved_meal_plan.dart';
 
 final savedMealPlanRepositoryProvider = Provider<SavedMealPlanRepository>((
@@ -121,6 +122,22 @@ class SavedMealPlanRepository {
       cancelToken: cancelToken,
     ),
     parse: parseMealPlanDailyNutrition,
+  );
+
+  Future<List<PlanShoppingItem>> shoppingList({
+    required String planId,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    send: () => _apiClient.get<Object?>(
+      '$_v1Url/${Uri.encodeComponent(planId)}/shopping-list',
+      queryParameters: {'subtract_pantry': true},
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: PlanShoppingItem.parseList,
   );
 
   Future<MealReplacementPreview> previewReplacement({

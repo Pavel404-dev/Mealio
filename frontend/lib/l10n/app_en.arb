@@ -587,6 +587,61 @@
   "@shoppingListDescription": {
     "description": "shoppingListDescription"
   },
+  "shoppingListChoosePlan": "Choose a saved meal plan.",
+  "@shoppingListChoosePlan": {
+    "description": "shoppingListChoosePlan"
+  },
+  "shoppingListNoPlans": "Save a meal plan to prepare your shopping list.",
+  "@shoppingListNoPlans": {
+    "description": "shoppingListNoPlans"
+  },
+  "shoppingListCreatePlan": "Create a meal plan",
+  "@shoppingListCreatePlan": {
+    "description": "shoppingListCreatePlan"
+  },
+  "shoppingListEmpty": "This plan has no ingredients to shop for.",
+  "@shoppingListEmpty": {
+    "description": "shoppingListEmpty"
+  },
+  "shoppingListOtherCategory": "Other ingredients",
+  "@shoppingListOtherCategory": {
+    "description": "shoppingListOtherCategory"
+  },
+  "shoppingListRequired": "Needed: {quantity} g",
+  "@shoppingListRequired": {
+    "description": "shoppingListRequired",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListPantry": "In Pantry: {quantity} g",
+  "@shoppingListPantry": {
+    "description": "shoppingListPantry",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListMissing": "To buy: {quantity} g",
+  "@shoppingListMissing": {
+    "description": "shoppingListMissing",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListRefresh": "Refresh shopping list",
+  "@shoppingListRefresh": {
+    "description": "shoppingListRefresh"
+  },
+  "shoppingListOpenPlan": "Open meal plan",
+  "@shoppingListOpenPlan": {
+    "description": "shoppingListOpenPlan"
+  },
   "splashTagline": "Plan meals. Use what you have. Eat better.",
   "@splashTagline": {
     "description": "splashTagline"
