@@ -126,3 +126,11 @@ can process these requests.
 It reads portions and current recipe totals together. Null `planned_servings`
 uses the whole recipe. The API rounds each meal and day independently using the
 same exact portion calculation as the existing daily summary.
+
+## Shopping needs (W17)
+
+The selected-plan shopping endpoint reads the same saved assignments and
+portions. A confirmed meal replacement changes the next list read; a preview,
+failed confirmation or replay does not add demand or mutate Pantry. See the
+[shopping-list contract](shopping-list.md) for canonical ingredient IDs, exact
+gram totals, owner scope and regeneration rules for Flutter.

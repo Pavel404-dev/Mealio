@@ -587,6 +587,61 @@
   "@shoppingListDescription": {
     "description": "shoppingListDescription"
   },
+  "shoppingListChoosePlan": "Выберите сохранённый план питания.",
+  "@shoppingListChoosePlan": {
+    "description": "shoppingListChoosePlan"
+  },
+  "shoppingListNoPlans": "Сохраните план питания, чтобы составить список покупок.",
+  "@shoppingListNoPlans": {
+    "description": "shoppingListNoPlans"
+  },
+  "shoppingListCreatePlan": "Создать план питания",
+  "@shoppingListCreatePlan": {
+    "description": "shoppingListCreatePlan"
+  },
+  "shoppingListEmpty": "В этом плане пока нет ингредиентов для покупок.",
+  "@shoppingListEmpty": {
+    "description": "shoppingListEmpty"
+  },
+  "shoppingListOtherCategory": "Другие ингредиенты",
+  "@shoppingListOtherCategory": {
+    "description": "shoppingListOtherCategory"
+  },
+  "shoppingListRequired": "Нужно: {quantity} г",
+  "@shoppingListRequired": {
+    "description": "shoppingListRequired",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListPantry": "В запасах: {quantity} г",
+  "@shoppingListPantry": {
+    "description": "shoppingListPantry",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListMissing": "Купить: {quantity} г",
+  "@shoppingListMissing": {
+    "description": "shoppingListMissing",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingListRefresh": "Обновить список покупок",
+  "@shoppingListRefresh": {
+    "description": "shoppingListRefresh"
+  },
+  "shoppingListOpenPlan": "Открыть план питания",
+  "@shoppingListOpenPlan": {
+    "description": "shoppingListOpenPlan"
+  },
   "splashTagline": "Планируйте питание. Используйте запасы. Питайтесь лучше.",
   "@splashTagline": {
     "description": "splashTagline"
