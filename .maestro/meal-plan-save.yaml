@@ -100,10 +100,24 @@ name: Meal Plan replaces a future meal and refreshes its shopping list
       RECIPE: "QA Replacement Bowl"
 - takeScreenshot: "12-meal-replacement-saved"
 
-- back
+- tapOn:
+    id: "meal-plan-open-shopping"
 - extendedWaitUntil:
     visible: '(?s)(?:.*\n)?Needed: 90 g(?:\n.*)?'
     timeout: 20000
 - assertVisible: '(?s)(?:.*\n)?To buy: 90 g(?:\n.*)?'
 - assertNotVisible: '(?s)(?:.*\n)?Needed: 100 g(?:\n.*)?'
 - takeScreenshot: "13-shopping-after-replacement"
+
+- back
+- extendedWaitUntil:
+    visible:
+      id: "meal-plan-open-shopping"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: '(?s)(?:.*\n)?Needed: 90 g(?:\n.*)?'
+    timeout: 20000
+- assertVisible: '(?s)(?:.*\n)?To buy: 90 g(?:\n.*)?'
+- assertNotVisible: '(?s)(?:.*\n)?Needed: 100 g(?:\n.*)?'
+- takeScreenshot: "14-shopping-back-after-replacement"
