@@ -32,6 +32,14 @@ final _shoppingListProvider = FutureProvider.autoDispose
       return (plan: plan, items: items);
     }, retry: (_, _) => null);
 
+void invalidatePlanShoppingList(
+  WidgetRef ref, {
+  required String planId,
+  required int lifetime,
+}) {
+  ref.invalidate(_shoppingListProvider((id: planId, lifetime: lifetime)));
+}
+
 class PlanShoppingListScreen extends ConsumerWidget {
   const PlanShoppingListScreen({super.key, required this.planId});
 

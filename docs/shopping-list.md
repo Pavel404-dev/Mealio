@@ -91,10 +91,14 @@ category names remain catalog data; numeric formatting and UI labels use the app
 locale. Empty plans, unavailable plans, loading, network errors and retry have
 explicit states. Long lists build rows lazily and names wrap.
 
-The calendar action opens the same saved plan. Returning refreshes its shopping
-read, including after a confirmed W16 replacement. Refresh and pull-to-refresh
-also reload; old rows are hidden while a refresh is pending or has failed. The
-read is keyed by the selected plan and login lifetime, cancelled on disposal,
+The calendar action opens the same saved plan. A confirmed W16 replacement
+invalidates that plan's shopping read for the captured login lifetime. Opening
+the basket again fetches updated rows even when another shopping screen for the
+same plan remains in the navigation stack. Returning from the plan also refreshes
+the read. Closing a preview preserves the current shopping quantities.
+Refresh and pull-to-refresh also reload. Old rows are hidden while a refresh
+is pending or has failed. The read is keyed by the selected plan and login
+lifetime, cancelled on disposal,
 and checked for session ownership before and after transport. Logout prevents
 late results from appearing in a new login. No shopping data is written to disk.
 
@@ -106,6 +110,8 @@ be treated as a purchase that modifies stored Pantry quantities.
 Repository and widget tests exercise malformed responses, owner session changes,
 cancelled requests, selected-plan navigation, empty/error/retry states, 120 long
 ingredient names at 360 × 640 with larger text, and list refresh after a confirmed
-replacement. The Maestro save/reopen flow now checks 100 g before replacement and
-90 g on return to the existing shopping screen afterwards. YAML validation alone
+replacement through both Back and the basket, plus closing an unconfirmed
+preview. The Maestro save/reopen flow checks 100 g before replacement and 90 g
+when opening another shopping screen through the basket and returning to the
+existing shopping screen afterwards. YAML validation alone
 does not establish that this flow has run on Android.

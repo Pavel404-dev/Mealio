@@ -15,6 +15,7 @@ import '../domain/meal_plan_preview.dart';
 import '../domain/saved_meal_plan.dart';
 import 'meal_plan_result_widgets.dart';
 import 'meal_replacement_preview_dialog.dart';
+import 'plan_shopping_list_screen.dart' show invalidatePlanShoppingList;
 
 final _savedPlansProvider = FutureProvider.autoDispose
     .family<List<SavedMealPlan>, int>((ref, lifetime) {
@@ -208,6 +209,7 @@ class SavedMealPlansScreen extends ConsumerWidget {
             return;
           }
           ref.invalidate(request);
+          invalidatePlanShoppingList(ref, planId: id, lifetime: lifetime);
           if (outcome == MealReplacementOutcome.confirmed) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(context.l10n.mealPlanReplacementSaved)),

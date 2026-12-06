@@ -355,9 +355,26 @@ void main() {
     });
   }
 
-  testWidgets(
-    'the list refreshes after opening the plan and confirming a replacement',
-    (tester) async {
+  for (final scenario in [
+    (
+      name: 'the list refreshes when returning with Back after a replacement',
+      reopenWithBasket: false,
+      confirm: true,
+    ),
+    (
+      name:
+          'the list refreshes when reopening via the basket after a replacement',
+      reopenWithBasket: true,
+      confirm: true,
+    ),
+    (
+      name:
+          'closing a replacement preview keeps the current shopping quantities',
+      reopenWithBasket: true,
+      confirm: false,
+    ),
+  ]) {
+    testWidgets(scenario.name, (tester) async {
       const oldRecipe = 'c7c69d0e-d6c4-48c6-8b0e-3e068af3e96a';
       const newRecipe = 'c775f031-f980-4843-a8fb-a17e4fd86e05';
       final date = DateTime.now()
@@ -442,15 +459,38 @@ void main() {
       expect(key('meal-plan-open-shopping'), findsOneWidget);
       await tester.tap(find.text('Preview replacement'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm replacement'));
+      await tester.tap(
+        find.text(scenario.confirm ? 'Confirm replacement' : 'Close'),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Replacement saved.'), findsOneWidget);
-      await tester.pageBack();
+      expect(applied, scenario.confirm);
+      expect(
+        find.text('Replacement saved.'),
+        scenario.confirm ? findsOneWidget : findsNothing,
+      );
+      if (scenario.reopenWithBasket) {
+        await tester.tap(key('meal-plan-open-shopping'));
+      } else {
+        await tester.pageBack();
+      }
       await tester.pumpAndSettle();
       expect(key('plan-shopping-list-screen'), findsOneWidget);
-      expect(find.text('Needed: 90 g'), findsOneWidget);
-      expect(find.text('Needed: 100 g'), findsNothing);
-      expect(reads, 2);
-    },
-  );
+      expect(
+        find.text(scenario.confirm ? 'Needed: 90 g' : 'Needed: 100 g'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(scenario.confirm ? 'Needed: 100 g' : 'Needed: 90 g'),
+        findsNothing,
+      );
+      if (!scenario.confirm) {
+        expect(reads, 1);
+      } else if (scenario.reopenWithBasket) {
+        expect(reads, 2);
+      } else {
+        // Confirmation and returning to the route can each trigger a refresh.
+        expect(reads, inInclusiveRange(2, 3));
+      }
+    });
+  }
 }
