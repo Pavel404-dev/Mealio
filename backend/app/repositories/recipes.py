@@ -146,19 +146,35 @@ class RecipesRepository:
         *,
         created_by_user_id: uuid.UUID,
         diet_type: str | None = None,
+        include_nutrition: bool = False,
+        include_allergen_verifications: bool = False,
+        max_prep_time_minutes: int | None = None,
     ) -> list[Recipe]:
-        stmt = (
-            select(Recipe)
-            .options(
+        stmt = select(Recipe).where(Recipe.created_by_user_id == created_by_user_id)
+        if include_nutrition:
+            ingredient = joinedload(Recipe.recipe_ingredients).joinedload(
+                RecipeIngredient.ingredient
+            )
+            stmt = stmt.options(ingredient.joinedload(Ingredient.nutrition_value))
+            if include_allergen_verifications:
+                stmt = stmt.options(
+                    ingredient.joinedload(Ingredient.allergen_verifications).load_only(
+                        IngredientAllergenVerification.allergen_key,
+                        IngredientAllergenVerification.status,
+                        raiseload=True,
+                    )
+                )
+        else:
+            stmt = stmt.options(
                 selectinload(Recipe.recipe_ingredients).selectinload(
                     RecipeIngredient.ingredient
                 )
             )
-            .where(Recipe.created_by_user_id == created_by_user_id)
-        )
 
         if diet_type:
             stmt = stmt.where(Recipe.diet_type == diet_type)
+        if max_prep_time_minutes is not None:
+            stmt = stmt.where(Recipe.prep_time_minutes <= max_prep_time_minutes)
 
         stmt = stmt.order_by(
             Recipe.title.asc(),

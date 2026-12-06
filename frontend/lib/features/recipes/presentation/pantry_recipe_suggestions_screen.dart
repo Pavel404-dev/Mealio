@@ -1,0 +1,154 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/localization/l10n.dart';
+import '../../../core/storage/secure_storage_provider.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../data/recipe_repository.dart';
+import '../domain/pantry_recipe_suggestion.dart';
+import '../domain/recipe_failure.dart';
+import 'recipe_localization.dart';
+
+final _suggestionsProvider = FutureProvider.autoDispose
+    .family<List<PantryRecipeSuggestion>, int>((ref, lifetime) {
+      final cancelToken = CancelToken();
+      ref.onDispose(cancelToken.cancel);
+      return ref
+          .watch(recipeRepositoryProvider)
+          .getPantrySuggestions(lifetime: lifetime, cancelToken: cancelToken);
+    });
+
+class PantryRecipeSuggestionsScreen extends ConsumerWidget {
+  const PantryRecipeSuggestionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+    final storage = ref.watch(secureStorageServiceProvider);
+    if (auth.isLoading || auth.asData?.value.isAuthenticated != true) {
+      return const SizedBox.shrink();
+    }
+    final request = _suggestionsProvider(storage.sessionLifetime);
+    final suggestions = ref.watch(request);
+    final l10n = context.l10n;
+
+    return Scaffold(
+      key: const Key('pantry-recipe-suggestions-screen'),
+      appBar: AppBar(
+        title: Text(l10n.cookFromPantry),
+        actions: [
+          IconButton(
+            key: const Key('pantry-recipe-suggestions-refresh'),
+            tooltip: l10n.refreshPantryRecipes,
+            onPressed: suggestions.isLoading
+                ? null
+                : () => ref.invalidate(request),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: suggestions.when(
+          skipLoadingOnRefresh: false,
+          loading: () => Center(
+            child: CircularProgressIndicator(
+              semanticsLabel: l10n.recipesLoading,
+            ),
+          ),
+          error: (error, _) => ListView(
+            key: const Key('pantry-recipe-suggestions-error'),
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(
+                (error is RecipeFailure
+                        ? error
+                        : const RecipeFailure(RecipeFailureType.unexpected))
+                    .localized(l10n),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => ref.invalidate(request),
+                child: Text(l10n.retry),
+              ),
+            ],
+          ),
+          data: (items) => items.isEmpty
+              ? ListView(
+                  key: const Key('pantry-recipe-suggestions-empty'),
+                  padding: const EdgeInsets.all(24),
+                  children: [Text(l10n.pantryRecipesEmpty)],
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (_, index) =>
+                      _SuggestionCard(suggestion: items[index]),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard({required this.suggestion});
+
+  final PantryRecipeSuggestion suggestion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context).textTheme;
+    String grams(double value) => formatRecipeNumber(context, value);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('pantry-recipe-${suggestion.recipeId}'),
+        onTap: () => context.push(
+          '/recipes/${Uri.encodeComponent(suggestion.recipeId)}',
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(suggestion.title, style: theme.titleMedium),
+              const SizedBox(height: 4),
+              Text(l10n.recipeServings(suggestion.servings)),
+              const SizedBox(height: 8),
+              if (suggestion.missingIngredients.isEmpty)
+                Text(l10n.pantryRecipeFullyStocked)
+              else
+                for (final item in suggestion.missingIngredients)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.name, style: theme.titleSmall),
+                        Text(
+                          l10n.shoppingListRequired(grams(item.requiredGrams)),
+                        ),
+                        Text(
+                          l10n.pantryRecipeUsableQuantity(
+                            grams(item.pantryGrams),
+                          ),
+                        ),
+                        Text(
+                          l10n.shoppingListMissing(grams(item.missingGrams)),
+                          style: theme.labelLarge,
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

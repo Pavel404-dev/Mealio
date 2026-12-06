@@ -115,3 +115,23 @@ preview. The Maestro save/reopen flow checks 100 g before replacement and 90 g
 when opening another shopping screen through the basket and returning to the
 existing shopping screen afterwards. YAML validation alone
 does not establish that this flow has run on Android.
+
+## Cook from Pantry (W20)
+
+The Pantry screen opens the authenticated
+`GET /api/v2/recipes/suggestions/from-pantry` read. It ranks the user's saved
+recipes using canonical ingredient IDs and returns the missing grams for all
+servings of each recipe. A recipe for two servings that needs 400 g of cooked
+buckwheat with 350 g in usable stock shows a deficit of 50 g.
+
+The server uses the same nutrition, diet and ingredient checks as planned meal
+replacement. A recipe needs complete nutrition data. A configured cooking time
+limit requires a known preparation time within the limit. For each recorded
+allergy, every ingredient needs reviewed evidence of absence.
+
+Pantry stores expiry as a UTC date in the app. Stock is usable through its
+recorded date and counts as unavailable on later dates. Recipes with better
+stock coverage rank first. When coverage and shortages are equal, the closest
+expiry comes first, then the best fit between one serving and the profile's
+per-meal nutrition targets. The suggestion screen offers refresh and opens the
+existing saved recipe detail.

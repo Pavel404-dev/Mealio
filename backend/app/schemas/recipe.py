@@ -201,3 +201,7 @@ class RecipePantrySuggestionRead(BaseModel):
     missing_ingredients: list[RecipePantrySuggestionMissingIngredientRead] = Field(
         default_factory=list
     )
+
+
+class RecipePantrySuggestionV2Read(RecipePantrySuggestionRead):
+    servings: int = Field(ge=1, le=12)

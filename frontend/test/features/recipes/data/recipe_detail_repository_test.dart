@@ -36,6 +36,7 @@ void main() {
     repository = RecipeRepository(
       apiClient: ApiClient(createFakeDio(adapter), storage: storage),
       storage: storage,
+      apiV2BaseUrl: 'http://test.local/api/v2',
     );
   });
 

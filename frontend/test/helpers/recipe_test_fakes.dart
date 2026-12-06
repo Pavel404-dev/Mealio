@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:mealio/features/recipes/data/recipe_repository.dart';
+import 'package:mealio/features/recipes/domain/pantry_recipe_suggestion.dart';
 import 'package:mealio/features/recipes/domain/recipe.dart';
 import 'package:mealio/features/recipes/domain/recipe_detail.dart';
 
@@ -65,6 +66,23 @@ RecipeDetail recipeDetailFixture({
   ingredientNames: {'ingredient-1': 'Named ingredient'},
 );
 
+Map<String, dynamic> pantrySuggestionJson() => {
+  'recipe_id': 'recipe-1',
+  'recipe_title': 'Chicken and buckwheat',
+  'servings': 2,
+  'total_ingredients_count': 3,
+  'missing_ingredients_count': 1,
+  'missing_ingredients': [
+    {
+      'ingredient_id': 'buckwheat',
+      'ingredient_name': 'Cooked buckwheat',
+      'required_quantity_g': '400.00',
+      'pantry_quantity_g': '350.00',
+      'missing_quantity_g': '50.00',
+    },
+  ],
+};
+
 class FakeRecipeRepository implements RecipeRepository {
   FakeRecipeRepository([this.handler]);
 
@@ -72,6 +90,12 @@ class FakeRecipeRepository implements RecipeRepository {
   final calls = <RecipeRequest>[];
   FutureOr<RecipeDetail> Function(RecipeDetailRequest)? detailHandler;
   final detailCalls = <RecipeDetailRequest>[];
+
+  @override
+  Future<List<PantryRecipeSuggestion>> getPantrySuggestions({
+    required int lifetime,
+    CancelToken? cancelToken,
+  }) async => [];
 
   @override
   Future<Recipe> getRecipe({

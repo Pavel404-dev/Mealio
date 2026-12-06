@@ -646,6 +646,31 @@
   "@splashTagline": {
     "description": "splashTagline"
   },
+  "cookFromPantry": "Cook from Pantry",
+  "@cookFromPantry": {
+    "description": "cookFromPantry"
+  },
+  "refreshPantryRecipes": "Refresh suggestions",
+  "@refreshPantryRecipes": {
+    "description": "refreshPantryRecipes"
+  },
+  "pantryRecipesEmpty": "No suitable saved recipes yet.",
+  "@pantryRecipesEmpty": {
+    "description": "pantryRecipesEmpty"
+  },
+  "pantryRecipeFullyStocked": "All ingredients are in Pantry.",
+  "@pantryRecipeFullyStocked": {
+    "description": "pantryRecipeFullyStocked"
+  },
+  "pantryRecipeUsableQuantity": "Usable from Pantry: {quantity} g",
+  "@pantryRecipeUsableQuantity": {
+    "description": "Usable Pantry grams for a recipe suggestion",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "addIngredient": "Add ingredient",
   "@addIngredient": {
     "description": "addIngredient"

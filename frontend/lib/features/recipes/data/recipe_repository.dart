@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../pantry/domain/pantry_item.dart';
+import '../domain/pantry_recipe_suggestion.dart';
 import '../domain/recipe.dart';
 import '../domain/recipe_detail.dart';
 import '../domain/recipe_failure.dart';
@@ -14,6 +16,7 @@ final recipeRepositoryProvider = Provider<RecipeRepository>((ref) {
   return RecipeRepository(
     apiClient: ref.watch(apiClientProvider),
     storage: ref.watch(secureStorageServiceProvider),
+    apiV2BaseUrl: ref.watch(appConfigProvider).apiV2BaseUrl,
   );
 });
 
@@ -21,12 +24,24 @@ class RecipeRepository {
   RecipeRepository({
     required ApiClient apiClient,
     required SecureStorageService storage,
-  }) : this._(apiClient, storage);
+    required String apiV2BaseUrl,
+  }) : this._(apiClient, storage, apiV2BaseUrl);
 
-  RecipeRepository._(this._apiClient, this._storage);
+  RecipeRepository._(this._apiClient, this._storage, this._apiV2BaseUrl);
 
   final ApiClient _apiClient;
   final SecureStorageService _storage;
+  final String _apiV2BaseUrl;
+
+  Future<List<PantryRecipeSuggestion>> getPantrySuggestions({
+    required int lifetime,
+    CancelToken? cancelToken,
+  }) => _read(
+    '$_apiV2BaseUrl/recipes/suggestions/from-pantry',
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    parse: PantryRecipeSuggestion.parseList,
+  );
 
   Future<List<Recipe>> getRecipes({
     required int lifetime,
