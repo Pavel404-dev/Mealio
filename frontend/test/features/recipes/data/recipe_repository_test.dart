@@ -24,6 +24,7 @@ void main() {
     repository = RecipeRepository(
       apiClient: ApiClient(createFakeDio(adapter), storage: storage),
       storage: storage,
+      apiV2BaseUrl: 'http://test.local/api/v2',
     );
   });
 
@@ -33,6 +34,38 @@ void main() {
         limit: 50,
         offset: offset,
       );
+
+  test('reads scoped cooking suggestions from the v2 endpoint', () async {
+    adapter.enqueue(
+      FakeHttpResponse(statusCode: 200, body: [pantrySuggestionJson()]),
+    );
+    final lifetime = storage.sessionLifetime;
+    final suggestions = await repository.getPantrySuggestions(
+      lifetime: lifetime,
+    );
+    final request = adapter.requests.single;
+    expect(request.method, 'GET');
+    expect(request.uri.path, '/api/v2/recipes/suggestions/from-pantry');
+    expect(request.extra[sessionLifetimeKey], lifetime);
+    expect(suggestions.single.servings, 2);
+    expect(suggestions.single.missingIngredients.single.missingGrams, 50);
+  });
+
+  test(
+    'rejects a recipe claiming missing ingredients without quantities',
+    () async {
+      adapter.enqueue(
+        FakeHttpResponse(
+          statusCode: 200,
+          body: [pantrySuggestionJson()..['missing_ingredients'] = []],
+        ),
+      );
+      await expectLater(
+        repository.getPantrySuggestions(lifetime: storage.sessionLifetime),
+        throwsA(isA<RecipeFailure>()),
+      );
+    },
+  );
 
   test(
     'GETs one explicit page with its lifetime, no catalog or write requests',

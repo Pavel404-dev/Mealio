@@ -25,20 +25,37 @@ class PantryScreen extends ConsumerWidget {
         label: Text(context.l10n.addIngredient),
       ),
       body: SafeArea(
-        child: pantryItems.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(
-              key: Key('pantry-loading-indicator'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: OutlinedButton.icon(
+                key: const Key('pantry-cook-button'),
+                onPressed: () => context.push('/pantry/recipes'),
+                icon: const Icon(Icons.restaurant_menu_rounded),
+                label: Text(context.l10n.cookFromPantry),
+              ),
             ),
-          ),
-          error: (error, stackTrace) => _PantryError(
-            failure: error is PantryFailure
-                ? error
-                : PantryFailure.unexpected(),
-            onRetry: () => ref.invalidate(pantryItemsProvider),
-          ),
-          data: (items) =>
-              items.isEmpty ? const _EmptyPantry() : _PantryList(items: items),
+            Expanded(
+              child: pantryItems.when(
+                loading: () => const Center(
+                  child: CircularProgressIndicator(
+                    key: Key('pantry-loading-indicator'),
+                  ),
+                ),
+                error: (error, stackTrace) => _PantryError(
+                  failure: error is PantryFailure
+                      ? error
+                      : PantryFailure.unexpected(),
+                  onRetry: () => ref.invalidate(pantryItemsProvider),
+                ),
+                data: (items) => items.isEmpty
+                    ? const _EmptyPantry()
+                    : _PantryList(items: items),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -18,6 +18,7 @@ import '../../features/pantry/domain/pantry_item.dart';
 import '../../features/pantry/presentation/add_pantry_item_screen.dart';
 import '../../features/pantry/presentation/edit_pantry_item_screen.dart';
 import '../../features/pantry/presentation/pantry_screen.dart';
+import '../../features/recipes/presentation/pantry_recipe_suggestions_screen.dart';
 import '../../features/recipes/presentation/recipes_screen.dart';
 import '../../features/recipes/presentation/recipe_detail_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
@@ -163,6 +164,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/pantry',
         builder: (context, state) => const PantryScreen(),
+      ),
+      GoRoute(
+        path: '/pantry/recipes',
+        builder: (context, state) => const PantryRecipeSuggestionsScreen(),
       ),
       GoRoute(
         path: '/pantry/add',

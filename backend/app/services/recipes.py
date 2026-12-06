@@ -1,5 +1,7 @@
 import uuid
+from datetime import UTC, date
 from decimal import Decimal
+from fractions import Fraction
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,9 +16,16 @@ from app.schemas.recipe import (
     RecipeNutritionTotals,
     RecipePantrySuggestionMissingIngredientRead,
     RecipePantrySuggestionRead,
+    RecipePantrySuggestionV2Read,
     RecipeUpdate,
 )
-from app.schemas.user_nutrition_profile import UserNutritionProfileRead
+from app.schemas.user_nutrition_profile import UserNutritionProfileRead, utc_today
+from app.services.meal_plan_candidates import (
+    CANONICAL_SLOTS,
+    build_meal_plan_candidates,
+    profile_allergen_keys,
+)
+from app.services.meal_plan_nutrition import daily_nutrition_targets
 from app.services.nutrition_transaction import nutrition_transaction
 from app.services.recipe_nutrition import RecipeNutritionCalculator
 from app.services.recipe_suggestion_personalization import (
@@ -160,6 +169,93 @@ class RecipesService:
         paginated_suggestions = suggestions_with_sort_data[offset : offset + limit]
 
         return [suggestion for suggestion, _, _ in paginated_suggestions]
+
+    async def suggest_cookable_recipes(
+        self, *, user_id: uuid.UUID, limit: int
+    ) -> list[RecipePantrySuggestionV2Read]:
+        stored_profile = await self.user_nutrition_profiles_repository.get_by_user_id(
+            user_id
+        )
+        profile = (
+            UserNutritionProfileRead.model_validate(stored_profile)
+            if stored_profile is not None
+            else UserNutritionProfileRead.default()
+        )
+        allergens = profile_allergen_keys(profile)
+        recipes = await self.repository.list_for_pantry_suggestions(
+            created_by_user_id=user_id,
+            include_nutrition=True,
+            include_allergen_verifications=bool(allergens),
+            max_prep_time_minutes=profile.max_cooking_time_minutes,
+        )
+        candidates = {
+            candidate.recipe_id: candidate
+            for candidate in build_meal_plan_candidates(
+                recipes, profile, list(CANONICAL_SLOTS), allergens
+            ).values()
+        }
+        pantry = await self.repository.list_user_pantry_by_ingredient_id(
+            user_id=user_id
+        )
+        today = utc_today()
+        available: dict[uuid.UUID, UserIngredient] = {}
+        expiry_dates: dict[uuid.UUID, date] = {}
+        for ingredient_id, item in pantry.items():
+            expiry = (
+                item.expires_at.astimezone(UTC).date()
+                if item.expires_at is not None
+                else date.max
+            )
+            if expiry >= today and item.quantity_g.is_finite() and item.quantity_g > 0:
+                available[ingredient_id] = item
+                expiry_dates[ingredient_id] = expiry
+
+        meals_per_day = profile.preferred_meals_per_day
+        targets = {
+            field: Fraction(target, meals_per_day)
+            for field, target in daily_nutrition_targets(profile).items()
+            if target and meals_per_day
+        }
+        ranked = []
+        for recipe in recipes:
+            candidate = candidates.get(recipe.id)
+            if candidate is None:
+                continue
+            suggestion = self._build_pantry_suggestion(
+                recipe=recipe, pantry_by_ingredient_id=available
+            )
+            if suggestion is None:
+                continue
+
+            earliest_expiry = min(
+                expiry_dates.get(row.ingredient_id, date.max)
+                for row in recipe.recipe_ingredients
+            )
+            one_serving = candidate.nutrition_for(100)
+            target_distance = sum(
+                (
+                    abs(one_serving[field] - target) / target
+                    for field, target in targets.items()
+                ),
+                start=Fraction(0),
+            )
+            rank = (
+                -suggestion.match_percent,
+                suggestion.missing_ingredients_count,
+                sum(row.missing_quantity_g for row in suggestion.missing_ingredients),
+                earliest_expiry,
+                target_distance,
+                -candidate.liked_ingredients,
+                suggestion.recipe_title.casefold(),
+                str(recipe.id),
+            )
+            ranked.append((rank, suggestion, recipe.servings))
+
+        ranked.sort(key=lambda result: result[0])
+        return [
+            RecipePantrySuggestionV2Read(**suggestion.model_dump(), servings=servings)
+            for _, suggestion, servings in ranked[:limit]
+        ]
 
     async def get_recipe(
         self,

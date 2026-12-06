@@ -646,6 +646,31 @@
   "@splashTagline": {
     "description": "splashTagline"
   },
+  "cookFromPantry": "Готувати з того, що є",
+  "@cookFromPantry": {
+    "description": "cookFromPantry"
+  },
+  "refreshPantryRecipes": "Оновити добірку",
+  "@refreshPantryRecipes": {
+    "description": "refreshPantryRecipes"
+  },
+  "pantryRecipesEmpty": "Поки немає відповідних збережених рецептів.",
+  "@pantryRecipesEmpty": {
+    "description": "pantryRecipesEmpty"
+  },
+  "pantryRecipeFullyStocked": "Усі інгредієнти є в запасах.",
+  "@pantryRecipeFullyStocked": {
+    "description": "pantryRecipeFullyStocked"
+  },
+  "pantryRecipeUsableQuantity": "Доступно із запасів: {quantity} г",
+  "@pantryRecipeUsableQuantity": {
+    "description": "Usable Pantry grams for a recipe suggestion",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "addIngredient": "Додати продукт",
   "@addIngredient": {
     "description": "addIngredient"
