@@ -1,0 +1,61 @@
+import uuid
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class FoodLogEntry(Base):
+    __tablename__ = "food_log_entries"
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "request_id", name="uq_food_log_user_request"),
+        Index("ix_food_log_user_consumed", "user_id", "consumed_at", "id"),
+        Index("ix_food_log_recipe", "recipe_id"),
+        CheckConstraint(
+            "servings BETWEEN 0.01 AND 12 AND servings = trunc(servings, 2)",
+            name="ck_food_log_servings",
+        ),
+        CheckConstraint(
+            "recipe_servings BETWEEN 1 AND 12",
+            name="ck_food_log_recipe_servings",
+        ),
+        CheckConstraint(
+            "total_calories BETWEEN 0 AND 99999999.99 "
+            "AND total_protein_g BETWEEN 0 AND 99999999.99 "
+            "AND total_carbs_g BETWEEN 0 AND 99999999.99 "
+            "AND total_fat_g BETWEEN 0 AND 99999999.99",
+            name="ck_food_log_nutrition",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    request_id: Mapped[uuid.UUID]
+    request_hash: Mapped[str] = mapped_column(String(64))
+    recipe_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("recipes.id", ondelete="SET NULL")
+    )
+    consumed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    servings: Mapped[Decimal] = mapped_column(Numeric())
+
+    # Snapshot of the whole recipe. Keep its basis so edits can scale it again.
+    title: Mapped[str] = mapped_column(String(255))
+    recipe_servings: Mapped[int]
+    total_calories: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    total_protein_g: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    total_carbs_g: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    total_fat_g: Mapped[Decimal] = mapped_column(Numeric(10, 2))

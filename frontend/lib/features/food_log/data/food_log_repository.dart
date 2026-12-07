@@ -1,0 +1,165 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/storage/secure_storage_provider.dart';
+import '../domain/food_log.dart';
+
+final foodLogRepositoryProvider = Provider<FoodLogRepository>((ref) {
+  return FoodLogRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(secureStorageServiceProvider),
+  );
+});
+
+class FoodLogRepository {
+  FoodLogRepository(this._apiClient, this._storage);
+
+  final ApiClient _apiClient;
+  final SecureStorageService _storage;
+
+  static const _path = '/food-log';
+
+  Future<FoodLogDay> loadDay(
+    DateTime date, {
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) {
+    final start = DateTime(date.year, date.month, date.day);
+    final end = DateTime(date.year, date.month, date.day + 1);
+    return _request(
+      lifetime: lifetime,
+      cancelToken: cancelToken,
+      expectedStatus: 200,
+      send: () => _apiClient.get<Object?>(
+        _path,
+        queryParameters: {
+          'start': start.toUtc().toIso8601String(),
+          'end': end.toUtc().toIso8601String(),
+        },
+        sessionLifetime: lifetime,
+        cancelToken: cancelToken,
+      ),
+      parse: FoodLogDay.fromJson,
+    );
+  }
+
+  Future<FoodLogEntry> addRecipe({
+    required String requestId,
+    required String recipeId,
+    required DateTime consumedAt,
+    required String servings,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    expectedStatus: 201,
+    send: () => _apiClient.post<Object?>(
+      _path,
+      data: {
+        'request_id': requestId,
+        'recipe_id': recipeId,
+        'consumed_at': consumedAt.toUtc().toIso8601String(),
+        'servings': servings,
+      },
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: FoodLogEntry.fromJson,
+  );
+
+  Future<FoodLogEntry> update(
+    String entryId, {
+    DateTime? consumedAt,
+    String? servings,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    expectedStatus: 200,
+    send: () => _apiClient.patch<Object?>(
+      '$_path/${Uri.encodeComponent(entryId)}',
+      data: {
+        if (consumedAt != null)
+          'consumed_at': consumedAt.toUtc().toIso8601String(),
+        'servings': ?servings,
+      },
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: (data) {
+      final entry = FoodLogEntry.fromJson(data);
+      if (entry.id != entryId) {
+        throw const FormatException('Mismatched food log entry');
+      }
+      return entry;
+    },
+  );
+
+  Future<void> delete(
+    String entryId, {
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request<void>(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    expectedStatus: 204,
+    send: () => _apiClient.delete<Object?>(
+      '$_path/${Uri.encodeComponent(entryId)}',
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: (_) {},
+  );
+
+  void _checkRequest(int lifetime, CancelToken cancelToken) {
+    _storage.checkSession(lifetime);
+    if (cancelToken.isCancelled) throw cancelToken.cancelError!;
+  }
+
+  Future<T> _request<T>({
+    required int lifetime,
+    required CancelToken cancelToken,
+    required int expectedStatus,
+    required Future<Response<Object?>> Function() send,
+    required T Function(Object?) parse,
+  }) async {
+    try {
+      _checkRequest(lifetime, cancelToken);
+      final response = await send();
+      _checkRequest(lifetime, cancelToken);
+      if (response.statusCode != expectedStatus) {
+        throw const FormatException('Unexpected food log response status');
+      }
+      return parse(response.data);
+    } on DioException catch (error) {
+      _checkRequest(lifetime, cancelToken);
+      if (error.error is SessionSuperseded) throw const SessionSuperseded();
+      if (error.type == DioExceptionType.cancel) rethrow;
+      final payload = error.response?.data;
+      final detail = payload is Map ? payload['detail'] : null;
+      final code = detail is Map ? detail['code'] : null;
+      throw switch (error.response?.statusCode) {
+        401 => FoodLogFailure.sessionExpired,
+        404 => FoodLogFailure.unavailable,
+        409 => FoodLogFailure.conflict,
+        422 when code == 'incomplete_recipe_nutrition' =>
+          FoodLogFailure.incompleteNutrition,
+        422 => FoodLogFailure.validation,
+        429 => FoodLogFailure.rateLimited,
+        _ => switch (error.type) {
+          DioExceptionType.connectionTimeout ||
+          DioExceptionType.sendTimeout ||
+          DioExceptionType.receiveTimeout ||
+          DioExceptionType.transformTimeout ||
+          DioExceptionType.connectionError => FoodLogFailure.connection,
+          _ => FoodLogFailure.unexpected,
+        },
+      };
+    } on FormatException {
+      throw FoodLogFailure.unexpected;
+    }
+  }
+}

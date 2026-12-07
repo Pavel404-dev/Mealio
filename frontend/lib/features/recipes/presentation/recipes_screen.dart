@@ -16,7 +16,9 @@ import 'recipe_localization.dart';
 import 'recipe_nutrition_summary.dart';
 
 class RecipesScreen extends ConsumerWidget {
-  const RecipesScreen({super.key});
+  const RecipesScreen({super.key, this.selectRecipe = false});
+
+  final bool selectRecipe;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,12 +27,17 @@ class RecipesScreen extends ConsumerWidget {
     if (auth.isLoading || auth.asData?.value.isAuthenticated != true) {
       return const SizedBox.shrink();
     }
-    return _RecipeList(key: ValueKey(storage.sessionLifetime));
+    return _RecipeList(
+      key: ValueKey(storage.sessionLifetime),
+      selectRecipe: selectRecipe,
+    );
   }
 }
 
 class _RecipeList extends ConsumerStatefulWidget {
-  const _RecipeList({super.key});
+  const _RecipeList({super.key, required this.selectRecipe});
+
+  final bool selectRecipe;
 
   @override
   ConsumerState<_RecipeList> createState() => _RecipeListState();
@@ -70,7 +77,11 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
       return Scaffold(
         key: const Key('recipes-screen'),
         appBar: AppBar(
-          title: Text(context.l10n.recipes),
+          title: Text(
+            widget.selectRecipe
+                ? context.l10n.foodLogChooseRecipe
+                : context.l10n.recipes,
+          ),
           actions: const [LanguageButton()],
         ),
         body: SafeArea(child: _body(context)),
@@ -111,7 +122,15 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
       itemCount: _controller.items.length + 1,
       itemBuilder: (context, index) {
         if (index < _controller.items.length) {
-          return _RecipeCard(recipe: _controller.items[index]);
+          final recipe = _controller.items[index];
+          return _RecipeCard(
+            recipe: recipe,
+            onTap: widget.selectRecipe
+                ? () => context.pop(recipe)
+                : () => context.push(
+                    '/recipes/${Uri.encodeComponent(recipe.id)}',
+                  ),
+          );
         }
         return Padding(
           padding: const EdgeInsets.only(top: 16),
@@ -159,9 +178,10 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({required this.recipe});
+  const _RecipeCard({required this.recipe, required this.onTap});
 
   final Recipe recipe;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +190,7 @@ class _RecipeCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('/recipes/${Uri.encodeComponent(recipe.id)}'),
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(

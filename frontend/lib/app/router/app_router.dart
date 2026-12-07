@@ -9,6 +9,7 @@ import '../../features/auth/presentation/password_reset_otp_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../features/food_log/presentation/food_log_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/meal_plan/presentation/meal_plan_preview_screen.dart';
 import '../../features/meal_plan/presentation/saved_meal_plans_screen.dart';
@@ -125,6 +126,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: '/food-log',
+        builder: (context, state) => const FoodLogScreen(),
+      ),
+      GoRoute(
+        path: '/food-log/select-recipe',
+        redirect: (context, state) => state.extra == true ? null : '/food-log',
+        builder: (context, state) => const RecipesScreen(selectRecipe: true),
+      ),
       GoRoute(
         path: '/shopping-list',
         builder: (context, state) =>

@@ -1419,5 +1419,70 @@
   "recipeInstructions": "Инструкции",
   "@recipeInstructions": {
     "description": "recipeInstructions"
+  },
+  "foodLog": "Дневник питания",
+  "@foodLog": {
+    "description": "foodLog"
+  },
+  "foodLogDescription": "Записывайте съеденные блюда и смотрите КБЖУ за день.",
+  "@foodLogDescription": {
+    "description": "foodLogDescription"
+  },
+  "foodLogChooseRecipe": "Выбрать рецепт",
+  "@foodLogChooseRecipe": {
+    "description": "foodLogChooseRecipe"
+  },
+  "foodLogAddRecipe": "Записать съеденное",
+  "@foodLogAddRecipe": {
+    "description": "foodLogAddRecipe"
+  },
+  "foodLogEdit": "Изменить запись",
+  "@foodLogEdit": {
+    "description": "foodLogEdit"
+  },
+  "foodLogDeleteTitle": "Удалить запись?",
+  "@foodLogDeleteTitle": {
+    "description": "foodLogDeleteTitle"
+  },
+  "foodLogServings": "Порций",
+  "@foodLogServings": {
+    "description": "foodLogServings"
+  },
+  "foodLogEntryServings": "Порций {amount}",
+  "@foodLogEntryServings": {
+    "description": "foodLogEntryServings",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogEmpty": "За этот день пока нет записей.",
+  "@foodLogEmpty": {
+    "description": "foodLogEmpty"
+  },
+  "foodLogDayTotals": "КБЖУ съеденного за день",
+  "@foodLogDayTotals": {
+    "description": "foodLogDayTotals"
+  },
+  "foodLogRefresh": "Обновить дневник",
+  "@foodLogRefresh": {
+    "description": "foodLogRefresh"
+  },
+  "foodLogInvalidServings": "Введите от 0,01 до 12 порций, до двух знаков после запятой.",
+  "@foodLogInvalidServings": {
+    "description": "foodLogInvalidServings"
+  },
+  "foodLogIncompleteNutrition": "Для этого рецепта не хватает данных о КБЖУ. Выберите другой рецепт.",
+  "@foodLogIncompleteNutrition": {
+    "description": "foodLogIncompleteNutrition"
+  },
+  "foodLogUnavailable": "Этот рецепт или запись больше недоступны.",
+  "@foodLogUnavailable": {
+    "description": "foodLogUnavailable"
+  },
+  "foodLogSaveUnconfirmed": "Сохранение не подтверждено. Повторите попытку или закройте окно и проверьте дневник.",
+  "@foodLogSaveUnconfirmed": {
+    "description": "foodLogSaveUnconfirmed"
   }
 }
