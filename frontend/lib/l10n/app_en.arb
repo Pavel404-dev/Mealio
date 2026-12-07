@@ -1419,5 +1419,70 @@
   "recipeInstructions": "Instructions",
   "@recipeInstructions": {
     "description": "recipeInstructions"
+  },
+  "foodLog": "Food diary",
+  "@foodLog": {
+    "description": "foodLog"
+  },
+  "foodLogDescription": "Log what you ate and see your daily nutrition.",
+  "@foodLogDescription": {
+    "description": "foodLogDescription"
+  },
+  "foodLogChooseRecipe": "Choose a recipe",
+  "@foodLogChooseRecipe": {
+    "description": "foodLogChooseRecipe"
+  },
+  "foodLogAddRecipe": "Log a meal",
+  "@foodLogAddRecipe": {
+    "description": "foodLogAddRecipe"
+  },
+  "foodLogEdit": "Edit entry",
+  "@foodLogEdit": {
+    "description": "foodLogEdit"
+  },
+  "foodLogDeleteTitle": "Delete this entry?",
+  "@foodLogDeleteTitle": {
+    "description": "foodLogDeleteTitle"
+  },
+  "foodLogServings": "Servings",
+  "@foodLogServings": {
+    "description": "foodLogServings"
+  },
+  "foodLogEntryServings": "Servings {amount}",
+  "@foodLogEntryServings": {
+    "description": "foodLogEntryServings",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogEmpty": "Nothing logged for this day.",
+  "@foodLogEmpty": {
+    "description": "foodLogEmpty"
+  },
+  "foodLogDayTotals": "Nutrition logged for the day",
+  "@foodLogDayTotals": {
+    "description": "foodLogDayTotals"
+  },
+  "foodLogRefresh": "Refresh diary",
+  "@foodLogRefresh": {
+    "description": "foodLogRefresh"
+  },
+  "foodLogInvalidServings": "Enter 0.01 to 12 servings with up to two decimal places.",
+  "@foodLogInvalidServings": {
+    "description": "foodLogInvalidServings"
+  },
+  "foodLogIncompleteNutrition": "This recipe is missing nutrition data. Choose another recipe to log.",
+  "@foodLogIncompleteNutrition": {
+    "description": "foodLogIncompleteNutrition"
+  },
+  "foodLogUnavailable": "This recipe or diary entry is no longer available.",
+  "@foodLogUnavailable": {
+    "description": "foodLogUnavailable"
+  },
+  "foodLogSaveUnconfirmed": "Save could not be confirmed. Retry or close this window and check your diary.",
+  "@foodLogSaveUnconfirmed": {
+    "description": "foodLogSaveUnconfirmed"
   }
 }

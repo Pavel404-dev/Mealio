@@ -40,3 +40,8 @@ QuantityWrite = Annotated[
     Field(ge=Decimal("0.01"), le=Decimal("99999999.99"), allow_inf_nan=False),
     BeforeValidator(exact_hundredths),
 ]
+ServingsWrite = Annotated[
+    Decimal,
+    Field(ge=Decimal("0.01"), le=Decimal("12"), allow_inf_nan=False),
+    BeforeValidator(exact_hundredths),
+]

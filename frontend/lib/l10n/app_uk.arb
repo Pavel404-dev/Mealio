@@ -1419,5 +1419,70 @@
   "recipeInstructions": "Інструкції",
   "@recipeInstructions": {
     "description": "recipeInstructions"
+  },
+  "foodLog": "Щоденник харчування",
+  "@foodLog": {
+    "description": "foodLog"
+  },
+  "foodLogDescription": "Записуйте з’їдені страви та переглядайте КБЖВ за день.",
+  "@foodLogDescription": {
+    "description": "foodLogDescription"
+  },
+  "foodLogChooseRecipe": "Вибрати рецепт",
+  "@foodLogChooseRecipe": {
+    "description": "foodLogChooseRecipe"
+  },
+  "foodLogAddRecipe": "Записати з’їдене",
+  "@foodLogAddRecipe": {
+    "description": "foodLogAddRecipe"
+  },
+  "foodLogEdit": "Змінити запис",
+  "@foodLogEdit": {
+    "description": "foodLogEdit"
+  },
+  "foodLogDeleteTitle": "Видалити запис?",
+  "@foodLogDeleteTitle": {
+    "description": "foodLogDeleteTitle"
+  },
+  "foodLogServings": "Порцій",
+  "@foodLogServings": {
+    "description": "foodLogServings"
+  },
+  "foodLogEntryServings": "Порцій {amount}",
+  "@foodLogEntryServings": {
+    "description": "foodLogEntryServings",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogEmpty": "За цей день поки немає записів.",
+  "@foodLogEmpty": {
+    "description": "foodLogEmpty"
+  },
+  "foodLogDayTotals": "КБЖВ з’їденого за день",
+  "@foodLogDayTotals": {
+    "description": "foodLogDayTotals"
+  },
+  "foodLogRefresh": "Оновити щоденник",
+  "@foodLogRefresh": {
+    "description": "foodLogRefresh"
+  },
+  "foodLogInvalidServings": "Введіть від 0,01 до 12 порцій, до двох знаків після коми.",
+  "@foodLogInvalidServings": {
+    "description": "foodLogInvalidServings"
+  },
+  "foodLogIncompleteNutrition": "Для цього рецепта бракує даних про КБЖВ. Виберіть інший рецепт.",
+  "@foodLogIncompleteNutrition": {
+    "description": "foodLogIncompleteNutrition"
+  },
+  "foodLogUnavailable": "Цей рецепт або запис більше недоступні.",
+  "@foodLogUnavailable": {
+    "description": "foodLogUnavailable"
+  },
+  "foodLogSaveUnconfirmed": "Збереження не підтверджено. Повторіть спробу або закрийте вікно й перевірте щоденник.",
+  "@foodLogSaveUnconfirmed": {
+    "description": "foodLogSaveUnconfirmed"
   }
 }

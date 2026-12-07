@@ -246,6 +246,11 @@ void main() {
       expect(find.text(uk.featureComingSoon(uk.aiRecipe)), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('pantry-card')),
+        -150,
+        scrollable: find.byType(Scrollable),
+      );
       await tap(tester, 'pantry-card');
       expect(find.text(uk.pantryLoadError), findsOneWidget);
       await changeLocale(tester, container, 'sk');

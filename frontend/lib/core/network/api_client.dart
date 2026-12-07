@@ -69,11 +69,29 @@ class ApiClient {
     );
   }
 
-  Future<Response<T>> patch<T>(String path, {Object? data}) {
-    return _dio.patch<T>(path, data: data, options: _options());
+  Future<Response<T>> patch<T>(
+    String path, {
+    Object? data,
+    int? sessionLifetime,
+    CancelToken? cancelToken,
+  }) {
+    return _dio.patch<T>(
+      path,
+      data: data,
+      options: _options(lifetime: sessionLifetime),
+      cancelToken: cancelToken,
+    );
   }
 
-  Future<Response<T>> delete<T>(String path) {
-    return _dio.delete<T>(path, options: _options());
+  Future<Response<T>> delete<T>(
+    String path, {
+    int? sessionLifetime,
+    CancelToken? cancelToken,
+  }) {
+    return _dio.delete<T>(
+      path,
+      options: _options(lifetime: sessionLifetime),
+      cancelToken: cancelToken,
+    );
   }
 }

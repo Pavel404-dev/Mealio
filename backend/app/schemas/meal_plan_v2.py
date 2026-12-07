@@ -1,6 +1,5 @@
 """Canonical slots and optional portions; v1 and legacy labels stay valid."""
 
-from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, ConfigDict, Field
@@ -14,7 +13,7 @@ from app.schemas.meal_plan import (
 )
 from app.schemas.meal_plan_summary import MealPlanDailyNutritionSummaryRead
 from app.schemas.recipe import RecipeNutritionTotals
-from app.schemas.storage_decimal import exact_hundredths
+from app.schemas.storage_decimal import ServingsWrite
 
 
 def normalize_canonical_meal_type(value: object) -> object:
@@ -29,11 +28,7 @@ CanonicalMealType = Annotated[
     BeforeValidator(normalize_canonical_meal_type),
 ]
 
-PlannedServings = Annotated[
-    Decimal,
-    Field(ge=Decimal("0.01"), le=Decimal("12"), allow_inf_nan=False),
-    BeforeValidator(exact_hundredths),
-]
+PlannedServings = ServingsWrite
 
 
 class MealPlanItemV2Create(MealPlanItemCreate):

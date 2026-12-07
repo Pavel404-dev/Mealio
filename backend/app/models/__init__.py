@@ -5,6 +5,7 @@ from app.models.auth_abuse_bucket import AuthAbuseBucket
 from app.models.auth_session import AuthSession
 from app.models.email_otp_challenge import EmailOtpChallenge, EmailOtpPurpose
 from app.models.email_verification_token import EmailVerificationToken
+from app.models.food_log import FoodLogEntry
 from app.models.ingredient import (
     Ingredient,
     IngredientAllergenVerification,
@@ -25,6 +26,7 @@ __all__ = [
     "EmailOtpChallenge",
     "EmailOtpPurpose",
     "EmailVerificationToken",
+    "FoodLogEntry",
     "PasswordResetToken",
     "User",
     "Ingredient",

@@ -1419,5 +1419,70 @@
   "recipeInstructions": "Postup",
   "@recipeInstructions": {
     "description": "recipeInstructions"
+  },
+  "foodLog": "Denník stravovania",
+  "@foodLog": {
+    "description": "foodLog"
+  },
+  "foodLogDescription": "Zaznamenajte zjedené jedlá a pozrite si ich výživové hodnoty za deň.",
+  "@foodLogDescription": {
+    "description": "foodLogDescription"
+  },
+  "foodLogChooseRecipe": "Vybrať recept",
+  "@foodLogChooseRecipe": {
+    "description": "foodLogChooseRecipe"
+  },
+  "foodLogAddRecipe": "Zaznamenať jedlo",
+  "@foodLogAddRecipe": {
+    "description": "foodLogAddRecipe"
+  },
+  "foodLogEdit": "Upraviť záznam",
+  "@foodLogEdit": {
+    "description": "foodLogEdit"
+  },
+  "foodLogDeleteTitle": "Odstrániť záznam?",
+  "@foodLogDeleteTitle": {
+    "description": "foodLogDeleteTitle"
+  },
+  "foodLogServings": "Počet porcií",
+  "@foodLogServings": {
+    "description": "foodLogServings"
+  },
+  "foodLogEntryServings": "Počet porcií {amount}",
+  "@foodLogEntryServings": {
+    "description": "foodLogEntryServings",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogEmpty": "Za tento deň zatiaľ nemáte žiadne záznamy.",
+  "@foodLogEmpty": {
+    "description": "foodLogEmpty"
+  },
+  "foodLogDayTotals": "Výživové hodnoty za deň",
+  "@foodLogDayTotals": {
+    "description": "foodLogDayTotals"
+  },
+  "foodLogRefresh": "Obnoviť denník",
+  "@foodLogRefresh": {
+    "description": "foodLogRefresh"
+  },
+  "foodLogInvalidServings": "Zadajte 0,01 až 12 porcií s najviac dvomi desatinnými miestami.",
+  "@foodLogInvalidServings": {
+    "description": "foodLogInvalidServings"
+  },
+  "foodLogIncompleteNutrition": "Pri tomto recepte chýbajú výživové údaje. Vyberte iný recept.",
+  "@foodLogIncompleteNutrition": {
+    "description": "foodLogIncompleteNutrition"
+  },
+  "foodLogUnavailable": "Tento recept alebo záznam už nie je dostupný.",
+  "@foodLogUnavailable": {
+    "description": "foodLogUnavailable"
+  },
+  "foodLogSaveUnconfirmed": "Uloženie sa nepodarilo potvrdiť. Skúste to znova alebo zatvorte okno a skontrolujte denník.",
+  "@foodLogSaveUnconfirmed": {
+    "description": "foodLogSaveUnconfirmed"
   }
 }
