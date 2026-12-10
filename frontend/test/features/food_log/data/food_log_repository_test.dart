@@ -47,6 +47,17 @@ void main() {
         throwsA(isA<SessionSuperseded>()),
       );
       await expectLater(
+        repository.addIngredient(
+          requestId: 'request',
+          ingredientId: 'ingredient',
+          consumedAt: DateTime.utc(2026, 12, 6),
+          quantityG: '100',
+          lifetime: lifetime,
+          cancelToken: token,
+        ),
+        throwsA(isA<SessionSuperseded>()),
+      );
+      await expectLater(
         repository.delete('a', lifetime: lifetime, cancelToken: token),
         throwsA(isA<SessionSuperseded>()),
       );
@@ -81,4 +92,132 @@ void main() {
       throwsA(FoodLogFailure.incompleteNutrition),
     );
   });
+
+  test('sends grams without servings and reads a mixed-source day', () async {
+    final storage = FakeSecureStorageService();
+    final product = {
+      'id': 'product-entry',
+      'source': 'ingredient',
+      'ingredient_id': null, // History is editable after catalog deletion.
+      'title': 'Oats',
+      'consumed_at': '2026-12-06T11:30:00Z',
+      'quantity_g': '75.5',
+      'nutrition': _nutrition,
+    };
+    final adapter = FakeHttpClientAdapter()
+      ..responseHandler = (request) {
+        switch (request.method) {
+          case 'POST':
+            expect(request.uri.path, '/api/v1/food-log/ingredients');
+            expect(request.data, {
+              'request_id': 'request-1',
+              'ingredient_id': 'oats',
+              'quantity_g': '75.5',
+              'consumed_at': '2026-12-06T11:30:00.000Z',
+            });
+            return FakeHttpResponse(statusCode: 201, body: product);
+          case 'PATCH':
+            expect(request.data, {'quantity_g': '25'});
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {...product, 'quantity_g': '25'},
+            );
+          case 'GET':
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {
+                'entries': [
+                  product,
+                  {
+                    'id': 'recipe-entry',
+                    'source': 'recipe',
+                    'title': 'Lunch',
+                    'consumed_at': '2026-12-06T11:30:00Z',
+                    'servings': '1',
+                    'nutrition': _nutrition,
+                  },
+                ],
+                'nutrition': _nutrition,
+              },
+            );
+          default:
+            fail('Unexpected request');
+        }
+      };
+    final repository = FoodLogRepository(
+      ApiClient(createFakeDio(adapter), storage: storage),
+      storage,
+    );
+    final token = CancelToken();
+    final added = await repository.addIngredient(
+      requestId: 'request-1',
+      ingredientId: 'oats',
+      consumedAt: DateTime.utc(2026, 12, 6, 11, 30),
+      quantityG: '75.5',
+      lifetime: storage.sessionLifetime,
+      cancelToken: token,
+    );
+    expect(added.source, FoodLogSource.ingredient);
+    expect(added.servings, isNull);
+    expect(added.quantityG, 75.5);
+    final edited = await repository.update(
+      added.id,
+      quantityG: '25',
+      lifetime: storage.sessionLifetime,
+      cancelToken: token,
+    );
+    expect(edited.quantityG, 25);
+    final day = await repository.loadDay(
+      DateTime(2026, 12, 6),
+      lifetime: storage.sessionLifetime,
+      cancelToken: token,
+    );
+    expect(day.entries.map((entry) => entry.source), [
+      FoodLogSource.ingredient,
+      FoodLogSource.recipe,
+    ]);
+    expect(day.entries.last.servings, 1);
+  });
+
+  for (final (status, body, failure) in [
+    (
+      422,
+      {
+        'detail': {'code': 'incomplete_ingredient_nutrition'},
+      },
+      FoodLogFailure.incompleteIngredientNutrition,
+    ),
+    (422, <String, Object?>{}, FoodLogFailure.validation),
+    (404, <String, Object?>{}, FoodLogFailure.unavailable),
+    (409, <String, Object?>{}, FoodLogFailure.conflict),
+    (429, <String, Object?>{}, FoodLogFailure.rateLimited),
+  ]) {
+    test('maps product rejection $status to $failure', () async {
+      final adapter = FakeHttpClientAdapter()
+        ..enqueue(FakeHttpResponse(statusCode: status, body: body));
+      final storage = FakeSecureStorageService();
+      final repository = FoodLogRepository(
+        ApiClient(createFakeDio(adapter), storage: storage),
+        storage,
+      );
+      await expectLater(
+        repository.addIngredient(
+          requestId: 'request',
+          ingredientId: 'product',
+          consumedAt: DateTime.utc(2026, 12, 6),
+          quantityG: '75',
+          lifetime: storage.sessionLifetime,
+          cancelToken: CancelToken(),
+        ),
+        throwsA(failure),
+      );
+    });
+  }
 }
+
+const _nutrition = {
+  'total_calories': '277.50',
+  'total_protein_g': '9.75',
+  'total_carbs_g': '45.00',
+  'total_fat_g': '5.25',
+};

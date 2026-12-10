@@ -1424,7 +1424,7 @@
   "@foodLog": {
     "description": "foodLog"
   },
-  "foodLogDescription": "Log what you ate and see your daily nutrition.",
+  "foodLogDescription": "Record meals and products and see your daily nutrition.",
   "@foodLogDescription": {
     "description": "foodLogDescription"
   },
@@ -1477,12 +1477,37 @@
   "@foodLogIncompleteNutrition": {
     "description": "foodLogIncompleteNutrition"
   },
-  "foodLogUnavailable": "This recipe or diary entry is no longer available.",
+  "foodLogUnavailable": "This recipe, product or entry is no longer available.",
   "@foodLogUnavailable": {
     "description": "foodLogUnavailable"
   },
   "foodLogSaveUnconfirmed": "Save could not be confirmed. Retry or close this window and check your diary.",
   "@foodLogSaveUnconfirmed": {
     "description": "foodLogSaveUnconfirmed"
+  },
+  "foodLogAddIngredient": "Log a product",
+  "@foodLogAddIngredient": {
+    "description": "foodLogAddIngredient"
+  },
+  "foodLogChooseIngredient": "Choose a product",
+  "@foodLogChooseIngredient": {
+    "description": "foodLogChooseIngredient"
+  },
+  "foodLogEntryGrams": "{amount} g",
+  "@foodLogEntryGrams": {
+    "description": "foodLogEntryGrams",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogInvalidGrams": "Enter 0.01 to 99999999.99 grams, with up to two decimal places.",
+  "@foodLogInvalidGrams": {
+    "description": "foodLogInvalidGrams"
+  },
+  "foodLogIncompleteIngredientNutrition": "This product has no nutrition data. Choose another product.",
+  "@foodLogIncompleteIngredientNutrition": {
+    "description": "foodLogIncompleteIngredientNutrition"
   }
 }

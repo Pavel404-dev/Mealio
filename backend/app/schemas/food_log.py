@@ -8,11 +8,13 @@ from pydantic import (
     AwareDatetime,
     BaseModel,
     ConfigDict,
+    Field,
+    field_serializer,
     model_validator,
 )
 
 from app.schemas.recipe import RecipeNutritionTotals
-from app.schemas.storage_decimal import ServingsWrite
+from app.schemas.storage_decimal import QuantityWrite, ServingsWrite
 
 
 def _to_utc(value: datetime) -> datetime:
@@ -51,14 +53,26 @@ class FoodLogEntryUpdate(BaseModel):
 
     consumed_at: UtcDateTime | None = None
     servings: ServingsWrite | None = None
+    quantity_g: QuantityWrite | None = None
 
     @model_validator(mode="after")
     def validate_changes(self) -> Self:
         if not self.model_fields_set or any(
             getattr(self, field) is None for field in self.model_fields_set
         ):
-            raise ValueError("Provide a new time or serving count")
+            raise ValueError("Provide a new time or amount")
+        if self.servings is not None and self.quantity_g is not None:
+            raise ValueError("Provide servings or grams, not both")
         return self
+
+
+class FoodLogIngredientCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: uuid.UUID
+    ingredient_id: uuid.UUID
+    consumed_at: UtcDateTime
+    quantity_g: QuantityWrite
 
 
 class FoodLogEntryRead(BaseModel):
@@ -71,6 +85,33 @@ class FoodLogEntryRead(BaseModel):
     nutrition: RecipeNutritionTotals
 
 
+class FoodLogIngredientRead(BaseModel):
+    id: uuid.UUID
+    source: Literal["ingredient"] = "ingredient"
+    ingredient_id: uuid.UUID | None
+    title: str
+    consumed_at: datetime
+    quantity_g: Decimal
+    nutrition: RecipeNutritionTotals
+
+    @field_serializer("quantity_g")
+    def serialize_quantity(self, value: Decimal) -> str:
+        # Keep create, reload and retry responses identical for values like 10.
+        return format(value, "f")
+
+
+FoodLogEntryResponse = Annotated[
+    FoodLogEntryRead | FoodLogIngredientRead, Field(discriminator="source")
+]
+
+
+class FoodLogDayV2Read(BaseModel):
+    entries: list[FoodLogEntryResponse]
+    nutrition: RecipeNutritionTotals
+
+
 class FoodLogDayRead(BaseModel):
+    """Original day contract for clients that only understand recipe entries."""
+
     entries: list[FoodLogEntryRead]
     nutrition: RecipeNutritionTotals

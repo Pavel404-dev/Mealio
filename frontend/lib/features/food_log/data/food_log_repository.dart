@@ -32,7 +32,7 @@ class FoodLogRepository {
       cancelToken: cancelToken,
       expectedStatus: 200,
       send: () => _apiClient.get<Object?>(
-        _path,
+        '$_path/v2',
         queryParameters: {
           'start': start.toUtc().toIso8601String(),
           'end': end.toUtc().toIso8601String(),
@@ -73,6 +73,7 @@ class FoodLogRepository {
     String entryId, {
     DateTime? consumedAt,
     String? servings,
+    String? quantityG,
     required int lifetime,
     required CancelToken cancelToken,
   }) => _request(
@@ -80,11 +81,12 @@ class FoodLogRepository {
     cancelToken: cancelToken,
     expectedStatus: 200,
     send: () => _apiClient.patch<Object?>(
-      '$_path/${Uri.encodeComponent(entryId)}',
+      '$_path/v2/${Uri.encodeComponent(entryId)}',
       data: {
         if (consumedAt != null)
           'consumed_at': consumedAt.toUtc().toIso8601String(),
         'servings': ?servings,
+        'quantity_g': ?quantityG,
       },
       sessionLifetime: lifetime,
       cancelToken: cancelToken,
@@ -98,6 +100,31 @@ class FoodLogRepository {
     },
   );
 
+  Future<FoodLogEntry> addIngredient({
+    required String requestId,
+    required String ingredientId,
+    required DateTime consumedAt,
+    required String quantityG,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    expectedStatus: 201,
+    send: () => _apiClient.post<Object?>(
+      '$_path/ingredients',
+      data: {
+        'request_id': requestId,
+        'ingredient_id': ingredientId,
+        'consumed_at': consumedAt.toUtc().toIso8601String(),
+        'quantity_g': quantityG,
+      },
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: FoodLogEntry.fromJson,
+  );
+
   Future<void> delete(
     String entryId, {
     required int lifetime,
@@ -107,7 +134,7 @@ class FoodLogRepository {
     cancelToken: cancelToken,
     expectedStatus: 204,
     send: () => _apiClient.delete<Object?>(
-      '$_path/${Uri.encodeComponent(entryId)}',
+      '$_path/v2/${Uri.encodeComponent(entryId)}',
       sessionLifetime: lifetime,
       cancelToken: cancelToken,
     ),
@@ -147,6 +174,8 @@ class FoodLogRepository {
         409 => FoodLogFailure.conflict,
         422 when code == 'incomplete_recipe_nutrition' =>
           FoodLogFailure.incompleteNutrition,
+        422 when code == 'incomplete_ingredient_nutrition' =>
+          FoodLogFailure.incompleteIngredientNutrition,
         422 => FoodLogFailure.validation,
         429 => FoodLogFailure.rateLimited,
         _ => switch (error.type) {
