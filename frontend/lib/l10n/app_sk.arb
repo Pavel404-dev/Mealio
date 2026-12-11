@@ -1424,7 +1424,7 @@
   "@foodLog": {
     "description": "foodLog"
   },
-  "foodLogDescription": "Zaznamenajte zjedené jedlá a pozrite si ich výživové hodnoty za deň.",
+  "foodLogDescription": "Zaznamenajte zjedené jedlá a potraviny a pozrite si ich výživové hodnoty za deň.",
   "@foodLogDescription": {
     "description": "foodLogDescription"
   },
@@ -1477,12 +1477,37 @@
   "@foodLogIncompleteNutrition": {
     "description": "foodLogIncompleteNutrition"
   },
-  "foodLogUnavailable": "Tento recept alebo záznam už nie je dostupný.",
+  "foodLogUnavailable": "Tento recept, potravina alebo záznam už nie sú dostupné.",
   "@foodLogUnavailable": {
     "description": "foodLogUnavailable"
   },
   "foodLogSaveUnconfirmed": "Uloženie sa nepodarilo potvrdiť. Skúste to znova alebo zatvorte okno a skontrolujte denník.",
   "@foodLogSaveUnconfirmed": {
     "description": "foodLogSaveUnconfirmed"
+  },
+  "foodLogAddIngredient": "Zaznamenať potravinu",
+  "@foodLogAddIngredient": {
+    "description": "foodLogAddIngredient"
+  },
+  "foodLogChooseIngredient": "Vybrať potravinu",
+  "@foodLogChooseIngredient": {
+    "description": "foodLogChooseIngredient"
+  },
+  "foodLogEntryGrams": "{amount} g",
+  "@foodLogEntryGrams": {
+    "description": "foodLogEntryGrams",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogInvalidGrams": "Zadajte 0,01 až 99999999,99 gramu s najviac dvomi desatinnými miestami.",
+  "@foodLogInvalidGrams": {
+    "description": "foodLogInvalidGrams"
+  },
+  "foodLogIncompleteIngredientNutrition": "Pri tejto potravine chýbajú výživové údaje. Vyberte inú potravinu.",
+  "@foodLogIncompleteIngredientNutrition": {
+    "description": "foodLogIncompleteIngredientNutrition"
   }
 }

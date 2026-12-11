@@ -21,16 +21,20 @@ Future<DateTime?> pickFoodLogDate(BuildContext context, DateTime initial) {
 }
 
 extension LocalizedFoodLogFailure on FoodLogFailure {
-  String localized(AppLocalizations l10n) => switch (this) {
-    FoodLogFailure.connection => l10n.connectionError,
-    FoodLogFailure.sessionExpired => l10n.pantryAuthentication,
-    FoodLogFailure.unavailable => l10n.foodLogUnavailable,
-    FoodLogFailure.conflict => l10n.foodLogSaveUnconfirmed,
-    FoodLogFailure.incompleteNutrition => l10n.foodLogIncompleteNutrition,
-    FoodLogFailure.validation => l10n.foodLogInvalidServings,
-    FoodLogFailure.rateLimited => l10n.rateLimited,
-    FoodLogFailure.unexpected => l10n.unexpectedError,
-  };
+  String localized(AppLocalizations l10n, {bool inGrams = false}) =>
+      switch (this) {
+        FoodLogFailure.connection => l10n.connectionError,
+        FoodLogFailure.sessionExpired => l10n.pantryAuthentication,
+        FoodLogFailure.unavailable => l10n.foodLogUnavailable,
+        FoodLogFailure.conflict => l10n.foodLogSaveUnconfirmed,
+        FoodLogFailure.incompleteNutrition => l10n.foodLogIncompleteNutrition,
+        FoodLogFailure.incompleteIngredientNutrition =>
+          l10n.foodLogIncompleteIngredientNutrition,
+        FoodLogFailure.validation =>
+          inGrams ? l10n.foodLogInvalidGrams : l10n.foodLogInvalidServings,
+        FoodLogFailure.rateLimited => l10n.rateLimited,
+        FoodLogFailure.unexpected => l10n.unexpectedError,
+      };
 }
 
 class FoodLogEditor extends ConsumerStatefulWidget {
@@ -40,14 +44,22 @@ class FoodLogEditor extends ConsumerStatefulWidget {
     required this.initialTime,
     required this.lifetime,
     this.recipeId,
+    this.ingredientId,
     this.entry,
-  }) : assert((recipeId == null) != (entry == null));
+  }) : assert(
+         (recipeId != null ? 1 : 0) +
+                 (ingredientId != null ? 1 : 0) +
+                 (entry != null ? 1 : 0) ==
+             1,
+       );
 
   final String title;
   final DateTime initialTime;
   final int lifetime;
   final String? recipeId;
+  final String? ingredientId;
   final FoodLogEntry? entry;
+  bool get inGrams => ingredientId != null || entry?.inGrams == true;
 
   @override
   ConsumerState<FoodLogEditor> createState() => _FoodLogEditorState();
@@ -56,8 +68,8 @@ class FoodLogEditor extends ConsumerStatefulWidget {
 class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
   static final _servingsPattern = RegExp(r'^\d+(?:[.,]\d{1,2})?$');
   final _form = GlobalKey<FormState>();
-  late final _servings = TextEditingController(
-    text: widget.entry?.servings.toString() ?? '1',
+  late final _amount = TextEditingController(
+    text: widget.entry?.amount.toString() ?? (widget.inGrams ? '100' : '1'),
   );
   late final _requestId = newIdempotencyKey();
   late DateTime _time = widget.initialTime.toLocal();
@@ -71,7 +83,7 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
   @override
   void dispose() {
     _saving?.cancel();
-    _servings.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
@@ -105,14 +117,16 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
     });
   }
 
-  String? _validateServings(String? input) {
+  String? _validateAmount(String? input) {
     final text = input?.trim() ?? '';
     final value = double.tryParse(text.replaceAll(',', '.'));
     return _servingsPattern.hasMatch(text) &&
             value != null &&
             value >= 0.01 &&
-            value <= 12
+            value <= (widget.inGrams ? 99999999.99 : 12)
         ? null
+        : widget.inGrams
+        ? context.l10n.foodLogInvalidGrams
         : context.l10n.foodLogInvalidServings;
   }
 
@@ -120,13 +134,12 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
     if (_saving != null || !_ownsSession || !_form.currentState!.validate()) {
       return;
     }
-    final servings = _servings.text.trim().replaceAll(',', '.');
+    final amount = _amount.text.trim().replaceAll(',', '.');
     final entry = widget.entry;
     final timeChanged =
         entry == null || !_time.isAtSameMomentAs(entry.consumedAt);
-    final servingsChanged =
-        entry == null || double.parse(servings) != entry.servings;
-    if (!timeChanged && !servingsChanged) {
+    final amountChanged = entry == null || double.parse(amount) != entry.amount;
+    if (!timeChanged && !amountChanged) {
       Navigator.of(context).pop<DateTime>(_time);
       return;
     }
@@ -140,18 +153,28 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
     final repository = ref.read(foodLogRepositoryProvider);
     try {
       final saved = entry == null
-          ? await repository.addRecipe(
-              requestId: _requestId,
-              recipeId: widget.recipeId!,
-              consumedAt: _time,
-              servings: servings,
-              lifetime: widget.lifetime,
-              cancelToken: token,
-            )
+          ? widget.inGrams
+                ? await repository.addIngredient(
+                    requestId: _requestId,
+                    ingredientId: widget.ingredientId!,
+                    consumedAt: _time,
+                    quantityG: amount,
+                    lifetime: widget.lifetime,
+                    cancelToken: token,
+                  )
+                : await repository.addRecipe(
+                    requestId: _requestId,
+                    recipeId: widget.recipeId!,
+                    consumedAt: _time,
+                    servings: amount,
+                    lifetime: widget.lifetime,
+                    cancelToken: token,
+                  )
           : await repository.update(
               entry.id,
               consumedAt: timeChanged ? _time : null,
-              servings: servingsChanged ? servings : null,
+              servings: amountChanged && !widget.inGrams ? amount : null,
+              quantityG: amountChanged && widget.inGrams ? amount : null,
               lifetime: widget.lifetime,
               cancelToken: token,
             );
@@ -192,7 +215,11 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
       child: AlertDialog(
         scrollable: true,
         title: Text(
-          widget.entry == null ? l10n.foodLogAddRecipe : l10n.foodLogEdit,
+          widget.entry != null
+              ? l10n.foodLogEdit
+              : widget.inGrams
+              ? l10n.foodLogAddIngredient
+              : l10n.foodLogAddRecipe,
         ),
         content: Form(
           key: _form,
@@ -218,14 +245,20 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
                 label: Text(TimeOfDay.fromDateTime(_time).format(context)),
               ),
               TextFormField(
-                key: const Key('food-log-servings'),
-                controller: _servings,
+                key: Key(
+                  widget.inGrams ? 'food-log-grams' : 'food-log-servings',
+                ),
+                controller: _amount,
                 readOnly: locked,
-                decoration: InputDecoration(labelText: l10n.foodLogServings),
+                decoration: InputDecoration(
+                  labelText: widget.inGrams
+                      ? l10n.quantityLabel
+                      : l10n.foodLogServings,
+                ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                validator: _validateServings,
+                validator: _validateAmount,
               ),
               if (_failure case final failure?)
                 Padding(
@@ -233,7 +266,7 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
                   child: Text(
                     _retryOnly
                         ? l10n.foodLogSaveUnconfirmed
-                        : failure.localized(l10n),
+                        : failure.localized(l10n, inGrams: widget.inGrams),
                     key: const Key('food-log-save-error'),
                   ),
                 ),

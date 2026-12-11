@@ -1,12 +1,16 @@
 import '../../meal_plan/domain/meal_plan_nutrition.dart';
 
+enum FoodLogSource { recipe, ingredient }
+
 class FoodLogEntry {
   const FoodLogEntry({
     required this.id,
     required this.title,
     required this.consumedAt,
-    required this.servings,
     required this.nutrition,
+    this.source = FoodLogSource.recipe,
+    this.servings,
+    this.quantityG,
   });
 
   factory FoodLogEntry.fromJson(Object? value) {
@@ -16,28 +20,34 @@ class FoodLogEntry {
     final id = value['id'];
     final title = value['title'];
     final time = value['consumed_at'];
-    final servingCount = value['servings'];
+    final source = switch (value['source']) {
+      null || 'recipe' => FoodLogSource.recipe,
+      'ingredient' => FoodLogSource.ingredient,
+      _ => throw const FormatException('Unknown food log source'),
+    };
+    final inGrams = source == FoodLogSource.ingredient;
+    final rawAmount = value[inGrams ? 'quantity_g' : 'servings'];
     final consumedAt = time is String ? DateTime.tryParse(time) : null;
-    final servings = servingCount is String
-        ? double.tryParse(servingCount)
-        : null;
+    final amount = rawAmount is String ? double.tryParse(rawAmount) : null;
     if (id is! String ||
         id.isEmpty ||
         title is! String ||
         title.trim().isEmpty ||
         consumedAt == null ||
         !consumedAt.isUtc ||
-        servings == null ||
-        !servings.isFinite ||
-        servings < 0.01 ||
-        servings > 12) {
+        amount == null ||
+        !amount.isFinite ||
+        amount < 0.01 ||
+        amount > (inGrams ? 99999999.99 : 12)) {
       throw const FormatException('Invalid food log entry fields');
     }
     return FoodLogEntry(
       id: id,
       title: title,
       consumedAt: consumedAt,
-      servings: servings,
+      source: source,
+      servings: inGrams ? null : amount,
+      quantityG: inGrams ? amount : null,
       nutrition: MealPlanNutrition.fromJson(value['nutrition']),
     );
   }
@@ -45,7 +55,11 @@ class FoodLogEntry {
   final String id;
   final String title;
   final DateTime consumedAt;
-  final double servings;
+  final FoodLogSource source;
+  final double? servings;
+  final double? quantityG;
+  bool get inGrams => source == FoodLogSource.ingredient;
+  double get amount => inGrams ? quantityG! : servings!;
   final MealPlanNutrition nutrition;
 }
 
@@ -73,6 +87,7 @@ enum FoodLogFailure implements Exception {
   unavailable,
   conflict,
   incompleteNutrition,
+  incompleteIngredientNutrition,
   validation,
   rateLimited,
   unexpected,

@@ -7,6 +7,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../meal_plan/presentation/meal_plan_result_widgets.dart';
+import '../../pantry/domain/pantry_item.dart';
 import '../../recipes/domain/recipe.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/food_log_repository.dart';
@@ -91,6 +92,29 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
       FoodLogEditor(
         title: recipe.title,
         recipeId: recipe.id,
+        initialTime: DateTime(
+          _date.year,
+          _date.month,
+          _date.day,
+          now.hour,
+          now.minute,
+        ),
+        lifetime: widget.lifetime,
+      ),
+    );
+  });
+
+  Future<void> _addIngredient() => _withAction(() async {
+    final ingredient = await context.push<Ingredient>(
+      '/food-log/select-ingredient',
+      extra: true,
+    );
+    if (!mounted || !_ownsSession || ingredient == null) return;
+    final now = DateTime.now();
+    await _edit(
+      FoodLogEditor(
+        title: ingredient.name,
+        ingredientId: ingredient.id,
         initialTime: DateTime(
           _date.year,
           _date.month,
@@ -204,7 +228,13 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
                     key: const Key('food-log-add'),
                     onPressed: _busy ? null : _addRecipe,
                     icon: const Icon(Icons.add),
-                    label: Text(l10n.foodLogAddRecipe),
+                    label: Text(l10n.foodLogChooseRecipe),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('food-log-add-ingredient'),
+                    onPressed: _busy ? null : _addIngredient,
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.foodLogAddIngredient),
                   ),
                   const SizedBox(height: 12),
                   day.when(
@@ -251,6 +281,10 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
             final time = TimeOfDay.fromDateTime(
               entry.consumedAt.toLocal(),
             ).format(context);
+            final amount = formatRecipeNumber(context, entry.amount);
+            final portion = entry.inGrams
+                ? l10n.foodLogEntryGrams(amount)
+                : l10n.foodLogEntryServings(amount);
             return Card(
               child: ListTile(
                 key: Key('food-log-entry-${entry.id}'),
@@ -258,9 +292,7 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '$time · ${l10n.foodLogEntryServings(formatRecipeNumber(context, entry.servings))}',
-                    ),
+                    Text('$time · $portion'),
                     Text(
                       l10n.recipeCalories(
                         formatRecipeNumber(context, entry.nutrition.calories),

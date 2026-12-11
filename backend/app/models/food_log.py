@@ -23,6 +23,24 @@ class FoodLogEntry(Base):
         UniqueConstraint("user_id", "request_id", name="uq_food_log_user_request"),
         Index("ix_food_log_user_consumed", "user_id", "consumed_at", "id"),
         Index("ix_food_log_recipe", "recipe_id"),
+        Index("ix_food_log_ingredient", "ingredient_id"),
+        CheckConstraint(
+            "(source = 'recipe' AND servings IS NOT NULL "
+            "AND recipe_servings IS NOT NULL AND ingredient_id IS NULL "
+            "AND quantity_g IS NULL AND portion_g IS NULL) OR "
+            "(source = 'ingredient' AND servings IS NULL "
+            "AND recipe_servings IS NULL AND recipe_id IS NULL "
+            "AND quantity_g IS NOT NULL AND portion_g IS NOT NULL)",
+            name="ck_food_log_source",
+        ),
+        CheckConstraint(
+            "quantity_g BETWEEN 0.01 AND 99999999.99 "
+            "AND quantity_g = trunc(quantity_g, 2)",
+            name="ck_food_log_quantity",
+        ),
+        CheckConstraint(
+            "portion_g BETWEEN 0.01 AND 999999.99", name="ck_food_log_portion"
+        ),
         CheckConstraint(
             "servings BETWEEN 0.01 AND 12 AND servings = trunc(servings, 2)",
             name="ck_food_log_servings",
@@ -46,15 +64,21 @@ class FoodLogEntry(Base):
     )
     request_id: Mapped[uuid.UUID]
     request_hash: Mapped[str] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(String(10), server_default="recipe")
     recipe_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("recipes.id", ondelete="SET NULL")
     )
+    ingredient_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ingredients.id", ondelete="SET NULL")
+    )
     consumed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    servings: Mapped[Decimal] = mapped_column(Numeric())
+    servings: Mapped[Decimal | None] = mapped_column(Numeric())
+    quantity_g: Mapped[Decimal | None] = mapped_column(Numeric())
 
-    # Snapshot of the whole recipe. Keep its basis so edits can scale it again.
+    # Original recipe totals or ingredient nutrients, with their scaling basis.
     title: Mapped[str] = mapped_column(String(255))
-    recipe_servings: Mapped[int]
+    recipe_servings: Mapped[int | None]
+    portion_g: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
     total_calories: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     total_protein_g: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     total_carbs_g: Mapped[Decimal] = mapped_column(Numeric(10, 2))

@@ -1424,7 +1424,7 @@
   "@foodLog": {
     "description": "foodLog"
   },
-  "foodLogDescription": "Записывайте съеденные блюда и смотрите КБЖУ за день.",
+  "foodLogDescription": "Записывайте съеденные блюда и продукты и смотрите КБЖУ за день.",
   "@foodLogDescription": {
     "description": "foodLogDescription"
   },
@@ -1477,12 +1477,37 @@
   "@foodLogIncompleteNutrition": {
     "description": "foodLogIncompleteNutrition"
   },
-  "foodLogUnavailable": "Этот рецепт или запись больше недоступны.",
+  "foodLogUnavailable": "Этот рецепт, продукт или запись больше недоступны.",
   "@foodLogUnavailable": {
     "description": "foodLogUnavailable"
   },
   "foodLogSaveUnconfirmed": "Сохранение не подтверждено. Повторите попытку или закройте окно и проверьте дневник.",
   "@foodLogSaveUnconfirmed": {
     "description": "foodLogSaveUnconfirmed"
+  },
+  "foodLogAddIngredient": "Записать продукт",
+  "@foodLogAddIngredient": {
+    "description": "foodLogAddIngredient"
+  },
+  "foodLogChooseIngredient": "Выбрать продукт",
+  "@foodLogChooseIngredient": {
+    "description": "foodLogChooseIngredient"
+  },
+  "foodLogEntryGrams": "{amount} г",
+  "@foodLogEntryGrams": {
+    "description": "foodLogEntryGrams",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogInvalidGrams": "Введите от 0,01 до 99999999,99 г, до двух знаков после запятой.",
+  "@foodLogInvalidGrams": {
+    "description": "foodLogInvalidGrams"
+  },
+  "foodLogIncompleteIngredientNutrition": "Для этого продукта нет данных о КБЖУ. Выберите другой продукт.",
+  "@foodLogIncompleteIngredientNutrition": {
+    "description": "foodLogIncompleteIngredientNutrition"
   }
 }

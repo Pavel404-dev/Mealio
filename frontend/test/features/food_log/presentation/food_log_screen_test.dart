@@ -42,7 +42,7 @@ void main() {
       ..responseHandler = (request) {
         expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
         switch ((request.method, request.uri.path)) {
-          case ('GET', foodLog):
+          case ('GET', '$foodLog/v2'):
             expect(request.queryParameters, {
               'start': start.toIso8601String(),
               'end': end.toIso8601String(),
@@ -85,7 +85,7 @@ void main() {
             }
             expect(body, submitted);
             return FakeHttpResponse(statusCode: 201, body: entry);
-          case ('PATCH', '$foodLog/entry-1'):
+          case ('PATCH', '$foodLog/v2/entry-1'):
             expect(request.data, {'servings': '0.5'});
             entry = {
               ...entry!,
@@ -98,7 +98,7 @@ void main() {
               );
             }
             return FakeHttpResponse(statusCode: 200, body: entry);
-          case ('DELETE', '$foodLog/entry-1'):
+          case ('DELETE', '$foodLog/v2/entry-1'):
             entry = null;
             return const FakeHttpResponse(statusCode: 204, body: null);
           default:
