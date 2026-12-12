@@ -1,5 +1,6 @@
 """Canonical slots and optional portions; v1 and legacy labels stay valid."""
 
+import uuid
 from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, ConfigDict, Field
@@ -62,6 +63,7 @@ class MealPlanV2Read(MealPlanRead):
 
 
 class MealPlanItemV2DetailRead(MealPlanItemV2Read):
+    food_log_entry_id: uuid.UUID | None = None
     nutrition: RecipeNutritionTotals | None = None
 
 

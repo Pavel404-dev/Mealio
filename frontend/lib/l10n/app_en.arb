@@ -524,6 +524,26 @@
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
   },
+  "mealPlanMarkEaten": "Ate as planned",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "In diary",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "Planned nutrition for the day",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "This meal changed. Check the updated plan.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Check the meal date and try again.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
+  },
   "mealPlanDailyTotals": "Daily nutrition",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

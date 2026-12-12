@@ -524,6 +524,26 @@
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
   },
+  "mealPlanMarkEaten": "Zjedol som podľa plánu",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "V denníku",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "Plánované výživové hodnoty na deň",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "Jedlo sa zmenilo. Skontrolujte aktualizovaný plán.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Skontrolujte dátum jedla a skúste to znova.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
+  },
   "mealPlanDailyTotals": "Denné nutričné hodnoty",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

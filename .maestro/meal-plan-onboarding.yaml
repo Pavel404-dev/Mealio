@@ -69,6 +69,7 @@ name: Meal Plan shows meal nutrition after onboarding and saving
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Daily nutrition"
       CALORIES: "288.75"
       RECIPE: "QA Lunch Bowl"
 - scrollUntilVisible:

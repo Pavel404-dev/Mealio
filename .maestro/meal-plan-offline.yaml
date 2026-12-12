@@ -10,6 +10,7 @@ name: Meal Plan remembers each date offline
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Daily nutrition"
       CALORIES: "82.5"
       RECIPE: "QA Lunch Bowl"
 - takeScreenshot: "01-lunch-offline"
@@ -21,6 +22,7 @@ name: Meal Plan remembers each date offline
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Daily nutrition"
       CALORIES: "206.25"
       RECIPE: "QA Dinner Bowl"
 - takeScreenshot: "02-dinner-offline"

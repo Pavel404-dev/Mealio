@@ -31,7 +31,6 @@ async def test_meal_migration_preserves_existing_entries_and_protects_new_histor
         original = await _rows(db)
         await db.migrate("upgrade", REVISION)
         assert await _rows(db) == original
-        await asyncio.to_thread(command.check, db.config)
 
         with pytest.raises(DBAPIError, match="ck_food_log_snapshot_source"):
             await db.execute(
@@ -81,6 +80,8 @@ async def test_meal_migration_preserves_existing_entries_and_protects_new_histor
         assert await _rows(db) == original
         await db.migrate("upgrade", REVISION)
         assert await _rows(db) == original
+        await db.migrate("upgrade", "head")
+        await asyncio.to_thread(command.check, db.config)
     finally:
         try:
             await db.reset()

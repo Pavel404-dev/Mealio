@@ -67,6 +67,55 @@ Daily totals sum the exact scaled contributions before rounding once to
 hundredths. Three entries worth one-third of a kcal display 0.33 kcal each
 and total 1.00 kcal.
 
+## Ate as planned (W22)
+
+In a saved plan, tap **Ate as planned** on a meal for today or an earlier
+local date. The app uses that calendar date and the current local clock time.
+It displays actual diary totals separately from the planned amounts. Merely
+saving a plan contributes nothing to the diary.
+
+`POST /api/v2/meal-plans/{meal_plan_id}/items/{item_id}/eaten` accepts the
+displayed assignment and the same local day boundaries as the diary. This
+example shows lunch in Prague on the day the clocks go back.
+
+```json
+{
+  "recipe_id": "ee961d2e-2de2-4421-91d3-7d7374e6f953",
+  "planned_date": "2026-10-25",
+  "meal_type": "lunch",
+  "planned_servings": "1.25",
+  "consumed_at": "2026-10-25T12:30:00+01:00",
+  "day": {
+    "start": "2026-10-25T00:00:00+02:00",
+    "end": "2026-10-26T00:00:00+01:00"
+  }
+}
+```
+
+- The server locks the owner's saved assignment under the nutrition writer
+  lock. It checks the recipe, date, label and portion against the displayed
+  values. A stale card returns 409. Missing or foreign items return 404.
+  The day must span 22–26 hours with boundaries consistent with the planned
+  date and contain the supplied timestamp. Invalid input or incomplete recipe
+  nutrition returns 422 without a partial save.
+- The server snapshots the saved recipe and uses the stored
+  [planned portions](meal-plan-slots.md#planned-portions-w122). Explicit
+  `planned_servings: null` means the whole recipe. The plan stays unchanged.
+- HTTP 200 returns `item_id`, the recipe diary `entry` and `daily_nutrition`
+  for the supplied day. The transaction computes the actual totals with the
+  v3 diary calculation, including manual entries, products and composed meals.
+  Flutter displays these totals immediately and invalidates the cached day.
+- The item ID is the idempotency key. While the entry exists, concurrent taps
+  and retries with different times return it without overwriting the first
+  timestamp or subsequent diary edits. Totals reflect the current diary, so
+  they can change between retries. A different item using the same recipe
+  has its own entry. Deleting a diary entry allows a fresh mark.
+- `GET /api/v2/meal-plans/{meal_plan_id}?include_nutrition=true&include_food_log=true`
+  returns `food_log_entry_id` on each item, null when unmarked. Without
+  `include_food_log`, the existing response is unchanged. Reopening a marked
+  day loads the actual totals from the diary. Moving a diary entry to another
+  day keeps the link and moves its contribution with it.
+
 ## QA example
 
 Log one portion of the two-serving chicken, buckwheat and broccoli recipe
@@ -115,3 +164,10 @@ refuses to proceed while any meal entries exist. Once a meal is recorded, keep
 a meal-aware backend. The backend from PR #261 assumes every non-product row
 has recipe servings when reading `/food-log/v2`, so a compatible forward fix
 is the recovery path while meals exist.
+
+Revision `f51adc827b39` extends `a6c5e0b12d49`. A nullable foreign key and
+partial unique index allow one linked recipe entry per plan item. Existing
+entries stay unlinked. Deleting a plan or item clears the link and preserves
+the diary snapshot. Downgrade refuses to discard active links because that
+would remove the duplicate protection. Deploy the migration and backend
+before the Flutter update.

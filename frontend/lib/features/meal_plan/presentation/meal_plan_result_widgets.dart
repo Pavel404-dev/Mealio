@@ -17,6 +17,10 @@ String mealPlanSlotLabel(BuildContext context, String mealType) =>
 String savedPlanFailureMessage(BuildContext context, Object failure) =>
     switch (failure) {
       SavedMealPlanFailure.unavailable => context.l10n.mealPlanSavedUnavailable,
+      SavedMealPlanFailure.mealChanged => context.l10n.mealPlanMealChanged,
+      SavedMealPlanFailure.incompleteNutrition =>
+        context.l10n.foodLogIncompleteNutrition,
+      SavedMealPlanFailure.invalidLog => context.l10n.mealPlanInvalidLog,
       SavedMealPlanFailure.connection => context.l10n.connectionError,
       SavedMealPlanFailure.rateLimited => context.l10n.rateLimited,
       SavedMealPlanFailure.ineligibleReplacement =>
@@ -33,16 +37,19 @@ class MealPlanNutritionCard extends StatelessWidget {
     required this.nutrition,
     this.targetFit,
     this.title,
+    this.color,
   });
 
   final MealPlanNutrition nutrition;
   final String? targetFit;
   final String? title;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Card(
+      color: color,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

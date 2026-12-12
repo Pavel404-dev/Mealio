@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../food_log/presentation/food_log_day_provider.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/meal_plan_recipe_titles.dart';
@@ -39,6 +40,7 @@ final _savedPlanProvider = FutureProvider.autoDispose
       final token = CancelToken();
       ref.onDispose(token.cancel);
       final plan = await plans.get(
+        includeFoodLog: true,
         id: input.id,
         lifetime: input.lifetime,
         cancelToken: token,
@@ -202,6 +204,7 @@ class SavedMealPlansScreen extends ConsumerWidget {
       ref.watch(request),
       onRetry: () => ref.invalidate(request),
       content: (detail) => _SavedPlanDetailView(
+        key: ValueKey((id, lifetime)),
         detail: detail,
         lifetime: lifetime,
         onReplacement: (outcome) {
@@ -243,8 +246,9 @@ class SavedMealPlansScreen extends ConsumerWidget {
   );
 }
 
-class _SavedPlanDetailView extends StatelessWidget {
+class _SavedPlanDetailView extends ConsumerStatefulWidget {
   const _SavedPlanDetailView({
+    super.key,
     required this.detail,
     required this.lifetime,
     required this.onReplacement,
@@ -253,6 +257,90 @@ class _SavedPlanDetailView extends StatelessWidget {
   final _PlanDetail detail;
   final int lifetime;
   final ValueChanged<MealReplacementOutcome> onReplacement;
+
+  @override
+  ConsumerState<_SavedPlanDetailView> createState() => _SavedPlanDetailState();
+}
+
+class _SavedPlanDetailState extends ConsumerState<_SavedPlanDetailView> {
+  final _logged = <String>{};
+  final _actual = <DateTime, MealPlanNutrition>{};
+  CancelToken? _saving;
+  String? _pendingId;
+
+  _PlanDetail get detail => widget.detail;
+
+  @override
+  void dispose() {
+    _saving?.cancel();
+    super.dispose();
+  }
+
+  FoodLogDayRequest _day(DateTime date) =>
+      (date: DateUtils.dateOnly(date), lifetime: widget.lifetime);
+
+  Future<void> _markEaten(PlannedMeal meal) async {
+    final storage = ref.read(secureStorageServiceProvider);
+    final lifetime = widget.lifetime;
+    final id = meal.id;
+    if (id == null ||
+        _saving != null ||
+        _logged.contains(id) ||
+        meal.foodLogEntryId != null ||
+        !storage.ownsSession(lifetime)) {
+      return;
+    }
+    final token = CancelToken();
+    setState(() {
+      _saving = token;
+      _pendingId = id;
+    });
+    try {
+      final now = DateTime.now();
+      final date = meal.date;
+      final totals = await ref
+          .read(savedMealPlanRepositoryProvider)
+          .markEaten(
+            planId: detail.plan.id,
+            meal: meal,
+            consumedAt: DateUtils.isSameDay(now, date)
+                ? now
+                : DateTime(
+                    date.year,
+                    date.month,
+                    date.day,
+                    now.hour,
+                    now.minute,
+                  ),
+            lifetime: lifetime,
+            cancelToken: token,
+          );
+      if (!mounted || !storage.ownsSession(lifetime)) return;
+      setState(() {
+        _logged.add(id);
+        _actual[date] = totals;
+      });
+      ref.invalidate(foodLogDayProvider(_day(date)));
+    } catch (error) {
+      if (!mounted || !storage.ownsSession(lifetime)) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(savedPlanFailureMessage(context, error))),
+      );
+      if (error == SavedMealPlanFailure.mealChanged ||
+          error == SavedMealPlanFailure.unavailable) {
+        ref.invalidate(
+          _savedPlanProvider((id: detail.plan.id, lifetime: lifetime)),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = null;
+          _pendingId = null;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -284,10 +372,22 @@ class _SavedPlanDetailView extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
           ),
-          const SizedBox(height: 8),
-          if (detail.nutrition[date] case final totals?)
-            MealPlanNutritionCard(nutrition: totals),
-          for (final meal in days[date]!) _mealCard(context, meal, today),
+          if (detail.nutrition[date] case final totals?) ...[
+            const SizedBox(height: 8),
+            MealPlanNutritionCard(
+              nutrition: totals,
+              title: l10n.mealPlanPlannedTotals,
+            ),
+          ],
+          if (_actual.containsKey(date) ||
+              days[date]!.any((meal) => meal.foodLogEntryId != null)) ...[
+            const SizedBox(height: 8),
+            _LoggedDay(request: _day(date), actual: _actual[date]),
+          ],
+          for (final meal in days[date]!) ...[
+            const SizedBox(height: 8),
+            _mealCard(context, meal, today),
+          ],
         ],
       ],
     );
@@ -295,7 +395,13 @@ class _SavedPlanDetailView extends StatelessWidget {
 
   Widget _mealCard(BuildContext context, PlannedMeal meal, DateTime today) {
     final l10n = context.l10n;
+    final logged = meal.foodLogEntryId != null || _logged.contains(meal.id);
+    // Plan dates are UTC calendar labels. Compare their components with
+    // the local diary date, without shifting the label through a time zone.
+    final localDate = DateUtils.dateOnly(meal.date);
+    final canLog = meal.id != null && !localDate.isAfter(DateTime.now());
     final canPreview =
+        !logged &&
         meal.id != null &&
         meal.date.isAfter(today) &&
         MealPlanSlot.values.any((slot) => slot.name == meal.mealType);
@@ -323,6 +429,40 @@ class _SavedPlanDetailView extends StatelessWidget {
             onTap: () =>
                 context.push('/recipes/${Uri.encodeComponent(meal.recipeId)}'),
           ),
+          if (logged || canLog)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Semantics(
+                identifier: 'meal-plan-eaten-${meal.id}',
+                liveRegion: true,
+                child: TextButton.icon(
+                  key: Key('meal-plan-eaten-${meal.id}'),
+                  style: logged
+                      ? TextButton.styleFrom(
+                          disabledForegroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                        )
+                      : null,
+                  onPressed: logged || _saving != null
+                      ? null
+                      : () => _markEaten(meal),
+                  icon: _pendingId == meal.id
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          logged
+                              ? Icons.check_circle
+                              : Icons.check_circle_outline,
+                        ),
+                  label: Text(
+                    logged ? l10n.mealPlanLogged : l10n.mealPlanMarkEaten,
+                  ),
+                ),
+              ),
+            ),
           if (canPreview)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -330,20 +470,23 @@ class _SavedPlanDetailView extends StatelessWidget {
                 identifier:
                     'meal-plan-replacement-${meal.date.toIso8601String().split('T').first}-${meal.mealType}',
                 child: TextButton.icon(
-                  onPressed: () async {
-                    final outcome = await showDialog<MealReplacementOutcome>(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => MealReplacementPreviewDialog(
-                        planId: detail.plan.id,
-                        meal: meal,
-                        lifetime: lifetime,
-                      ),
-                    );
-                    if (context.mounted && outcome != null) {
-                      onReplacement(outcome);
-                    }
-                  },
+                  onPressed: _saving != null
+                      ? null
+                      : () async {
+                          final outcome =
+                              await showDialog<MealReplacementOutcome>(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (_) => MealReplacementPreviewDialog(
+                                  planId: detail.plan.id,
+                                  meal: meal,
+                                  lifetime: widget.lifetime,
+                                ),
+                              );
+                          if (context.mounted && outcome != null) {
+                            widget.onReplacement(outcome);
+                          }
+                        },
                   icon: const Icon(Icons.swap_horiz_rounded),
                   label: Text(l10n.mealPlanPreviewReplacement),
                 ),
@@ -352,6 +495,41 @@ class _SavedPlanDetailView extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+// Reopening a plan reads current actuals, including manual diary edits.
+class _LoggedDay extends ConsumerWidget {
+  const _LoggedDay({required this.request, required this.actual});
+
+  final FoodLogDayRequest request;
+  final MealPlanNutrition? actual;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    Widget totals(MealPlanNutrition nutrition) => Semantics(
+      liveRegion: true,
+      child: MealPlanNutritionCard(
+        nutrition: nutrition,
+        title: context.l10n.foodLogDayTotals,
+        color: Color.lerp(colors.surface, colors.primaryContainer, 0.2),
+      ),
+    );
+    if (actual case final saved?) return totals(saved);
+
+    final provider = foodLogDayProvider(request);
+    return ref
+        .watch(provider)
+        .when(
+          data: (day) => totals(day.nutrition),
+          loading: () => const LinearProgressIndicator(),
+          error: (_, _) => TextButton.icon(
+            onPressed: () => ref.invalidate(provider),
+            icon: const Icon(Icons.refresh),
+            label: Text(context.l10n.foodLogRefresh),
+          ),
+        );
   }
 }
 

@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from app.schemas.ingredient_text import validate_storage_text
+from app.schemas.meal_plan import MealPlanItemBase
 from app.schemas.recipe import RecipeNutritionTotals
 from app.schemas.storage_decimal import QuantityWrite, ServingsWrite
 
@@ -48,6 +49,31 @@ class FoodLogEntryCreate(BaseModel):
     recipe_id: uuid.UUID
     consumed_at: UtcDateTime
     servings: ServingsWrite
+
+
+class PlannedMealLogCreate(MealPlanItemBase):
+    """The displayed assignment is a precondition, never the snapshot source."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    planned_servings: ServingsWrite | None
+    consumed_at: UtcDateTime
+    day: FoodLogDayQuery
+
+    @model_validator(mode="after")
+    def validate_day(self) -> Self:
+        if not self.day.start <= self.consumed_at < self.day.end:
+            raise ValueError("Consumption must fall within the diary day")
+        # UTC bounds must be possible local midnights for the displayed date.
+        # Offsets at the two boundaries can differ across a DST transition.
+        midnight = datetime.combine(self.planned_date, datetime.min.time(), UTC)
+        if (
+            self.day.end - self.day.start < timedelta(hours=22)
+            or abs(midnight - self.day.start) > timedelta(hours=14)
+            or abs(midnight - self.day.end + timedelta(days=1)) > timedelta(hours=14)
+        ):
+            raise ValueError("Diary day does not match the planned date")
+        return self
 
 
 class FoodLogEntryUpdate(BaseModel):
@@ -141,6 +167,12 @@ class FoodLogEntryRead(BaseModel):
     consumed_at: datetime
     servings: Decimal
     nutrition: RecipeNutritionTotals
+
+
+class PlannedMealLogRead(BaseModel):
+    item_id: uuid.UUID
+    entry: FoodLogEntryRead
+    daily_nutrition: RecipeNutritionTotals
 
 
 class FoodLogIngredientRead(BaseModel):

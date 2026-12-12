@@ -584,7 +584,10 @@ void main() {
         return FakeHttpResponse(statusCode: 200, body: [savedPlan]);
       }
       if (path == '/api/v2/meal-plans/$_savedPlanId') {
-        expect(request.queryParameters, {'include_nutrition': true});
+        expect(request.queryParameters, {
+          'include_nutrition': true,
+          'include_food_log': true,
+        });
         return FakeHttpResponse(
           statusCode: 200,
           body: {
@@ -687,6 +690,241 @@ void main() {
     expect(saves, hasLength(2));
   });
 
+  group('ate as planned', () {
+    const planPath = '/api/v2/meal-plans/$_savedPlanId';
+    const action = '$planPath/items/lunch-1/eaten';
+    final button = key('meal-plan-eaten-lunch-1');
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    final date = today.toIso8601String().split('T').first;
+    final entry = {
+      'source': 'recipe',
+      'id': 'receipt',
+      'title': 'Saved lunch',
+      'recipe_id': _recipeId,
+      'consumed_at': now.toUtc().toIso8601String(),
+      'servings': '1.25',
+      'nutrition': nutritionJson('103.13'),
+    };
+    final receipt = FakeHttpResponse(
+      statusCode: 200,
+      body: {
+        'item_id': 'lunch-1',
+        'entry': entry,
+        'daily_nutrition': {
+          'total_calories': '448.13',
+          'total_protein_g': '67.90',
+          'total_carbs_g': '21.15',
+          'total_fat_g': '7.88',
+        },
+      },
+    );
+
+    late List<RequestOptions> writes;
+    late Completer<FakeHttpResponse> pending;
+    late bool logged;
+    late int diaryReads;
+
+    setUp(() {
+      writes = [];
+      logged = false;
+      diaryReads = 0;
+      adapter.responseHandler = (request) {
+        switch ((request.method, request.uri.path)) {
+          case ('GET', planPath):
+            expect(request.queryParameters['include_food_log'], isTrue);
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {
+                'id': _savedPlanId,
+                'title': 'Menu',
+                'start_date': date,
+                'items': [
+                  {
+                    'id': 'lunch-1',
+                    'planned_date': date,
+                    'meal_type': 'lunch',
+                    'recipe_id': _recipeId,
+                    'planned_servings': '1.25',
+                    'food_log_entry_id': logged ? 'receipt' : null,
+                  },
+                ],
+                'daily_nutrition': [
+                  {'date': date, ...nutritionJson('103.13')},
+                ],
+              },
+            );
+          case ('GET', '/api/v1/recipes/$_recipeId'):
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: recipeJson(id: _recipeId, title: 'Saved lunch'),
+            );
+          case ('POST', action):
+            writes.add(request);
+            return pending.future;
+          case ('GET', '/api/v1/food-log/v3'):
+            diaryReads++;
+            expect(
+              request.queryParameters['start'],
+              today.toUtc().toIso8601String(),
+            );
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {
+                'entries': [if (logged) entry],
+                'nutrition': logged
+                    ? entry['nutrition']
+                    : {
+                        for (final field in nutritionJson('0').keys)
+                          field: '0.00',
+                      },
+              },
+            );
+          default:
+            fail('Unexpected ${request.method} ${request.uri.path}');
+        }
+      };
+    });
+
+    Future<void> openPlan(WidgetTester tester) async {
+      pending = Completer<FakeHttpResponse>();
+      await pumpApp(tester);
+      GoRouter.of(
+        tester.element(key('home-screen')),
+      ).go('/meal-plan/saved/$_savedPlanId');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'double tap submits once and immediately separates actual totals from the plan',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await openPlan(tester);
+        expect(find.text('Ate as planned'), findsOneWidget);
+        await tester.tap(button);
+        await tester.tap(button);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(writes, hasLength(1));
+        expect(tester.widget<TextButton>(button).onPressed, isNull);
+        expect(find.text('In diary'), findsNothing);
+        pending.complete(receipt);
+        await tester.pumpAndSettle();
+        expect(find.text('Planned nutrition for the day'), findsOneWidget);
+        expect(find.text('Calories (kcal): 103.13'), findsOneWidget);
+        expect(find.text('Nutrition logged for the day'), findsOneWidget);
+        expect(find.text('Calories (kcal): 448.13'), findsOneWidget);
+        expect(find.text('Protein (g): 67.9'), findsOneWidget);
+        expect(find.text('Carbs (g): 21.15'), findsOneWidget);
+        expect(find.text('Fat (g): 7.88'), findsOneWidget);
+        expect(diaryReads, 0);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        expect(find.text('In diary'), findsOneWidget);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(writes, hasLength(1));
+      },
+    );
+
+    testWidgets('a cached diary day refreshes after marking a meal', (
+      tester,
+    ) async {
+      pending = Completer<FakeHttpResponse>();
+      await pumpApp(tester);
+      final router = GoRouter.of(tester.element(key('home-screen')));
+      router.push('/food-log');
+      await tester.pumpAndSettle();
+      expect(diaryReads, 1);
+      expect(find.text('Calories (kcal): 0'), findsOneWidget);
+      router.push('/meal-plan/saved/$_savedPlanId');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      logged = true;
+      pending.complete(
+        FakeHttpResponse(
+          statusCode: 200,
+          body: {
+            'item_id': 'lunch-1',
+            'entry': entry,
+            'daily_nutrition': entry['nutrition'],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('In diary'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(diaryReads, 2);
+      expect(key('food-log-entry-receipt'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: key('food-log-totals'),
+          matching: find.text('Calories (kcal): 103.13'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'reopened plan reads actuals and cannot log the linked item again',
+      (tester) async {
+        logged = true;
+        await openPlan(tester);
+        expect(diaryReads, 1);
+        expect(find.text('Calories (kcal): 103.13'), findsNWidgets(2));
+        expect(find.text('In diary'), findsOneWidget);
+        expect(tester.widget<TextButton>(button).onPressed, isNull);
+        expect(writes, isEmpty);
+      },
+    );
+
+    testWidgets('lost response allows retry without an optimistic mark', (
+      tester,
+    ) async {
+      await openPlan(tester);
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      pending.complete(
+        const FakeHttpResponse.error(DioExceptionType.receiveTimeout),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Unable to connect'), findsOneWidget);
+      expect(find.text('In diary'), findsNothing);
+      expect(find.text('Nutrition logged for the day'), findsNothing);
+      pending = Completer<FakeHttpResponse>()..complete(receipt);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(writes, hasLength(2));
+      expect(find.text('In diary'), findsOneWidget);
+    });
+
+    testWidgets('logout cancels the mark and ignores late totals', (
+      tester,
+    ) async {
+      await openPlan(tester);
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(writes.single.cancelToken?.isCancelled, isFalse);
+      await container.read(authControllerProvider.notifier).logout();
+      await tester.pumpAndSettle();
+      expect(writes.single.cancelToken?.isCancelled, isTrue);
+      pending.complete(receipt);
+      await tester.pumpAndSettle();
+      expect(key('login-screen'), findsOneWidget);
+      expect(find.text('In diary'), findsNothing);
+      expect(find.text('Calories (kcal): 448.13'), findsNothing);
+    });
+  });
+
   testWidgets(
     'previews only a future meal replacement and keeps the saved plan',
     (tester) async {
@@ -770,7 +1008,7 @@ void main() {
       expect(key('saved-meal-plan-screen'), findsOneWidget);
       expect(find.text('brunch'), findsOneWidget);
       final action = find.text('Preview replacement');
-      await tester.scrollUntilVisible(action, 140);
+      await tester.scrollUntilVisible(action.hitTestable(), 140);
       expect(action, findsOneWidget);
       expect(previews, isEmpty);
 

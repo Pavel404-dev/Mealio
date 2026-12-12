@@ -36,6 +36,19 @@ class FoodLogRepository:
             statement = statement.where(FoodLogEntry.source.in_(sources))
         return list((await self.db.scalars(statement)).unique().all())
 
+    async def get_for_plan_item(
+        self, user_id: uuid.UUID, item_id: uuid.UUID
+    ) -> FoodLogEntry | None:
+        return await self.db.scalar(
+            select(FoodLogEntry)
+            .where(
+                FoodLogEntry.user_id == user_id,
+                FoodLogEntry.meal_plan_item_id == item_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
     async def get_by_request_id(
         self,
         user_id: uuid.UUID,

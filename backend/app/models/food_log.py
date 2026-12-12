@@ -10,6 +10,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -23,6 +24,16 @@ class FoodLogEntry(Base):
         UniqueConstraint("user_id", "request_id", name="uq_food_log_user_request"),
         Index("ix_food_log_user_consumed", "user_id", "consumed_at", "id"),
         Index("ix_food_log_recipe", "recipe_id"),
+        Index(
+            "uq_food_log_plan_item",
+            "meal_plan_item_id",
+            unique=True,
+            postgresql_where=text("meal_plan_item_id IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "meal_plan_item_id IS NULL OR source = 'recipe'",
+            name="ck_food_log_plan_recipe",
+        ),
         Index("ix_food_log_ingredient", "ingredient_id"),
         CheckConstraint(
             "(source = 'recipe' AND servings IS NOT NULL "
@@ -78,6 +89,9 @@ class FoodLogEntry(Base):
     source: Mapped[str] = mapped_column(String(10), server_default="recipe")
     recipe_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("recipes.id", ondelete="SET NULL")
+    )
+    meal_plan_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("meal_plan_items.id", ondelete="SET NULL")
     )
     ingredient_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("ingredients.id", ondelete="SET NULL")

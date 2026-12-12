@@ -524,6 +524,26 @@
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
   },
+  "mealPlanMarkEaten": "З’їв за планом",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "У щоденнику",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "КБЖВ за планом на день",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "Прийом їжі змінився. Перевірте оновлений план.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Перевірте дату прийому їжі та спробуйте ще раз.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
+  },
   "mealPlanDailyTotals": "КБЖВ на день",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"

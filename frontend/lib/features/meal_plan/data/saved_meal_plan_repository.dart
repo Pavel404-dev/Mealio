@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../food_log/domain/food_log.dart';
 import '../domain/meal_plan_nutrition.dart';
 import '../domain/plan_shopping_item.dart';
 import '../domain/saved_meal_plan.dart';
@@ -90,6 +91,7 @@ class SavedMealPlanRepository {
   }
 
   Future<SavedMealPlan> get({
+    bool includeFoodLog = false,
     required String id,
     required int lifetime,
     required CancelToken cancelToken,
@@ -98,7 +100,10 @@ class SavedMealPlanRepository {
     cancelToken: cancelToken,
     send: () => _apiClient.get<Object?>(
       '$_v2Url/${Uri.encodeComponent(id)}',
-      queryParameters: {'include_nutrition': true},
+      queryParameters: {
+        'include_nutrition': true,
+        if (includeFoodLog) 'include_food_log': true,
+      },
       sessionLifetime: lifetime,
       cancelToken: cancelToken,
     ),
@@ -139,6 +144,45 @@ class SavedMealPlanRepository {
     ),
     parse: PlanShoppingItem.parseList,
   );
+
+  Future<MealPlanNutrition> markEaten({
+    required String planId,
+    required PlannedMeal meal,
+    required DateTime consumedAt,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) async {
+    final itemId = meal.id;
+    if (itemId == null) throw SavedMealPlanFailure.unavailable;
+    return _request(
+      lifetime: lifetime,
+      cancelToken: cancelToken,
+      failureStatuses: const {
+        409: SavedMealPlanFailure.mealChanged,
+        422: SavedMealPlanFailure.invalidLog,
+      },
+      send: () => _apiClient.post<Object?>(
+        '${_mealPath(planId, itemId)}/eaten',
+        data: {
+          ...meal.toJson(),
+          if (meal.servings == null) 'planned_servings': null,
+          'consumed_at': consumedAt.toUtc().toIso8601String(),
+          'day': foodLogDayBounds(meal.date),
+        },
+        sessionLifetime: lifetime,
+        cancelToken: cancelToken,
+      ),
+      parse: (data) {
+        if (data is! Map<String, dynamic> ||
+            data['item_id'] != itemId ||
+            FoodLogEntry.fromJson(data['entry']).source !=
+                FoodLogSource.recipe) {
+          throw const FormatException('Mismatched planned meal log');
+        }
+        return MealPlanNutrition.fromJson(data['daily_nutrition']);
+      },
+    );
+  }
 
   Future<MealReplacementPreview> previewReplacement({
     required String planId,
@@ -222,6 +266,12 @@ class SavedMealPlanRepository {
       _storage.checkSession(lifetime);
       if (error.error is SessionSuperseded) throw const SessionSuperseded();
       if (error.type == DioExceptionType.cancel) rethrow;
+      if (error.response case Response(
+        statusCode: 422,
+        data: {'detail': {'code': 'incomplete_recipe_nutrition'}},
+      )) {
+        throw SavedMealPlanFailure.incompleteNutrition;
+      }
       final failure = failureStatuses[error.response?.statusCode];
       if (failure != null) throw failure;
       throw switch (error.response?.statusCode) {

@@ -9,6 +9,7 @@ class PlannedMeal {
     required this.recipeId,
     required this.servings,
     this.id,
+    this.foodLogEntryId,
     this.nutrition,
   });
 
@@ -19,6 +20,9 @@ class PlannedMeal {
     final nutrition = object['nutrition'];
     return PlannedMeal(
       id: object['id'] == null ? null : _text(object['id']),
+      foodLogEntryId: object['food_log_entry_id'] == null
+          ? null
+          : _text(object['food_log_entry_id']),
       date: _date(object['planned_date']),
       mealType: _text(object['meal_type']),
       recipeId: _text(object['recipe_id']),
@@ -30,6 +34,7 @@ class PlannedMeal {
   }
 
   final String? id;
+  final String? foodLogEntryId;
   final DateTime date;
   final String mealType;
   final String recipeId;
@@ -173,6 +178,9 @@ enum SavedMealPlanFailure implements Exception {
   ineligibleReplacement,
   noReplacement,
   replacementChanged,
+  mealChanged,
+  incompleteNutrition,
+  invalidLog,
   unexpected,
 }
 

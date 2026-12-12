@@ -155,6 +155,7 @@ class MealPlansService:
         user_id: uuid.UUID,
         meal_plan_id: uuid.UUID,
         include_nutrition: bool = False,
+        include_food_log: bool = False,
     ):
         await self._validate_user_exists(user_id)
 
@@ -170,9 +171,20 @@ class MealPlansService:
                 detail="Meal plan not found",
             )
 
-        if include_nutrition:
-            return _plan_with_nutrition(meal_plan)
-        return meal_plan
+        if not include_nutrition and not include_food_log:
+            return meal_plan
+        detail = (
+            _plan_with_nutrition(meal_plan)
+            if include_nutrition
+            else MealPlanV2DetailRead.model_validate(meal_plan)
+        )
+        if include_food_log:
+            logged = await self.repository.logged_items(
+                user_id=user_id, meal_plan_id=meal_plan_id
+            )
+            for item in detail.items:
+                item.food_log_entry_id = logged.get(item.id)
+        return detail
 
     async def create_meal_plan(
         self,

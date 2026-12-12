@@ -25,18 +25,13 @@ class FoodLogRepository {
     required int lifetime,
     required CancelToken cancelToken,
   }) {
-    final start = DateTime(date.year, date.month, date.day);
-    final end = DateTime(date.year, date.month, date.day + 1);
     return _request(
       lifetime: lifetime,
       cancelToken: cancelToken,
       expectedStatus: 200,
       send: () => _apiClient.get<Object?>(
         '$_path/v3',
-        queryParameters: {
-          'start': start.toUtc().toIso8601String(),
-          'end': end.toUtc().toIso8601String(),
-        },
+        queryParameters: foodLogDayBounds(date),
         sessionLifetime: lifetime,
         cancelToken: cancelToken,
       ),

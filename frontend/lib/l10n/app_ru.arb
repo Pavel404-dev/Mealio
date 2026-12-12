@@ -524,6 +524,26 @@
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
   },
+  "mealPlanMarkEaten": "Съел по плану",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "В дневнике",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "КБЖУ по плану на день",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "Приём пищи изменился. Проверьте обновлённый план.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Проверьте дату приёма пищи и попробуйте снова.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
+  },
   "mealPlanDailyTotals": "КБЖУ на день",
   "@mealPlanDailyTotals": {
     "description": "mealPlanDailyTotals"
