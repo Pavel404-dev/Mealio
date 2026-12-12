@@ -22,7 +22,9 @@ final _ingredientsProvider = FutureProvider.autoDispose
     );
 
 class FoodLogIngredientPicker extends ConsumerWidget {
-  const FoodLogIngredientPicker({super.key});
+  const FoodLogIngredientPicker({super.key, this.excludedIds = const {}});
+
+  final Set<String> excludedIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,14 +33,23 @@ class FoodLogIngredientPicker extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final lifetime = ref.watch(secureStorageServiceProvider).sessionLifetime;
-    return _IngredientPicker(key: ValueKey(lifetime), lifetime: lifetime);
+    return _IngredientPicker(
+      key: ValueKey(lifetime),
+      lifetime: lifetime,
+      excludedIds: excludedIds,
+    );
   }
 }
 
 class _IngredientPicker extends ConsumerStatefulWidget {
-  const _IngredientPicker({super.key, required this.lifetime});
+  const _IngredientPicker({
+    super.key,
+    required this.lifetime,
+    required this.excludedIds,
+  });
 
   final int lifetime;
+  final Set<String> excludedIds;
 
   @override
   ConsumerState<_IngredientPicker> createState() => _IngredientPickerState();
@@ -127,14 +138,20 @@ class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
                               itemCount: ingredients.length,
                               itemBuilder: (context, index) {
                                 final ingredient = ingredients[index];
-                                final available =
+                                final hasNutrition =
                                     ingredient.nutritionValue != null;
+                                final selected = widget.excludedIds.contains(
+                                  ingredient.id,
+                                );
+                                final available = hasNutrition && !selected;
                                 return ListTile(
                                   key: Key(
                                     'food-log-ingredient-${ingredient.id}',
                                   ),
                                   title: Text(ingredient.name),
-                                  subtitle: !available
+                                  subtitle: selected
+                                      ? Text(l10n.foodLogIngredientAlreadyAdded)
+                                      : !hasNutrition
                                       ? Text(
                                           l10n.foodLogIncompleteIngredientNutrition,
                                         )

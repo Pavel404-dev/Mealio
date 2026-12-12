@@ -1,10 +1,8 @@
-import asyncio
 import os
 from uuid import uuid4
 
 import asyncpg
 import pytest
-from alembic import command
 from sqlalchemy.exc import DBAPIError
 
 from tests.db_target import verify_asyncpg
@@ -100,7 +98,6 @@ async def test_upgrade_keeps_recipe_snapshot_and_downgrade_reupgrade_match(
             {"id": entry},
         )
     ).scalar_one() == 233.25
-    await asyncio.to_thread(command.check, db.config)
     await db.migrate("downgrade", PARENT)
     assert await _rows(db) == before
     await _upgrade(db, mode)

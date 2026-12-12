@@ -7,12 +7,14 @@ from pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     field_serializer,
     model_validator,
 )
 
+from app.schemas.ingredient_text import validate_storage_text
 from app.schemas.recipe import RecipeNutritionTotals
 from app.schemas.storage_decimal import QuantityWrite, ServingsWrite
 
@@ -75,6 +77,62 @@ class FoodLogIngredientCreate(BaseModel):
     quantity_g: QuantityWrite
 
 
+def _trim_title(value: object) -> object:
+    return validate_storage_text(value).strip() if isinstance(value, str) else value
+
+
+MealTitle = Annotated[
+    str, Field(strict=True, min_length=1, max_length=255), BeforeValidator(_trim_title)
+]
+
+
+class FoodLogMealIngredientWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ingredient_id: uuid.UUID
+    quantity_g: QuantityWrite
+
+
+def _unique_meal_ingredients(
+    ingredients: list[FoodLogMealIngredientWrite],
+) -> list[FoodLogMealIngredientWrite]:
+    if len({item.ingredient_id for item in ingredients}) != len(ingredients):
+        raise ValueError("A meal must contain distinct products")
+    return ingredients
+
+
+MealIngredients = Annotated[
+    list[FoodLogMealIngredientWrite],
+    Field(min_length=2, max_length=20),
+    AfterValidator(_unique_meal_ingredients),
+]
+
+
+class FoodLogMealCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: uuid.UUID
+    consumed_at: UtcDateTime
+    title: MealTitle
+    ingredients: MealIngredients
+
+
+class FoodLogMealUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    consumed_at: UtcDateTime | None = None
+    title: MealTitle | None = None
+    ingredients: MealIngredients | None = None
+
+    @model_validator(mode="after")
+    def validate_changes(self) -> Self:
+        if not self.model_fields_set or any(
+            getattr(self, field) is None for field in self.model_fields_set
+        ):
+            raise ValueError("Provide a new time, title or composition")
+        return self
+
+
 class FoodLogEntryRead(BaseModel):
     id: uuid.UUID
     source: Literal["recipe"] = "recipe"
@@ -103,6 +161,38 @@ class FoodLogIngredientRead(BaseModel):
 FoodLogEntryResponse = Annotated[
     FoodLogEntryRead | FoodLogIngredientRead, Field(discriminator="source")
 ]
+
+
+class FoodLogMealIngredientRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ingredient_id: uuid.UUID
+    title: str
+    quantity_g: Decimal
+
+    @field_serializer("quantity_g")
+    def serialize_quantity(self, value: Decimal) -> str:
+        return format(value, "f")
+
+
+class FoodLogMealRead(BaseModel):
+    id: uuid.UUID
+    source: Literal["meal"] = "meal"
+    title: str
+    consumed_at: datetime
+    ingredients: list[FoodLogMealIngredientRead]
+    nutrition: RecipeNutritionTotals
+
+
+FoodLogEntryV3Response = Annotated[
+    FoodLogEntryRead | FoodLogIngredientRead | FoodLogMealRead,
+    Field(discriminator="source"),
+]
+
+
+class FoodLogDayV3Read(BaseModel):
+    entries: list[FoodLogEntryV3Response]
+    nutrition: RecipeNutritionTotals
 
 
 class FoodLogDayV2Read(BaseModel):

@@ -1509,5 +1509,33 @@
   "foodLogIncompleteIngredientNutrition": "Для цього продукту немає даних про КБЖВ. Виберіть інший продукт.",
   "@foodLogIncompleteIngredientNutrition": {
     "description": "foodLogIncompleteIngredientNutrition"
+  },
+  "foodLogComposeMeal": "Скласти страву",
+  "@foodLogComposeMeal": {
+    "description": "foodLogComposeMeal"
+  },
+  "foodLogMealTitle": "Назва страви",
+  "@foodLogMealTitle": {
+    "description": "foodLogMealTitle"
+  },
+  "foodLogInvalidMealTitle": "Введіть назву страви до 255 символів.",
+  "@foodLogInvalidMealTitle": {
+    "description": "foodLogInvalidMealTitle"
+  },
+  "foodLogRemoveIngredient": "Прибрати продукт",
+  "@foodLogRemoveIngredient": {
+    "description": "foodLogRemoveIngredient"
+  },
+  "foodLogMealIngredientCount": "Додайте від 2 до 20 різних продуктів.",
+  "@foodLogMealIngredientCount": {
+    "description": "foodLogMealIngredientCount"
+  },
+  "foodLogInvalidMeal": "Перевірте назву страви, продукти та їх кількість.",
+  "@foodLogInvalidMeal": {
+    "description": "foodLogInvalidMeal"
+  },
+  "foodLogIngredientAlreadyAdded": "Уже у страві",
+  "@foodLogIngredientAlreadyAdded": {
+    "description": "foodLogIngredientAlreadyAdded"
   }
 }

@@ -42,7 +42,7 @@ void main() {
       ..responseHandler = (request) {
         expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
         switch ((request.method, request.uri.path)) {
-          case ('GET', '$foodLog/v2'):
+          case ('GET', '$foodLog/v3'):
             expect(request.queryParameters, {
               'start': start.toIso8601String(),
               'end': end.toIso8601String(),

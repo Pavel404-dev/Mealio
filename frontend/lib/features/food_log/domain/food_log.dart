@@ -1,6 +1,47 @@
 import '../../meal_plan/domain/meal_plan_nutrition.dart';
 
-enum FoodLogSource { recipe, ingredient }
+enum FoodLogSource { recipe, ingredient, meal }
+
+const foodLogMealMinIngredients = 2;
+const foodLogMealMaxIngredients = 20;
+
+typedef FoodLogIngredientAmount = ({String ingredientId, String quantityG});
+
+class FoodLogMealIngredient {
+  const FoodLogMealIngredient({
+    required this.id,
+    required this.title,
+    required this.quantityG,
+  });
+
+  factory FoodLogMealIngredient.fromJson(Object? value) {
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('Invalid meal ingredient');
+    }
+    final id = value['ingredient_id'];
+    final title = value['title'];
+    final quantity = _parseAmount(value['quantity_g'], max: 99999999.99);
+    if (id is! String ||
+        id.isEmpty ||
+        title is! String ||
+        title.trim().isEmpty) {
+      throw const FormatException('Invalid meal ingredient fields');
+    }
+    return FoodLogMealIngredient(id: id, title: title, quantityG: quantity);
+  }
+
+  final String id;
+  final String title;
+  final double quantityG;
+}
+
+double _parseAmount(Object? value, {required double max}) {
+  final amount = value is String ? double.tryParse(value) : null;
+  if (amount == null || !amount.isFinite || amount < 0.01 || amount > max) {
+    throw const FormatException('Invalid food log amount');
+  }
+  return amount;
+}
 
 class FoodLogEntry {
   const FoodLogEntry({
@@ -11,6 +52,7 @@ class FoodLogEntry {
     this.source = FoodLogSource.recipe,
     this.servings,
     this.quantityG,
+    this.ingredients = const [],
   });
 
   factory FoodLogEntry.fromJson(Object? value) {
@@ -23,24 +65,45 @@ class FoodLogEntry {
     final source = switch (value['source']) {
       null || 'recipe' => FoodLogSource.recipe,
       'ingredient' => FoodLogSource.ingredient,
+      'meal' => FoodLogSource.meal,
       _ => throw const FormatException('Unknown food log source'),
     };
-    final inGrams = source == FoodLogSource.ingredient;
-    final rawAmount = value[inGrams ? 'quantity_g' : 'servings'];
     final consumedAt = time is String ? DateTime.tryParse(time) : null;
-    final amount = rawAmount is String ? double.tryParse(rawAmount) : null;
     if (id is! String ||
         id.isEmpty ||
         title is! String ||
         title.trim().isEmpty ||
         consumedAt == null ||
-        !consumedAt.isUtc ||
-        amount == null ||
-        !amount.isFinite ||
-        amount < 0.01 ||
-        amount > (inGrams ? 99999999.99 : 12)) {
+        !consumedAt.isUtc) {
       throw const FormatException('Invalid food log entry fields');
     }
+    final nutrition = MealPlanNutrition.fromJson(value['nutrition']);
+    if (source == FoodLogSource.meal) {
+      final items = value['ingredients'];
+      if (items is! List ||
+          items.length < foodLogMealMinIngredients ||
+          items.length > foodLogMealMaxIngredients) {
+        throw const FormatException('Invalid meal composition');
+      }
+      final ingredients = items.map(FoodLogMealIngredient.fromJson).toList();
+      if (ingredients.map((item) => item.id).toSet().length !=
+          ingredients.length) {
+        throw const FormatException('Duplicate meal ingredients');
+      }
+      return FoodLogEntry(
+        id: id,
+        title: title,
+        consumedAt: consumedAt,
+        nutrition: nutrition,
+        source: source,
+        ingredients: List.unmodifiable(ingredients),
+      );
+    }
+    final inGrams = source == FoodLogSource.ingredient;
+    final amount = _parseAmount(
+      value[inGrams ? 'quantity_g' : 'servings'],
+      max: inGrams ? 99999999.99 : 12,
+    );
     return FoodLogEntry(
       id: id,
       title: title,
@@ -48,7 +111,7 @@ class FoodLogEntry {
       source: source,
       servings: inGrams ? null : amount,
       quantityG: inGrams ? amount : null,
-      nutrition: MealPlanNutrition.fromJson(value['nutrition']),
+      nutrition: nutrition,
     );
   }
 
@@ -58,8 +121,17 @@ class FoodLogEntry {
   final FoodLogSource source;
   final double? servings;
   final double? quantityG;
-  bool get inGrams => source == FoodLogSource.ingredient;
-  double get amount => inGrams ? quantityG! : servings!;
+  final List<FoodLogMealIngredient> ingredients;
+  bool get isMeal => source == FoodLogSource.meal;
+  bool get inGrams => source != FoodLogSource.recipe;
+  double get amount => switch (source) {
+    FoodLogSource.recipe => servings!,
+    FoodLogSource.ingredient => quantityG!,
+    FoodLogSource.meal => ingredients.fold(
+      0,
+      (total, item) => total + item.quantityG,
+    ),
+  };
   final MealPlanNutrition nutrition;
 }
 

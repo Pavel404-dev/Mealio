@@ -1509,5 +1509,33 @@
   "foodLogIncompleteIngredientNutrition": "Pri tejto potravine chýbajú výživové údaje. Vyberte inú potravinu.",
   "@foodLogIncompleteIngredientNutrition": {
     "description": "foodLogIncompleteIngredientNutrition"
+  },
+  "foodLogComposeMeal": "Zostaviť jedlo",
+  "@foodLogComposeMeal": {
+    "description": "foodLogComposeMeal"
+  },
+  "foodLogMealTitle": "Názov jedla",
+  "@foodLogMealTitle": {
+    "description": "foodLogMealTitle"
+  },
+  "foodLogInvalidMealTitle": "Zadajte názov jedla s najviac 255 znakmi.",
+  "@foodLogInvalidMealTitle": {
+    "description": "foodLogInvalidMealTitle"
+  },
+  "foodLogRemoveIngredient": "Odobrať surovinu",
+  "@foodLogRemoveIngredient": {
+    "description": "foodLogRemoveIngredient"
+  },
+  "foodLogMealIngredientCount": "Pridajte 2 až 20 rôznych surovín.",
+  "@foodLogMealIngredientCount": {
+    "description": "foodLogMealIngredientCount"
+  },
+  "foodLogInvalidMeal": "Skontrolujte názov jedla, suroviny a ich množstvá.",
+  "@foodLogInvalidMeal": {
+    "description": "foodLogInvalidMeal"
+  },
+  "foodLogIngredientAlreadyAdded": "Už je v jedle",
+  "@foodLogIngredientAlreadyAdded": {
+    "description": "foodLogIngredientAlreadyAdded"
   }
 }
