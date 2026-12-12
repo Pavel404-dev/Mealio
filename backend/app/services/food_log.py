@@ -1,31 +1,53 @@
 import uuid
 from fractions import Fraction
 from hashlib import sha256
+from typing import Literal
 
 from fastapi import HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.food_log import FoodLogEntry
+from app.models.food_log import FoodLogEntry, FoodLogMealIngredient
+from app.models.ingredient import Ingredient, NutritionValue
 from app.repositories.food_log import FoodLogRepository
 from app.repositories.ingredients import IngredientsRepository
 from app.repositories.recipes import RecipesRepository
 from app.schemas.food_log import (
     FoodLogDayQuery,
+    FoodLogDayRead,
     FoodLogDayV2Read,
+    FoodLogDayV3Read,
     FoodLogEntryCreate,
     FoodLogEntryRead,
     FoodLogEntryResponse,
     FoodLogEntryUpdate,
+    FoodLogEntryV3Response,
     FoodLogIngredientCreate,
     FoodLogIngredientRead,
-    FoodLogDayRead,
+    FoodLogMealCreate,
+    FoodLogMealIngredientRead,
+    FoodLogMealIngredientWrite,
+    FoodLogMealRead,
+    FoodLogMealUpdate,
 )
 from app.services.gram_nutrition import NUTRIENTS, TOTALS
 from app.services.meal_plan_nutrition import rounded_nutrition
 from app.services.nutrition_transaction import nutrition_transaction
 
+_RECIPE_SOURCES = ("recipe",)
+_SIMPLE_SOURCES = ("recipe", "ingredient")
+_MEAL_SOURCES = ("meal",)
+
 
 def _amounts(entry: FoodLogEntry) -> dict[str, Fraction]:
+    if entry.source == "meal":
+        amounts = dict.fromkeys(TOTALS, Fraction(0))
+        for item in entry.meal_ingredients:
+            multiplier = Fraction(item.quantity_g) / Fraction(item.portion_g)
+            for total, nutrient in zip(TOTALS, NUTRIENTS, strict=True):
+                amounts[total] += Fraction(getattr(item, nutrient)) * multiplier
+        return amounts
+
     multiplier = (
         Fraction(entry.quantity_g) / Fraction(entry.portion_g)
         if entry.source == "ingredient"
@@ -36,7 +58,18 @@ def _amounts(entry: FoodLogEntry) -> dict[str, Fraction]:
 
 def _read_entry(
     entry: FoodLogEntry, amounts: dict[str, Fraction]
-) -> FoodLogEntryResponse:
+) -> FoodLogEntryV3Response:
+    if entry.source == "meal":
+        return FoodLogMealRead(
+            id=entry.id,
+            title=entry.title,
+            consumed_at=entry.consumed_at,
+            ingredients=[
+                FoodLogMealIngredientRead.model_validate(item)
+                for item in entry.meal_ingredients
+            ],
+            nutrition=rounded_nutrition(amounts),
+        )
     if entry.source == "ingredient":
         return FoodLogIngredientRead(
             id=entry.id,
@@ -60,6 +93,30 @@ def _entry_not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Food log entry not found")
 
 
+def _request_hash(data: BaseModel) -> str:
+    return sha256(data.model_dump_json(exclude={"request_id"}).encode()).hexdigest()
+
+
+def _ingredient_nutrition(ingredient: Ingredient) -> NutritionValue:
+    nutrition = ingredient.nutrition_value
+    if (
+        nutrition is None
+        or not nutrition.portion_g.is_finite()
+        or nutrition.portion_g <= 0
+        or any(
+            (value := getattr(nutrition, field)) is None
+            or not value.is_finite()
+            or value < 0
+            for field in NUTRIENTS
+        )
+    ):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "incomplete_ingredient_nutrition"},
+        )
+    return nutrition
+
+
 class FoodLogService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -68,9 +125,18 @@ class FoodLogService:
         self.ingredients = IngredientsRepository(db)
 
     async def list_day(
-        self, user_id: uuid.UUID, day: FoodLogDayQuery, *, recipe_only: bool = False
-    ) -> FoodLogDayV2Read | FoodLogDayRead:
-        entries = await self.repository.list_day(user_id, day, recipe_only=recipe_only)
+        self,
+        user_id: uuid.UUID,
+        day: FoodLogDayQuery,
+        *,
+        version: Literal[1, 2, 3] = 2,
+    ) -> FoodLogDayRead | FoodLogDayV2Read | FoodLogDayV3Read:
+        schema, sources = {
+            1: (FoodLogDayRead, _RECIPE_SOURCES),
+            2: (FoodLogDayV2Read, _SIMPLE_SOURCES),
+            3: (FoodLogDayV3Read, None),
+        }[version]
+        entries = await self.repository.list_day(user_id, day, sources=sources)
         totals = dict.fromkeys(TOTALS, Fraction(0))
         result = []
         for entry in entries:
@@ -78,25 +144,34 @@ class FoodLogService:
             for field, amount in amounts.items():
                 totals[field] += amount
             result.append(_read_entry(entry, amounts))
-        schema = FoodLogDayRead if recipe_only else FoodLogDayV2Read
         return schema(entries=result, nutrition=rounded_nutrition(totals))
+
+    async def _retry_entry(
+        self, user_id: uuid.UUID, request_id: uuid.UUID, request_hash: str, source: str
+    ) -> FoodLogEntry | None:
+        entry = await self.repository.get_by_request_id(
+            user_id, request_id, include_ingredients=source == "meal"
+        )
+        if entry is not None and (
+            entry.source != source or entry.request_hash != request_hash
+        ):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "Food log request already used"
+            )
+        return entry
 
     async def add_recipe(
         self, user_id: uuid.UUID, data: FoodLogEntryCreate
     ) -> FoodLogEntryRead:
-        request_hash = sha256(
-            data.model_dump_json(exclude={"request_id"}).encode()
-        ).hexdigest()
+        request_hash = _request_hash(data)
 
         # Use the same gate as recipe and ingredient writers. Both the recipe
         # totals and completeness check belong to the same committed revision.
         async with nutrition_transaction(self.db):
-            entry = await self.repository.get_by_request_id(user_id, data.request_id)
+            entry = await self._retry_entry(
+                user_id, data.request_id, request_hash, "recipe"
+            )
             if entry is not None:
-                if entry.request_hash != request_hash:
-                    raise HTTPException(
-                        status.HTTP_409_CONFLICT, "Food log request already used"
-                    )
                 return _read_entry(entry, _amounts(entry))
 
             recipe = await self.recipes.get_by_id(
@@ -137,46 +212,27 @@ class FoodLogService:
                 recipe_servings=recipe.servings,
                 **totals,
             )
-            await self.repository.add(entry)
+            await self.repository.save(entry)
             return _read_entry(entry, _amounts(entry))
 
     async def add_ingredient(
         self, user_id: uuid.UUID, data: FoodLogIngredientCreate
     ) -> FoodLogIngredientRead:
-        request_hash = sha256(
-            data.model_dump_json(exclude={"request_id"}).encode()
-        ).hexdigest()
+        request_hash = _request_hash(data)
 
         # The same gate protects catalog edits/deletes and recipe snapshots.
         # Keep the original portion, rather than a rounded per-100g projection.
         async with nutrition_transaction(self.db):
-            entry = await self.repository.get_by_request_id(user_id, data.request_id)
+            entry = await self._retry_entry(
+                user_id, data.request_id, request_hash, "ingredient"
+            )
             if entry is not None:
-                if entry.request_hash != request_hash:
-                    raise HTTPException(
-                        status.HTTP_409_CONFLICT, "Food log request already used"
-                    )
                 return _read_entry(entry, _amounts(entry))
 
             ingredient = await self.ingredients.get_by_id(data.ingredient_id)
             if ingredient is None:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, "Ingredient not found")
-            nutrition = ingredient.nutrition_value
-            if (
-                nutrition is None
-                or not nutrition.portion_g.is_finite()
-                or nutrition.portion_g <= 0
-                or any(
-                    (value := getattr(nutrition, field)) is None
-                    or not value.is_finite()
-                    or value < 0
-                    for field in NUTRIENTS
-                )
-            ):
-                raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail={"code": "incomplete_ingredient_nutrition"},
-                )
+            nutrition = _ingredient_nutrition(ingredient)
 
             entry = FoodLogEntry(
                 source="ingredient",
@@ -193,7 +249,84 @@ class FoodLogService:
                     for total, field in zip(TOTALS, NUTRIENTS, strict=True)
                 },
             )
-            await self.repository.add(entry)
+            await self.repository.save(entry)
+            return _read_entry(entry, _amounts(entry))
+
+    async def _meal_ingredients(
+        self,
+        ingredients: list[FoodLogMealIngredientWrite],
+        saved: list[FoodLogMealIngredient],
+    ) -> list[FoodLogMealIngredient]:
+        existing = {item.ingredient_id: item for item in saved}
+        new_ids = [
+            item.ingredient_id
+            for item in ingredients
+            if item.ingredient_id not in existing
+        ]
+        catalog = {
+            item.id: item for item in await self.recipes.get_ingredients_by_ids(new_ids)
+        }
+        if len(catalog) != len(new_ids):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Ingredient not found")
+
+        result = []
+        for position, item in enumerate(ingredients):
+            snapshot = existing.get(item.ingredient_id)
+            if snapshot is None:
+                ingredient = catalog[item.ingredient_id]
+                nutrition = _ingredient_nutrition(ingredient)
+                snapshot = FoodLogMealIngredient(
+                    ingredient_id=ingredient.id,
+                    title=ingredient.name,
+                    portion_g=nutrition.portion_g,
+                    **{field: getattr(nutrition, field) for field in NUTRIENTS},
+                )
+            snapshot.position = position
+            snapshot.quantity_g = item.quantity_g
+            result.append(snapshot)
+        return result
+
+    async def add_meal(
+        self, user_id: uuid.UUID, data: FoodLogMealCreate
+    ) -> FoodLogMealRead:
+        request_hash = _request_hash(data)
+        async with nutrition_transaction(self.db):
+            entry = await self._retry_entry(
+                user_id, data.request_id, request_hash, "meal"
+            )
+            if entry is None:
+                entry = FoodLogEntry(
+                    source="meal",
+                    user_id=user_id,
+                    request_id=data.request_id,
+                    request_hash=request_hash,
+                    consumed_at=data.consumed_at,
+                    title=data.title,
+                    meal_ingredients=await self._meal_ingredients(data.ingredients, []),
+                )
+                await self.repository.save(entry)
+            return _read_entry(entry, _amounts(entry))
+
+    async def update_meal(
+        self, user_id: uuid.UUID, entry_id: uuid.UUID, data: FoodLogMealUpdate
+    ) -> FoodLogMealRead:
+        # Acquire the catalog gate before the owned entry lock. Only newly
+        # added products consult the catalog, and retained snapshots stay intact.
+        async with nutrition_transaction(self.db):
+            entry = await self.repository.get_for_update(
+                user_id, entry_id, sources=_MEAL_SOURCES
+            )
+            if entry is None:
+                raise _entry_not_found()
+            if data.ingredients is not None:
+                entry.meal_ingredients = await self._meal_ingredients(
+                    data.ingredients, entry.meal_ingredients
+                )
+            if data.title is not None:
+                entry.title = data.title
+            if data.consumed_at is not None:
+                entry.consumed_at = data.consumed_at
+            await self.repository.save(entry)
             return _read_entry(entry, _amounts(entry))
 
     async def update(
@@ -206,7 +339,9 @@ class FoodLogService:
     ) -> FoodLogEntryResponse:
         try:
             existing = await self.repository.get_for_update(
-                user_id, entry_id, recipe_only=recipe_only
+                user_id,
+                entry_id,
+                sources=_RECIPE_SOURCES if recipe_only else _SIMPLE_SOURCES,
             )
             if existing is None:
                 raise _entry_not_found()

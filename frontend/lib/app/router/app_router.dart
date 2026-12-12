@@ -11,6 +11,7 @@ import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/food_log/presentation/food_log_screen.dart';
 import '../../features/food_log/presentation/food_log_ingredient_picker.dart';
+import '../../features/food_log/presentation/food_log_meal_editor.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/meal_plan/presentation/meal_plan_preview_screen.dart';
 import '../../features/meal_plan/presentation/saved_meal_plans_screen.dart';
@@ -138,8 +139,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/food-log/select-ingredient',
-        redirect: (context, state) => state.extra == true ? null : '/food-log',
-        builder: (context, state) => const FoodLogIngredientPicker(),
+        redirect: (context, state) =>
+            state.extra == true || state.extra is Set<String>
+            ? null
+            : '/food-log',
+        builder: (context, state) {
+          final extra = state.extra;
+          return FoodLogIngredientPicker(
+            excludedIds: extra is Set<String> ? extra : const {},
+          );
+        },
+      ),
+      GoRoute(
+        path: '/food-log/meal',
+        redirect: (context, state) =>
+            state.extra is FoodLogMealEditorArgs ? null : '/food-log',
+        builder: (context, state) =>
+            FoodLogMealEditor(args: state.extra as FoodLogMealEditorArgs),
       ),
       GoRoute(
         path: '/shopping-list',

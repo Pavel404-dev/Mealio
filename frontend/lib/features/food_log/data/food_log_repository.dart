@@ -32,7 +32,7 @@ class FoodLogRepository {
       cancelToken: cancelToken,
       expectedStatus: 200,
       send: () => _apiClient.get<Object?>(
-        '$_path/v2',
+        '$_path/v3',
         queryParameters: {
           'start': start.toUtc().toIso8601String(),
           'end': end.toUtc().toIso8601String(),
@@ -124,6 +124,70 @@ class FoodLogRepository {
     ),
     parse: FoodLogEntry.fromJson,
   );
+
+  Future<FoodLogEntry> addMeal({
+    required String requestId,
+    required String title,
+    required DateTime consumedAt,
+    required List<FoodLogIngredientAmount> ingredients,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    expectedStatus: 201,
+    send: () => _apiClient.post<Object?>(
+      '$_path/meals',
+      data: {
+        'request_id': requestId,
+        'title': title,
+        'consumed_at': consumedAt.toUtc().toIso8601String(),
+        'ingredients': ingredients.map(_ingredientPayload).toList(),
+      },
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: (data) => _parseMeal(data),
+  );
+
+  Future<FoodLogEntry> updateMeal(
+    String entryId, {
+    String? title,
+    DateTime? consumedAt,
+    List<FoodLogIngredientAmount>? ingredients,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    expectedStatus: 200,
+    send: () => _apiClient.patch<Object?>(
+      '$_path/meals/${Uri.encodeComponent(entryId)}',
+      data: {
+        'title': ?title,
+        if (consumedAt != null)
+          'consumed_at': consumedAt.toUtc().toIso8601String(),
+        if (ingredients != null)
+          'ingredients': ingredients.map(_ingredientPayload).toList(),
+      },
+      sessionLifetime: lifetime,
+      cancelToken: cancelToken,
+    ),
+    parse: (data) => _parseMeal(data, entryId: entryId),
+  );
+
+  Map<String, String> _ingredientPayload(FoodLogIngredientAmount item) => {
+    'ingredient_id': item.ingredientId,
+    'quantity_g': item.quantityG,
+  };
+
+  FoodLogEntry _parseMeal(Object? data, {String? entryId}) {
+    final entry = FoodLogEntry.fromJson(data);
+    if (!entry.isMeal || (entryId != null && entry.id != entryId)) {
+      throw const FormatException('Mismatched food log meal');
+    }
+    return entry;
+  }
 
   Future<void> delete(
     String entryId, {

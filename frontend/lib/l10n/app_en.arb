@@ -1509,5 +1509,33 @@
   "foodLogIncompleteIngredientNutrition": "This product has no nutrition data. Choose another product.",
   "@foodLogIncompleteIngredientNutrition": {
     "description": "foodLogIncompleteIngredientNutrition"
+  },
+  "foodLogComposeMeal": "Build a meal",
+  "@foodLogComposeMeal": {
+    "description": "foodLogComposeMeal"
+  },
+  "foodLogMealTitle": "Meal name",
+  "@foodLogMealTitle": {
+    "description": "foodLogMealTitle"
+  },
+  "foodLogInvalidMealTitle": "Enter a meal name of up to 255 characters.",
+  "@foodLogInvalidMealTitle": {
+    "description": "foodLogInvalidMealTitle"
+  },
+  "foodLogRemoveIngredient": "Remove product",
+  "@foodLogRemoveIngredient": {
+    "description": "foodLogRemoveIngredient"
+  },
+  "foodLogMealIngredientCount": "Add 2 to 20 different products.",
+  "@foodLogMealIngredientCount": {
+    "description": "foodLogMealIngredientCount"
+  },
+  "foodLogInvalidMeal": "Check the meal name, products and quantities.",
+  "@foodLogInvalidMeal": {
+    "description": "foodLogInvalidMeal"
+  },
+  "foodLogIngredientAlreadyAdded": "Already in this meal",
+  "@foodLogIngredientAlreadyAdded": {
+    "description": "foodLogIngredientAlreadyAdded"
   }
 }

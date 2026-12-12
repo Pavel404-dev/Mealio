@@ -9,14 +9,18 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.food_log import (
     FoodLogDayQuery,
+    FoodLogDayRead,
     FoodLogDayV2Read,
+    FoodLogDayV3Read,
     FoodLogEntryCreate,
     FoodLogEntryRead,
     FoodLogEntryResponse,
     FoodLogEntryUpdate,
     FoodLogIngredientCreate,
     FoodLogIngredientRead,
-    FoodLogDayRead,
+    FoodLogMealCreate,
+    FoodLogMealRead,
+    FoodLogMealUpdate,
 )
 from app.services.food_log import FoodLogService
 
@@ -29,7 +33,7 @@ async def list_food_log_day(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    return await FoodLogService(db).list_day(current_user.id, day, recipe_only=True)
+    return await FoodLogService(db).list_day(current_user.id, day, version=1)
 
 
 @router.get("/v2", response_model=FoodLogDayV2Read)
@@ -39,6 +43,15 @@ async def list_food_log_day_v2(
     db: AsyncSession = Depends(get_db),
 ):
     return await FoodLogService(db).list_day(current_user.id, day)
+
+
+@router.get("/v3", response_model=FoodLogDayV3Read)
+async def list_food_log_day_v3(
+    day: Annotated[FoodLogDayQuery, Query()],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await FoodLogService(db).list_day(current_user.id, day, version=3)
 
 
 @router.post("", response_model=FoodLogEntryRead, status_code=status.HTTP_201_CREATED)
@@ -61,6 +74,27 @@ async def add_food_log_ingredient(
     db: AsyncSession = Depends(get_db),
 ):
     return await FoodLogService(db).add_ingredient(current_user.id, payload)
+
+
+@router.post(
+    "/meals", response_model=FoodLogMealRead, status_code=status.HTTP_201_CREATED
+)
+async def add_food_log_meal(
+    payload: FoodLogMealCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await FoodLogService(db).add_meal(current_user.id, payload)
+
+
+@router.patch("/meals/{entry_id}", response_model=FoodLogMealRead)
+async def update_food_log_meal(
+    entry_id: uuid.UUID,
+    payload: FoodLogMealUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await FoodLogService(db).update_meal(current_user.id, entry_id, payload)
 
 
 @router.patch("/{entry_id}", response_model=FoodLogEntryRead)

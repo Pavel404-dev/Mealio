@@ -21,6 +21,7 @@ Finder _key(String value) => find.byKey(Key(value));
 
 Future<void> _tap(WidgetTester tester, String value) async {
   await tester.ensureVisible(_key(value));
+  await tester.pump();
   await tester.tap(_key(value));
   await tester.pumpAndSettle();
 }
@@ -92,7 +93,7 @@ void main() {
       final adapter = FakeHttpClientAdapter()
         ..responseHandler = (request) {
           switch ((request.method, request.uri.path)) {
-            case ('GET', '$_diary/v2'):
+            case ('GET', '$_diary/v3'):
               return FakeHttpResponse(
                 statusCode: 200,
                 body: {
@@ -215,6 +216,170 @@ void main() {
       await _tap(tester, 'food-log-confirm-delete');
       expect(calories('100'), findsOneWidget);
       expect(_key('food-log-entry-product-entry'), findsNothing);
+      expect(_key('food-log-entry-recipe-entry'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'saves several products as one meal and updates the daily total',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final recipe = {
+        'id': 'recipe-entry',
+        'source': 'recipe',
+        'title': 'Завтрак',
+        'consumed_at': DateTime.now().toUtc().toIso8601String(),
+        'servings': '1',
+        'nutrition': _nutrition('100'),
+      };
+      const rice75 = {'ingredient_id': 'rice', 'quantity_g': '75.0'};
+      const rice25 = {'ingredient_id': 'rice', 'quantity_g': '25'};
+      const chicken = {'ingredient_id': 'chicken', 'quantity_g': '100'};
+      Map<String, Object?>? meal;
+      Map<String, Object?>? submitted;
+      var posts = 0;
+      var patches = 0;
+      final adapter = FakeHttpClientAdapter()
+        ..responseHandler = (request) {
+          switch ((request.method, request.uri.path)) {
+            case ('GET', '$_diary/v3'):
+              return FakeHttpResponse(
+                statusCode: 200,
+                body: {
+                  'entries': [recipe, ?meal],
+                  'nutrition': _nutrition(
+                    meal == null
+                        ? '100'
+                        : patches == 0
+                        ? '362.50'
+                        : '297.50',
+                  ),
+                },
+              );
+            case ('GET', '/api/v1/ingredients'):
+              return FakeHttpResponse(
+                statusCode: 200,
+                body: [
+                  {..._ingredient(id: 'rice'), 'name': 'Рис'},
+                  {..._ingredient(id: 'chicken'), 'name': 'Курица'},
+                ],
+              );
+            case ('POST', '$_diary/meals'):
+              final body = Map<String, Object?>.from(request.data as Map);
+              expect(body.keys.toSet(), {
+                'request_id',
+                'title',
+                'consumed_at',
+                'ingredients',
+              });
+              expect(body['title'], 'Рис с курицей');
+              expect(body['ingredients'], [rice75, chicken]);
+              expect(body['request_id'], matches(RegExp(r'^[a-f0-9]{32}$')));
+              expect(request.extra[sessionLifetimeKey], 0);
+              if (++posts == 1) {
+                submitted = body;
+                meal = {
+                  'id': 'meal-entry',
+                  'source': 'meal',
+                  'title': body['title'],
+                  'consumed_at': body['consumed_at'],
+                  'ingredients': [
+                    {...rice75, 'title': 'Рис'},
+                    {...chicken, 'title': 'Курица'},
+                  ],
+                  'nutrition': _nutrition('262.50'),
+                };
+                return const FakeHttpResponse.error(
+                  DioExceptionType.receiveTimeout,
+                );
+              }
+              expect(body, submitted);
+              return FakeHttpResponse(statusCode: 201, body: meal);
+            case ('PATCH', '$_diary/meals/meal-entry'):
+              expect(request.data, {
+                'ingredients': [rice25, chicken],
+              });
+              patches++;
+              meal = {
+                ...meal!,
+                'ingredients': [
+                  {...rice25, 'title': 'Рис'},
+                  {...chicken, 'title': 'Курица'},
+                ],
+                'nutrition': _nutrition('197.50'),
+              };
+              return FakeHttpResponse(statusCode: 200, body: meal);
+            case ('DELETE', '$_diary/v2/meal-entry'):
+              meal = null;
+              return const FakeHttpResponse(statusCode: 204, body: null);
+            default:
+              fail('Unexpected ${request.method} ${request.uri}');
+          }
+        };
+      await _openDiary(tester, adapter);
+      Finder calories(String value) => find.descendant(
+        of: _key('food-log-totals'),
+        matching: find.text('Калории (ккал): $value'),
+      );
+      Future<void> addProduct(String id) async {
+        await _tap(tester, 'food-log-meal-add-ingredient');
+        await _tap(tester, 'food-log-ingredient-$id');
+      }
+
+      await _tap(tester, 'food-log-add-meal');
+      await tester.enterText(_key('food-log-meal-title'), '  Рис с курицей  ');
+      await addProduct('rice');
+      await _tap(tester, 'food-log-meal-save');
+      expect(posts, 0);
+      await _tap(tester, 'food-log-meal-add-ingredient');
+      expect(
+        tester.widget<ListTile>(_key('food-log-ingredient-rice')).enabled,
+        isFalse,
+      );
+      await _tap(tester, 'food-log-ingredient-chicken');
+      await tester.enterText(_key('food-log-meal-grams-rice'), '0,001');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(_key('food-log-meal-save')).dy,
+        lessThan(524),
+      );
+      await _tap(tester, 'food-log-meal-save');
+      expect(posts, 0);
+      await tester.enterText(_key('food-log-meal-grams-rice'), '75,0');
+      await _tap(tester, 'food-log-meal-save');
+      expect(_key('food-log-meal-save-error'), findsOneWidget);
+      expect(posts, 1);
+      tester.view.resetViewInsets();
+      await _tap(tester, 'food-log-meal-save');
+      expect(posts, 2);
+      expect(calories('362,5'), findsOneWidget);
+      expect(find.text('Рис с курицей'), findsOneWidget);
+      expect(find.textContaining('175 г'), findsOneWidget);
+      await _tap(tester, 'food-log-entry-meal-entry');
+      expect(
+        tester
+            .widget<TextFormField>(_key('food-log-meal-grams-rice'))
+            .initialValue,
+        '75.0',
+      );
+      await _tap(tester, 'food-log-meal-remove-chicken');
+      await _tap(tester, 'food-log-meal-save');
+      expect(patches, 0);
+      await addProduct('chicken');
+      await tester.enterText(_key('food-log-meal-grams-rice'), '25');
+      await _tap(tester, 'food-log-meal-save');
+      expect(patches, 1);
+      expect(calories('297,5'), findsOneWidget);
+      expect(find.textContaining('125 г'), findsOneWidget);
+      await _tap(tester, 'food-log-delete-meal-entry');
+      await _tap(tester, 'food-log-confirm-delete');
+      expect(calories('100'), findsOneWidget);
+      expect(_key('food-log-entry-meal-entry'), findsNothing);
       expect(_key('food-log-entry-recipe-entry'), findsOneWidget);
     },
   );

@@ -58,6 +58,29 @@ void main() {
         throwsA(isA<SessionSuperseded>()),
       );
       await expectLater(
+        repository.addMeal(
+          requestId: 'request',
+          title: 'Lunch',
+          consumedAt: DateTime.utc(2026, 12, 6),
+          ingredients: const [
+            (ingredientId: 'rice', quantityG: '75'),
+            (ingredientId: 'chicken', quantityG: '100'),
+          ],
+          lifetime: lifetime,
+          cancelToken: token,
+        ),
+        throwsA(isA<SessionSuperseded>()),
+      );
+      await expectLater(
+        repository.updateMeal(
+          'a',
+          title: 'Lunch',
+          lifetime: lifetime,
+          cancelToken: token,
+        ),
+        throwsA(isA<SessionSuperseded>()),
+      );
+      await expectLater(
         repository.delete('a', lifetime: lifetime, cancelToken: token),
         throwsA(isA<SessionSuperseded>()),
       );
@@ -178,6 +201,78 @@ void main() {
     ]);
     expect(day.entries.last.servings, 1);
   });
+
+  test(
+    'reads saved meal ingredients and rejects a different update entry',
+    () async {
+      final meal = {
+        'id': 'meal-entry',
+        'source': 'meal',
+        'title': 'Chicken and rice',
+        'consumed_at': '2026-12-06T11:30:00Z',
+        'nutrition': _nutrition,
+        'ingredients': [
+          {
+            'ingredient_id': 'rice',
+            'title': 'Saved rice',
+            'quantity_g': '75.5',
+          },
+          {
+            'ingredient_id': 'chicken',
+            'title': 'Saved chicken',
+            'quantity_g': '100',
+          },
+        ],
+      };
+      final adapter = FakeHttpClientAdapter()
+        ..responseHandler = (request) {
+          switch ((request.method, request.uri.path)) {
+            case ('GET', '/api/v1/food-log/v3'):
+              return FakeHttpResponse(
+                statusCode: 200,
+                body: {
+                  'entries': [meal],
+                  'nutrition': _nutrition,
+                },
+              );
+            case ('PATCH', '/api/v1/food-log/meals/meal-entry'):
+              expect(request.data, {'title': 'Lunch'});
+              return FakeHttpResponse(
+                statusCode: 200,
+                body: {...meal, 'id': 'different-entry'},
+              );
+            default:
+              fail('Unexpected ${request.method} ${request.uri}');
+          }
+        };
+      final storage = FakeSecureStorageService();
+      final repository = FoodLogRepository(
+        ApiClient(createFakeDio(adapter), storage: storage),
+        storage,
+      );
+      final day = await repository.loadDay(
+        DateTime(2026, 12, 6),
+        lifetime: storage.sessionLifetime,
+        cancelToken: CancelToken(),
+      );
+      final entry = day.entries.single;
+      expect(entry.source, FoodLogSource.meal);
+      expect(entry.amount, 175.5);
+      expect(entry.ingredients.map((item) => item.title), [
+        'Saved rice',
+        'Saved chicken',
+      ]);
+      await expectLater(
+        repository.updateMeal(
+          entry.id,
+          title: 'Lunch',
+          lifetime: storage.sessionLifetime,
+          cancelToken: CancelToken(),
+        ),
+        throwsA(FoodLogFailure.unexpected),
+      );
+    },
+  );
 
   for (final (status, body, failure) in [
     (

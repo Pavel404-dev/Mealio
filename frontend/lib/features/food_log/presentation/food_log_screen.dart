@@ -13,6 +13,7 @@ import '../../recipes/presentation/recipe_localization.dart';
 import '../data/food_log_repository.dart';
 import '../domain/food_log.dart';
 import 'food_log_editor.dart';
+import 'food_log_meal_editor.dart';
 
 typedef _DayRequest = ({DateTime date, int lifetime});
 
@@ -81,24 +82,22 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
     }
   });
 
+  DateTime _defaultConsumedAt() {
+    final now = DateTime.now();
+    return DateTime(_date.year, _date.month, _date.day, now.hour, now.minute);
+  }
+
   Future<void> _addRecipe() => _withAction(() async {
     final recipe = await context.push<Recipe>(
       '/food-log/select-recipe',
       extra: true,
     );
     if (!mounted || !_ownsSession || recipe == null) return;
-    final now = DateTime.now();
     await _edit(
       FoodLogEditor(
         title: recipe.title,
         recipeId: recipe.id,
-        initialTime: DateTime(
-          _date.year,
-          _date.month,
-          _date.day,
-          now.hour,
-          now.minute,
-        ),
+        initialTime: _defaultConsumedAt(),
         lifetime: widget.lifetime,
       ),
     );
@@ -110,22 +109,41 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
       extra: true,
     );
     if (!mounted || !_ownsSession || ingredient == null) return;
-    final now = DateTime.now();
     await _edit(
       FoodLogEditor(
         title: ingredient.name,
         ingredientId: ingredient.id,
-        initialTime: DateTime(
-          _date.year,
-          _date.month,
-          _date.day,
-          now.hour,
-          now.minute,
-        ),
+        initialTime: _defaultConsumedAt(),
         lifetime: widget.lifetime,
       ),
     );
   });
+
+  Future<void> _composeMeal([FoodLogEntry? entry]) => _withAction(() async {
+    final changedAt = await context.push<DateTime>(
+      '/food-log/meal',
+      extra: FoodLogMealEditorArgs(
+        initialTime: entry?.consumedAt ?? _defaultConsumedAt(),
+        lifetime: widget.lifetime,
+        entry: entry,
+      ),
+    );
+    _refreshEditedDay(changedAt);
+  });
+
+  Future<void> _openEntry(FoodLogEntry entry) {
+    if (entry.isMeal) return _composeMeal(entry);
+    return _withAction(
+      () => _edit(
+        FoodLogEditor(
+          title: entry.title,
+          entry: entry,
+          initialTime: entry.consumedAt,
+          lifetime: widget.lifetime,
+        ),
+      ),
+    );
+  }
 
   Future<void> _edit(FoodLogEditor editor) async {
     final changedAt = await showDialog<DateTime>(
@@ -133,6 +151,10 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
       barrierDismissible: false,
       builder: (context) => editor,
     );
+    _refreshEditedDay(changedAt);
+  }
+
+  void _refreshEditedDay(DateTime? changedAt) {
     if (!mounted || !_ownsSession) return;
 
     ref.invalidate(_dayProvider(_request));
@@ -236,6 +258,12 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
                     icon: const Icon(Icons.add),
                     label: Text(l10n.foodLogAddIngredient),
                   ),
+                  OutlinedButton.icon(
+                    key: const Key('food-log-add-meal'),
+                    onPressed: _busy ? null : () => _composeMeal(),
+                    icon: const Icon(Icons.restaurant_outlined),
+                    label: Text(l10n.foodLogComposeMeal),
+                  ),
                   const SizedBox(height: 12),
                   day.when(
                     skipLoadingOnRefresh: false,
@@ -300,18 +328,7 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
                     ),
                   ],
                 ),
-                onTap: _busy
-                    ? null
-                    : () => _withAction(
-                        () => _edit(
-                          FoodLogEditor(
-                            title: entry.title,
-                            entry: entry,
-                            initialTime: entry.consumedAt,
-                            lifetime: widget.lifetime,
-                          ),
-                        ),
-                      ),
+                onTap: _busy ? null : () => _openEntry(entry),
                 trailing: IconButton(
                   key: Key('food-log-delete-${entry.id}'),
                   tooltip: l10n.foodLogDeleteTitle,

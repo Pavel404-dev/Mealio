@@ -1509,5 +1509,33 @@
   "foodLogIncompleteIngredientNutrition": "Для этого продукта нет данных о КБЖУ. Выберите другой продукт.",
   "@foodLogIncompleteIngredientNutrition": {
     "description": "foodLogIncompleteIngredientNutrition"
+  },
+  "foodLogComposeMeal": "Составить блюдо",
+  "@foodLogComposeMeal": {
+    "description": "foodLogComposeMeal"
+  },
+  "foodLogMealTitle": "Название блюда",
+  "@foodLogMealTitle": {
+    "description": "foodLogMealTitle"
+  },
+  "foodLogInvalidMealTitle": "Введите название блюда длиной до 255 символов.",
+  "@foodLogInvalidMealTitle": {
+    "description": "foodLogInvalidMealTitle"
+  },
+  "foodLogRemoveIngredient": "Убрать продукт",
+  "@foodLogRemoveIngredient": {
+    "description": "foodLogRemoveIngredient"
+  },
+  "foodLogMealIngredientCount": "Добавьте от 2 до 20 разных продуктов.",
+  "@foodLogMealIngredientCount": {
+    "description": "foodLogMealIngredientCount"
+  },
+  "foodLogInvalidMeal": "Проверьте название блюда, продукты и их количество.",
+  "@foodLogInvalidMeal": {
+    "description": "foodLogInvalidMeal"
+  },
+  "foodLogIngredientAlreadyAdded": "Уже в блюде",
+  "@foodLogIngredientAlreadyAdded": {
+    "description": "foodLogIngredientAlreadyAdded"
   }
 }

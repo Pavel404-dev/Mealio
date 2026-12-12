@@ -1,13 +1,14 @@
 # Food diary
 
-The diary records actual consumption from saved recipes and individual catalog
-products, with its own entries and daily totals. Catalog products use grams;
-recipes use servings. These records do not consume pantry stock or alter plans.
+The diary records actual consumption from saved recipes, individual catalog
+products and meals composed of several catalog products. Recipes use servings.
+Individual products and the components of a meal use grams. These records do not
+consume pantry stock or alter plans.
 
 ## Date, portion and source
 
 - Flutter sends the UTC instants for the selected local midnight and the next
-  local midnight to `GET /api/v1/food-log/v2?start=…&end=…`. The start is included
+  local midnight to `GET /api/v1/food-log/v3?start=…&end=…`. The start is included
   and the end is excluded. A daylight saving transition can make the interval
   shorter or longer than 24 hours. The server accepts positive intervals up
   to 26 hours. Changing the device time zone can move a recorded instant to
@@ -26,30 +27,41 @@ recipes use servings. These records do not consume pantry stock or alter plans.
   declared exact zeros are valid. The rounded `per_100g` read projection is
   never used as a calculation or storage basis.
 - `PATCH /api/v1/food-log/v2/{id}` accepts a new consumption time, a new portion
-  or both: `servings` for a recipe, `quantity_g` for a product. It locks the
-  owner's entry and rescales its saved values. Supplying the wrong amount unit
-  returns HTTP 422. Source, title, nutrient values and scaling basis cannot be
-  replaced. Recipe/catalog edits and deletion preserve diary history; deletion
-  only clears the source link. `DELETE /api/v1/food-log/v2/{id}` removes the
-  diary entry.
+  or both. Use `servings` for a recipe and `quantity_g` for a product. It locks
+  the owner's entry and rescales its saved values. Supplying the wrong amount
+  unit returns HTTP 422. Source, title, nutrient values and scaling basis are
+  fixed. Recipe and catalog edits preserve diary history. Source deletion
+  clears the link and preserves the snapshot.
+- `POST /api/v1/food-log/meals` accepts `request_id`, `title`, `consumed_at`
+  and `ingredients`. The trimmed title must have 1–255 characters. Each of the
+  2–20 distinct catalog products supplies `ingredient_id` and `quantity_g`
+  with the same precision and range as an individual product. The meal stores
+  each product's name, original nutrients and portion basis alongside its
+  recorded grams. A product without complete nutrition prevents the entire save.
+- `PATCH /api/v1/food-log/meals/{id}` accepts a new title, time or full
+  `ingredients` array. Existing components keep their snapshots, even after
+  catalog deletion. New components take a snapshot at the time of the edit.
+  The day total uses the sum of all scaled components.
+- `DELETE /api/v1/food-log/v2/{id}` removes any owned diary entry and its
+  component rows when present.
 - All queries and changes are scoped to the signed-in user. While an entry
   exists, retrying its original request UUID and inputs returns that entry.
   Using the same UUID with different inputs returns HTTP 409.
 
-The explicit `/food-log/v2` read/update contract supports both sources. Recipe
-responses retain `source: recipe`, `recipe_id` and `servings`. Product responses
-use `source: ingredient`, `ingredient_id` and `quantity_g`. Both include title,
-consumption time and scaled nutrition; the v2 day combines both sources.
+The new Flutter app reads the complete diary through `/food-log/v3`. A meal
+response has `source = meal`, its title, consumption time, scaled nutrition and
+the ordered `ingredients` list. Each component returns its historical catalog ID,
+recorded title and quantity in grams. Recipe responses retain `source = recipe`,
+`recipe_id` and `servings`. Product responses retain `source = ingredient`,
+`ingredient_id` and `quantity_g`.
 
-The original `GET /food-log` remains a recipe-only view with recipe-only totals,
-and the original `PATCH /food-log/{id}` only accepts recipe entries (a product
-ID returns 404). Their response schemas remain unchanged for the APK from
-PR #260. The original delete route remains available with its 204 response.
-The new Flutter app reads and edits through v2, so it shows the complete diary.
-Deploy the upgraded backend and migration before distributing the new APK;
-older clients continue to show their recipe view until updated.
-The editor preserves the same request UUID and inputs after an uncertain save,
-and prevents old-session writes or late responses from crossing a login change.
+Older clients continue to get recipe-only totals from `GET /food-log` and
+recipe-plus-product totals from `GET /food-log/v2`. The corresponding PATCH
+routes accept only the sources included in those views. The original delete
+route remains available with its 204 response. Deploy the upgraded backend and
+migration before distributing the new APK. After an uncertain save the editor
+preserves the same request UUID and inputs. It prevents old-session writes and
+late responses from crossing a login change.
 
 Daily totals sum the exact scaled contributions before rounding once to
 hundredths. Three entries worth one-third of a kcal display 0.33 kcal each
@@ -72,6 +84,14 @@ nutrition, including when editing grams afterward. Another account cannot see,
 edit or delete the entry, even though it can log the same shared catalog product
 in its own diary. A retry after a lost save response must not add another entry.
 
+For a composed meal, use rice with 130 kcal per 100 g and chicken with 165 kcal
+per 100 g. Record 75 g rice and 100 g chicken under one title. The day gains
+262.50 kcal. Tap the meal entry and edit the rice to 25 g. The contribution
+drops to 197.50 kcal. Close and relaunch the app, reopen the same day and check
+the two amounts and the day total. Deleting the meal restores the prior totals.
+After changing or deleting a product in the catalog, editing its recorded grams
+still uses the saved nutrition.
+
 ## Migration and rollback
 
 Revision `92c4e61b8a07` extends `71e2a983d4c6`. Existing entries become
@@ -88,3 +108,10 @@ product rows with null servings. Prefer a compatible forward fix; an older
 backend or schema requires a separate owner-approved plan for product history
 and client compatibility. With recipe entries only, downgrade and re-upgrade
 preserve all original values.
+
+Revision `a6c5e0b12d49` extends `92c4e61b8a07` with the meal source and a child
+table for the component snapshots. The downgrade locks the entry table and
+refuses to proceed while any meal entries exist. Once a meal is recorded, keep
+a meal-aware backend. The backend from PR #261 assumes every non-product row
+has recipe servings when reading `/food-log/v2`, so a compatible forward fix
+is the recovery path while meals exist.
