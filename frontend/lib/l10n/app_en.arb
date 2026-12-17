@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Choose a future meal to preview a replacement.",
+  "mealPlanReplacementIneligible": "You can only replace future meals that are not in your diary.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,13 +516,33 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "This preview is out of date. Refresh the plan and open a new preview.",
+  "mealPlanReplacementChanged": "This preview is out of date. Refresh the plan.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },
   "mealPlanRefreshPlan": "Refresh plan",
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
+  },
+  "mealPlanMarkEaten": "Ate as planned",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "In diary",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "Planned nutrition for the day",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "This meal changed. Check the updated plan.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Check the meal date and try again.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
   },
   "mealPlanDailyTotals": "Daily nutrition",
   "@mealPlanDailyTotals": {

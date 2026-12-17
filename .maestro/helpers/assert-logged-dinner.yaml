@@ -1,0 +1,7 @@
+appId: com.mealio.app
+---
+# Match all four amounts in the actuals card. The dinner tile has the
+# same numbers and the planned card also includes the unlogged lunch.
+- extendedWaitUntil:
+    visible: '(?s)Nutrition logged for the day\nCalories \(kcal\): 206\.25\nProtein \(g\): 38\.75\nCarbs \(g\): 0\nFat \(g\): 4\.5'
+    timeout: 20000

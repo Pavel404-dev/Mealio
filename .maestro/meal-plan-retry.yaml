@@ -10,6 +10,7 @@ name: Meal Plan Retry restores the current date
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Daily nutrition"
       CALORIES: "206.25"
       RECIPE: "QA Dinner Bowl"
 - takeScreenshot: "04-retry-restored"

@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.integrations.meal_plan_generation import MealPlanGenerationProvider
 from app.models.user import User
 from app.schemas.ai_meal_plan import AIMealPlanPreview, AIMealPlanPreviewRequest
+from app.schemas.food_log import PlannedMealLogCreate, PlannedMealLogRead
 from app.schemas.meal_plan_replacement import (
     MealPlanReplacementConfirm,
     MealPlanReplacementPreview,
@@ -25,6 +26,7 @@ from app.schemas.meal_plan_v2 import (
     MealPlanV2Read,
 )
 from app.services.ai_meal_plan_preview import AIMealPlanPreviewService
+from app.services.food_log import FoodLogService
 from app.services.meal_plan_replacement import MealPlanReplacementService
 from app.services.meal_plans import MealPlansService
 
@@ -110,6 +112,7 @@ async def list_current_user_meal_plans(
 async def get_meal_plan(
     meal_plan_id: uuid.UUID,
     include_nutrition: bool = False,
+    include_food_log: bool = False,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -117,6 +120,7 @@ async def get_meal_plan(
         user_id=current_user.id,
         meal_plan_id=meal_plan_id,
         include_nutrition=include_nutrition,
+        include_food_log=include_food_log,
     )
 
 
@@ -161,6 +165,31 @@ async def add_meal_plan_item(
     return await MealPlansService(db).add_meal_plan_item(
         user_id=current_user.id,
         meal_plan_id=meal_plan_id,
+        data=payload,
+    )
+
+
+@router.post(
+    "/{meal_plan_id}/items/{item_id}/eaten",
+    response_model=PlannedMealLogRead,
+    responses={
+        404: {"description": "Meal plan or item not found"},
+        409: {"description": "The saved assignment changed"},
+        422: {"description": "Invalid day or incomplete recipe nutrition"},
+    },
+)
+async def mark_meal_eaten(
+    meal_plan_id: uuid.UUID,
+    item_id: uuid.UUID,
+    payload: PlannedMealLogCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Record a saved assignment once and return the actual diary day's totals."""
+    return await FoodLogService(db).mark_eaten(
+        user_id=current_user.id,
+        meal_plan_id=meal_plan_id,
+        item_id=item_id,
         data=payload,
     )
 

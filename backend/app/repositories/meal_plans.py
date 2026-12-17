@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
+from app.models.food_log import FoodLogEntry
 from app.models.ingredient import Ingredient, UserIngredient
 from app.models.meal_plan import MealPlan, MealPlanItem
 from app.models.recipe import Recipe, RecipeIngredient
@@ -355,6 +356,44 @@ class MealPlansRepository:
         result = await self.db.execute(stmt)
 
         return result.unique().scalar_one_or_none()
+
+    async def get_item_for_update(
+        self, *, user_id: uuid.UUID, meal_plan_id: uuid.UUID, item_id: uuid.UUID
+    ) -> MealPlanItem | None:
+        # A concurrent PATCH can change recipe_id while we wait for this row.
+        # A correlated lookup rechecks ownership against the locked item.
+        recipe_owner = (
+            select(Recipe.created_by_user_id)
+            .where(Recipe.id == MealPlanItem.recipe_id)
+            .scalar_subquery()
+        )
+        return await self.db.scalar(
+            select(MealPlanItem)
+            .join(MealPlan)
+            .where(
+                MealPlan.user_id == user_id,
+                MealPlan.id == meal_plan_id,
+                MealPlanItem.id == item_id,
+                recipe_owner == user_id,
+            )
+            .with_for_update(of=MealPlanItem)
+            .execution_options(populate_existing=True)
+        )
+
+    async def logged_items(
+        self, *, user_id: uuid.UUID, meal_plan_id: uuid.UUID
+    ) -> dict[uuid.UUID, uuid.UUID]:
+        rows = await self.db.execute(
+            select(MealPlanItem.id, FoodLogEntry.id)
+            .join(FoodLogEntry, FoodLogEntry.meal_plan_item_id == MealPlanItem.id)
+            .join(MealPlan, MealPlan.id == MealPlanItem.meal_plan_id)
+            .where(
+                MealPlan.user_id == user_id,
+                MealPlan.id == meal_plan_id,
+                FoodLogEntry.user_id == user_id,
+            )
+        )
+        return dict(rows.all())
 
     async def get_for_replacement(
         self, *, user_id: uuid.UUID, meal_plan_id: uuid.UUID

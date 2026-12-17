@@ -38,6 +38,13 @@ entered. Maestro completes the wizard, calculates and confirms the targets,
 then generates and saves a plan. The preview and saved plan both show nutrition
 for planned portions alongside daily totals.
 
+The next flow, `meal-plan-eaten`, uses that account's saved plan for today.
+It logs **QA Dinner Bowl**, checks that the plan stays at 288.75 kcal and
+verifies the actual totals (206.25 kcal, 38.75 g protein, 4.5 g fat and 0 g
+carbs). It restarts the app to check **In diary**, then opens the diary and
+verifies a single serving of dinner without lunch. Screenshots 15–18 show
+the plan before and after the tap, the reopened plan and the diary.
+
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as
 **Android emulator UI QA** against that SHA.

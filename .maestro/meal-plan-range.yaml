@@ -33,6 +33,7 @@ name: Meal Plan generates a two-day range with one action
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Daily nutrition"
       CALORIES: "82.5"
       RECIPE: "QA Lunch Bowl"
 - takeScreenshot: "06-range-second-day"

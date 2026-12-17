@@ -155,6 +155,7 @@ class MealPlansService:
         user_id: uuid.UUID,
         meal_plan_id: uuid.UUID,
         include_nutrition: bool = False,
+        include_food_log: bool = False,
     ):
         await self._validate_user_exists(user_id)
 
@@ -170,9 +171,20 @@ class MealPlansService:
                 detail="Meal plan not found",
             )
 
-        if include_nutrition:
-            return _plan_with_nutrition(meal_plan)
-        return meal_plan
+        if not include_nutrition and not include_food_log:
+            return meal_plan
+        detail = (
+            _plan_with_nutrition(meal_plan)
+            if include_nutrition
+            else MealPlanV2DetailRead.model_validate(meal_plan)
+        )
+        if include_food_log:
+            logged = await self.repository.logged_items(
+                user_id=user_id, meal_plan_id=meal_plan_id
+            )
+            for item in detail.items:
+                item.food_log_entry_id = logged.get(item.id)
+        return detail
 
     async def create_meal_plan(
         self,
@@ -332,7 +344,8 @@ class MealPlansService:
             meal_plan_id=meal_plan_id,
         )
 
-        item = await self.repository.get_item_by_id(
+        item = await self.repository.get_item_for_update(
+            user_id=user_id,
             meal_plan_id=meal_plan.id,
             item_id=item_id,
         )
@@ -370,6 +383,20 @@ class MealPlansService:
             meal_type=meal_type,
             exclude_item_id=item.id,
         )
+
+        # Check the link after locking the same assignment as mark_eaten.
+        # Re-saving the current values is harmless, including a normalized label.
+        changes = data.model_dump(exclude_unset=True)
+        if "meal_type" in changes:
+            changes["meal_type"] = meal_type
+        if any(getattr(item, key) != value for key, value in changes.items()):
+            logged = await self.repository.logged_items(
+                user_id=user_id, meal_plan_id=meal_plan.id
+            )
+            if item.id in logged:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, "Meal plan item already logged"
+                )
 
         try:
             return await self.repository.update_item(

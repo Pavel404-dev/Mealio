@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Виберіть майбутній прийом їжі, щоб переглянути заміну.",
+  "mealPlanReplacementIneligible": "Замінити можна лише майбутній прийом їжі, якого ще немає в щоденнику.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,13 +516,33 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "Попередній перегляд застарів. Оновіть план і відкрийте новий попередній перегляд.",
+  "mealPlanReplacementChanged": "Попередній перегляд застарів. Оновіть план.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },
   "mealPlanRefreshPlan": "Оновити план",
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
+  },
+  "mealPlanMarkEaten": "З’їв за планом",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "У щоденнику",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "КБЖВ за планом на день",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "Прийом їжі змінився. Перевірте оновлений план.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Перевірте дату прийому їжі та спробуйте ще раз.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
   },
   "mealPlanDailyTotals": "КБЖВ на день",
   "@mealPlanDailyTotals": {

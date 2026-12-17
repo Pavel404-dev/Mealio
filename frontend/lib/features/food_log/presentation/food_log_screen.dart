@@ -12,20 +12,9 @@ import '../../recipes/domain/recipe.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/food_log_repository.dart';
 import '../domain/food_log.dart';
+import 'food_log_day_provider.dart';
 import 'food_log_editor.dart';
 import 'food_log_meal_editor.dart';
-
-typedef _DayRequest = ({DateTime date, int lifetime});
-
-final _dayProvider = FutureProvider.autoDispose.family<FoodLogDay, _DayRequest>(
-  (ref, request) {
-    final token = CancelToken();
-    ref.onDispose(token.cancel);
-    return ref
-        .watch(foodLogRepositoryProvider)
-        .loadDay(request.date, lifetime: request.lifetime, cancelToken: token);
-  },
-);
 
 class FoodLogScreen extends ConsumerWidget {
   const FoodLogScreen({super.key});
@@ -55,7 +44,7 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
   bool _busy = false;
   CancelToken? _deleting;
 
-  _DayRequest get _request => (date: _date, lifetime: widget.lifetime);
+  FoodLogDayRequest get _request => (date: _date, lifetime: widget.lifetime);
   bool get _ownsSession =>
       ref.read(secureStorageServiceProvider).ownsSession(widget.lifetime);
 
@@ -157,10 +146,10 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
   void _refreshEditedDay(DateTime? changedAt) {
     if (!mounted || !_ownsSession) return;
 
-    ref.invalidate(_dayProvider(_request));
+    ref.invalidate(foodLogDayProvider(_request));
     if (changedAt != null && !DateUtils.isSameDay(changedAt, _date)) {
       setState(() => _date = DateUtils.dateOnly(changedAt));
-      ref.invalidate(_dayProvider(_request));
+      ref.invalidate(foodLogDayProvider(_request));
     }
   }
 
@@ -203,13 +192,13 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
       if (error.type != DioExceptionType.cancel) rethrow;
     } finally {
       _deleting = null;
-      if (mounted && _ownsSession) ref.invalidate(_dayProvider(_request));
+      if (mounted && _ownsSession) ref.invalidate(foodLogDayProvider(_request));
     }
   });
 
   @override
   Widget build(BuildContext context) {
-    final provider = _dayProvider(_request);
+    final provider = foodLogDayProvider(_request);
     final day = ref.watch(provider);
     final entries = day.isLoading
         ? const <FoodLogEntry>[]

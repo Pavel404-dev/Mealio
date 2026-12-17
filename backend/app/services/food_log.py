@@ -1,4 +1,6 @@
 import uuid
+from datetime import datetime
+from decimal import Decimal
 from fractions import Fraction
 from hashlib import sha256
 from typing import Literal
@@ -11,6 +13,7 @@ from app.models.food_log import FoodLogEntry, FoodLogMealIngredient
 from app.models.ingredient import Ingredient, NutritionValue
 from app.repositories.food_log import FoodLogRepository
 from app.repositories.ingredients import IngredientsRepository
+from app.repositories.meal_plans import MealPlansRepository
 from app.repositories.recipes import RecipesRepository
 from app.schemas.food_log import (
     FoodLogDayQuery,
@@ -29,6 +32,8 @@ from app.schemas.food_log import (
     FoodLogMealIngredientWrite,
     FoodLogMealRead,
     FoodLogMealUpdate,
+    PlannedMealLogCreate,
+    PlannedMealLogRead,
 )
 from app.services.gram_nutrition import NUTRIENTS, TOTALS
 from app.services.meal_plan_nutrition import rounded_nutrition
@@ -174,46 +179,111 @@ class FoodLogService:
             if entry is not None:
                 return _read_entry(entry, _amounts(entry))
 
-            recipe = await self.recipes.get_by_id(
-                data.recipe_id, created_by_user_id=user_id
-            )
-            if recipe is None:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, "Recipe not found")
-
-            ids = [row.ingredient_id for row in recipe.recipe_ingredients]
-            ingredients = await self.recipes.get_ingredients_by_ids(ids)
-            totals = {field: getattr(recipe, field) for field in TOTALS}
-            if (
-                not ids
-                or len(ingredients) != len(ids)
-                or any(
-                    ingredient.nutrition_value is None
-                    or ingredient.nutrition_value.portion_g <= 0
-                    for ingredient in ingredients
-                )
-                or any(
-                    value is None or not value.is_finite() or value < 0
-                    for value in totals.values()
-                )
-            ):
-                raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail={"code": "incomplete_recipe_nutrition"},
-                )
-
-            entry = FoodLogEntry(
+            entry = await self._recipe_snapshot(
                 user_id=user_id,
+                recipe_id=data.recipe_id,
+                servings=data.servings,
+                consumed_at=data.consumed_at,
                 request_id=data.request_id,
                 request_hash=request_hash,
-                recipe_id=recipe.id,
-                consumed_at=data.consumed_at,
-                servings=data.servings,
-                title=recipe.title,
-                recipe_servings=recipe.servings,
-                **totals,
             )
             await self.repository.save(entry)
             return _read_entry(entry, _amounts(entry))
+
+    async def mark_eaten(
+        self,
+        *,
+        user_id: uuid.UUID,
+        meal_plan_id: uuid.UUID,
+        item_id: uuid.UUID,
+        data: PlannedMealLogCreate,
+    ) -> PlannedMealLogRead:
+        async with nutrition_transaction(self.db):
+            # Lock the assignment before looking for a receipt. A second device
+            # can send a different consumption time for the very same meal.
+            item = await MealPlansRepository(self.db).get_item_for_update(
+                user_id=user_id, meal_plan_id=meal_plan_id, item_id=item_id
+            )
+            if item is None:
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND, "Meal plan item not found"
+                )
+            if (
+                item.recipe_id != data.recipe_id
+                or item.planned_date != data.planned_date
+                or item.meal_type != data.meal_type
+                or item.planned_servings != data.planned_servings
+            ):
+                raise HTTPException(status.HTTP_409_CONFLICT, "Meal plan item changed")
+
+            entry = await self.repository.get_for_plan_item(user_id, item_id)
+            if entry is None:
+                entry = await self._recipe_snapshot(
+                    user_id=user_id,
+                    recipe_id=item.recipe_id,
+                    servings=item.planned_servings,
+                    consumed_at=data.consumed_at,
+                    request_id=uuid.uuid4(),
+                    request_hash=_request_hash(data),
+                    item_id=item_id,
+                )
+                await self.repository.save(entry)
+
+            day = await self.list_day(user_id, data.day, version=3)
+            return PlannedMealLogRead(
+                item_id=item_id,
+                entry=_read_entry(entry, _amounts(entry)),
+                daily_nutrition=day.nutrition,
+            )
+
+    async def _recipe_snapshot(
+        self,
+        *,
+        user_id: uuid.UUID,
+        recipe_id: uuid.UUID,
+        servings: Decimal | None,
+        consumed_at: datetime,
+        request_id: uuid.UUID,
+        request_hash: str,
+        item_id: uuid.UUID | None = None,
+    ) -> FoodLogEntry:
+        recipe = await self.recipes.get_by_id(recipe_id, created_by_user_id=user_id)
+        if recipe is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Recipe not found")
+
+        ids = [row.ingredient_id for row in recipe.recipe_ingredients]
+        ingredients = await self.recipes.get_ingredients_by_ids(ids)
+        totals = {field: getattr(recipe, field) for field in TOTALS}
+        if (
+            not ids
+            or len(ingredients) != len(ids)
+            or any(
+                ingredient.nutrition_value is None
+                or ingredient.nutrition_value.portion_g <= 0
+                for ingredient in ingredients
+            )
+            or any(
+                value is None or not value.is_finite() or value < 0
+                for value in totals.values()
+            )
+        ):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={"code": "incomplete_recipe_nutrition"},
+            )
+
+        return FoodLogEntry(
+            user_id=user_id,
+            request_id=request_id,
+            meal_plan_item_id=item_id,
+            request_hash=request_hash,
+            recipe_id=recipe.id,
+            consumed_at=consumed_at,
+            servings=servings if servings is not None else Decimal(recipe.servings),
+            title=recipe.title,
+            recipe_servings=recipe.servings,
+            **totals,
+        )
 
     async def add_ingredient(
         self, user_id: uuid.UUID, data: FoodLogIngredientCreate

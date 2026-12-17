@@ -135,6 +135,16 @@ class FoodLogEntry {
   final MealPlanNutrition nutrition;
 }
 
+// Both the diary and a plan's calendar date use device-local day boundaries.
+Map<String, String> foodLogDayBounds(DateTime date) => {
+  'start': DateTime(date.year, date.month, date.day).toUtc().toIso8601String(),
+  'end': DateTime(
+    date.year,
+    date.month,
+    date.day + 1,
+  ).toUtc().toIso8601String(),
+};
+
 class FoodLogDay {
   const FoodLogDay({required this.entries, required this.nutrition});
 

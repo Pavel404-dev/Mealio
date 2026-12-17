@@ -43,6 +43,7 @@ name: Meal Plan replaces a future meal and refreshes its shopping list
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Planned nutrition for the day"
       CALORIES: "82.5"
       RECIPE: "QA Lunch Bowl"
 - takeScreenshot: "08-range-reopened"
@@ -83,6 +84,7 @@ name: Meal Plan replaces a future meal and refreshes its shopping list
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Planned nutrition for the day"
       CALORIES: "82.5"
       RECIPE: "QA Lunch Bowl"
 - scrollUntilVisible:
@@ -96,6 +98,7 @@ name: Meal Plan replaces a future meal and refreshes its shopping list
 - runFlow:
     file: helpers/assert-preview.yaml
     env:
+      TOTALS_TITLE: "Planned nutrition for the day"
       CALORIES: "66"
       RECIPE: "QA Replacement Bowl"
 - takeScreenshot: "12-meal-replacement-saved"

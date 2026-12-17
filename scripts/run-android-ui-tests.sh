@@ -103,3 +103,4 @@ run_flow meal-plan-retry
 run_flow meal-plan-range
 run_flow meal-plan-save
 run_flow meal-plan-onboarding
+run_flow meal-plan-eaten

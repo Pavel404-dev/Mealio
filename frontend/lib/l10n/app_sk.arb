@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Ak chcete zobraziť náhradu, vyberte budúce jedlo.",
+  "mealPlanReplacementIneligible": "Nahradiť môžete len budúce jedlo, ktoré ešte nie je v denníku.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,13 +516,33 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "Náhľad už nie je aktuálny. Obnovte plán a otvorte nový náhľad.",
+  "mealPlanReplacementChanged": "Náhľad už nie je aktuálny. Obnovte plán.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },
   "mealPlanRefreshPlan": "Obnoviť plán",
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
+  },
+  "mealPlanMarkEaten": "Zjedol som podľa plánu",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "V denníku",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "Plánované výživové hodnoty na deň",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "Jedlo sa zmenilo. Skontrolujte aktualizovaný plán.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Skontrolujte dátum jedla a skúste to znova.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
   },
   "mealPlanDailyTotals": "Denné nutričné hodnoty",
   "@mealPlanDailyTotals": {

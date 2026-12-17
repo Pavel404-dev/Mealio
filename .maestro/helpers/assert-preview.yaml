@@ -1,6 +1,6 @@
 appId: com.mealio.app
 ---
-- assertVisible: '(?s)(?:.*\n)?Daily nutrition(?:\n.*)?'
+- assertVisible: '(?s)(?:.*\n)?\Q${TOTALS_TITLE}\E(?:\n.*)?'
 - assertVisible: '(?s)(?:.*\n)?Calories \(kcal\): \Q${CALORIES}\E(?:\n.*)?'
 - scrollUntilVisible:
     element:

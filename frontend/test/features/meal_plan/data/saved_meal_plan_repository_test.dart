@@ -100,6 +100,96 @@ void main() {
     'total_carbs_g': '2.67',
     'total_fat_g': '1.33',
   };
+  final eatenBody = {
+    'item_id': 'meal-1',
+    'entry': {
+      'source': 'recipe',
+      'id': 'log-1',
+      'title': 'Lunch',
+      'recipe_id': 'original',
+      'consumed_at': '2026-12-05T12:30:00Z',
+      'servings': '1.25',
+      'nutrition': nutrition,
+    },
+    'daily_nutrition': {...nutrition, 'total_calories': '140.50'},
+  };
+
+  Future<double> markEaten(PlannedMeal meal) async {
+    final result = await repository.markEaten(
+      planId: 'plan-1',
+      meal: meal,
+      consumedAt: DateTime(2026, 12, 5, 12, 30),
+      lifetime: storage.sessionLifetime,
+      cancelToken: CancelToken(),
+    );
+    return result.calories;
+  }
+
+  test(
+    'posts the saved assignment and local day and reads actual totals',
+    () async {
+      adapter.enqueue(FakeHttpResponse(statusCode: 200, body: eatenBody));
+      expect(await markEaten(replacementItem), 140.5);
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.uri.path, '/api/v2/meal-plans/plan-1/items/meal-1/eaten');
+      expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
+      expect(request.data, {
+        'planned_date': '2026-12-05',
+        'meal_type': 'lunch',
+        'recipe_id': 'original',
+        'planned_servings': '1.25',
+        'consumed_at': DateTime(2026, 12, 5, 12, 30).toUtc().toIso8601String(),
+        'day': {
+          'start': DateTime(2026, 12, 5).toUtc().toIso8601String(),
+          'end': DateTime(2026, 12, 6).toUtc().toIso8601String(),
+        },
+      });
+
+      final legacy = PlannedMeal.fromJson({
+        ...replacementItem.toJson(),
+        'id': 'meal-1',
+        'planned_servings': null,
+        'meal_type': 'brunch',
+      });
+      adapter.enqueue(FakeHttpResponse(statusCode: 200, body: eatenBody));
+      await markEaten(legacy);
+      expect(
+        adapter.requests.last.data,
+        containsPair('planned_servings', null),
+      );
+    },
+  );
+
+  test('rejects mismatched receipts and maps diary failures', () async {
+    for (final (status, body, failure) in [
+      (
+        200,
+        {...eatenBody, 'item_id': 'other'},
+        SavedMealPlanFailure.unexpected,
+      ),
+      (
+        200,
+        {...eatenBody, 'daily_nutrition': null},
+        SavedMealPlanFailure.unexpected,
+      ),
+      (404, {}, SavedMealPlanFailure.unavailable),
+      (409, {}, SavedMealPlanFailure.mealChanged),
+      (
+        422,
+        {
+          'detail': {'code': 'incomplete_recipe_nutrition'},
+        },
+        SavedMealPlanFailure.incompleteNutrition,
+      ),
+      (422, {}, SavedMealPlanFailure.invalidLog),
+      (429, {}, SavedMealPlanFailure.rateLimited),
+    ]) {
+      adapter.enqueue(FakeHttpResponse(statusCode: status, body: body));
+      await expectLater(markEaten(replacementItem), throwsA(failure));
+    }
+  });
+
   final replacementBody = {
     'preview_id': 'a' * 64,
     'item_id': 'meal-1',

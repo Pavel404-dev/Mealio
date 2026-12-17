@@ -1,0 +1,67 @@
+appId: com.mealio.app
+name: One saved dinner updates the day and survives reopening the plan
+---
+# Continue on today's two-meal plan saved by meal-plan-onboarding.
+# The other account's range is in the future and cannot be logged.
+- scrollUntilVisible:
+    element:
+      id: "saved-meal-plan-day-[0-9-]+"
+    direction: UP
+- assertVisible: '(?s)Planned nutrition for the day\nCalories \(kcal\): 288\.75\n.*'
+- assertNotVisible: '(?s)Nutrition logged for the day.*'
+- assertVisible: '(?s).*QA Dinner Bowl.*'
+- takeScreenshot: "15-before-logging-dinner"
+- tapOn:
+    text: "Ate as planned"
+    index: 0
+- runFlow: helpers/assert-logged-dinner.yaml
+- assertVisible: '(?s)Planned nutrition for the day\nCalories \(kcal\): 288\.75\n.*'
+- scrollUntilVisible:
+    element:
+      text: "In diary"
+    direction: DOWN
+- takeScreenshot: "16-dinner-logged"
+
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ".*Android Onboarding QA.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "meal-plan-card"
+    direction: DOWN
+- tapOn:
+    id: "meal-plan-card"
+- tapOn:
+    id: "meal-plan-open-saved"
+- extendedWaitUntil:
+    visible:
+      id: "saved-meal-plan-item-[0-9a-f-]+"
+    timeout: 20000
+- tapOn:
+    id: "saved-meal-plan-item-[0-9a-f-]+"
+- runFlow: helpers/assert-logged-dinner.yaml
+- scrollUntilVisible:
+    element:
+      text: "In diary"
+    direction: DOWN
+- takeScreenshot: "17-dinner-reopened"
+
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ".*Android Onboarding QA.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: '(?s)Food diary\n.*'
+    direction: DOWN
+- tapOn: '(?s)Food diary\n.*'
+- runFlow: helpers/assert-logged-dinner.yaml
+- assertVisible: '(?s)QA Dinner Bowl\n.*Servings 1\nCalories \(kcal\): 206\.25'
+- assertNotVisible:
+    text: '(?s)QA Dinner Bowl\n.*'
+    index: 1
+- assertNotVisible: '(?s).*QA Lunch Bowl.*'
+- takeScreenshot: "18-diary-one-dinner"

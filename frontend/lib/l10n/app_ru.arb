@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Выберите будущий приём пищи, чтобы посмотреть замену.",
+  "mealPlanReplacementIneligible": "Заменить можно только будущий приём пищи, которого ещё нет в дневнике.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,13 +516,33 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "Предпросмотр устарел. Обновите план и откройте новый предпросмотр.",
+  "mealPlanReplacementChanged": "Предпросмотр устарел. Обновите план.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },
   "mealPlanRefreshPlan": "Обновить план",
   "@mealPlanRefreshPlan": {
     "description": "mealPlanRefreshPlan"
+  },
+  "mealPlanMarkEaten": "Съел по плану",
+  "@mealPlanMarkEaten": {
+    "description": "mealPlanMarkEaten"
+  },
+  "mealPlanLogged": "В дневнике",
+  "@mealPlanLogged": {
+    "description": "mealPlanLogged"
+  },
+  "mealPlanPlannedTotals": "КБЖУ по плану на день",
+  "@mealPlanPlannedTotals": {
+    "description": "mealPlanPlannedTotals"
+  },
+  "mealPlanMealChanged": "Приём пищи изменился. Проверьте обновлённый план.",
+  "@mealPlanMealChanged": {
+    "description": "mealPlanMealChanged"
+  },
+  "mealPlanInvalidLog": "Проверьте дату приёма пищи и попробуйте снова.",
+  "@mealPlanInvalidLog": {
+    "description": "mealPlanInvalidLog"
   },
   "mealPlanDailyTotals": "КБЖУ на день",
   "@mealPlanDailyTotals": {
