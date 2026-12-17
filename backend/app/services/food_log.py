@@ -201,7 +201,7 @@ class FoodLogService:
         async with nutrition_transaction(self.db):
             # Lock the assignment before looking for a receipt. A second device
             # can send a different consumption time for the very same meal.
-            item = await MealPlansRepository(self.db).get_item_for_logging(
+            item = await MealPlansRepository(self.db).get_item_for_update(
                 user_id=user_id, meal_plan_id=meal_plan_id, item_id=item_id
             )
             if item is None:

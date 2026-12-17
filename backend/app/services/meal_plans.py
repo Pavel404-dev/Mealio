@@ -344,7 +344,8 @@ class MealPlansService:
             meal_plan_id=meal_plan_id,
         )
 
-        item = await self.repository.get_item_by_id(
+        item = await self.repository.get_item_for_update(
+            user_id=user_id,
             meal_plan_id=meal_plan.id,
             item_id=item_id,
         )
@@ -382,6 +383,20 @@ class MealPlansService:
             meal_type=meal_type,
             exclude_item_id=item.id,
         )
+
+        # Check the link after locking the same assignment as mark_eaten.
+        # Re-saving the current values is harmless, including a normalized label.
+        changes = data.model_dump(exclude_unset=True)
+        if "meal_type" in changes:
+            changes["meal_type"] = meal_type
+        if any(getattr(item, key) != value for key, value in changes.items()):
+            logged = await self.repository.logged_items(
+                user_id=user_id, meal_plan_id=meal_plan.id
+            )
+            if item.id in logged:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, "Meal plan item already logged"
+                )
 
         try:
             return await self.repository.update_item(

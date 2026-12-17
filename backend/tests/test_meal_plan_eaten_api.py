@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.repositories.meal_plans import MealPlansRepository
 from app.schemas.food_log import PlannedMealLogCreate
 from app.services import nutrition_transaction
 from app.services.food_log import FoodLogService
@@ -136,6 +137,87 @@ async def test_parallel_devices_and_retries_log_one_whole_recipe(client, monkeyp
         "nutrition": receipt["daily_nutrition"],
     }
     assert (await client.post(url, headers=owner, json=payload)).json() == receipt
+
+
+@pytest.mark.parametrize("version", [V1, V2])
+async def test_manual_edits_cannot_transfer_a_diary_mark(client, version):
+    _, owner = await create_authenticated_user(client)
+    _, other = await create_authenticated_user(client)
+    plan = await _plan(client, owner, await _simple_recipe(client, owner))
+    meal = plan["items"][0]
+    mark_url, payload = _mark(meal)
+    edit_url = f"{version}/{plan['id']}/items/{meal['id']}"
+    receipt = (await client.post(mark_url, headers=owner, json=payload)).json()
+    replacement = {"recipe_id": await _simple_recipe(client, owner, calories="300")}
+    assert (
+        await client.patch(edit_url, headers=other, json=replacement)
+    ).status_code == 404
+
+    same = {"meal_type": " LUNCH "} if version == V1 else {"planned_servings": 1.25}
+    assert (await client.patch(edit_url, headers=owner, json=same)).status_code == 200
+    edits = [replacement, {"meal_type": "dinner"}, {"planned_date": "2026-12-07"}]
+    if version == V2:
+        edits.extend([{"planned_servings": "2"}, {"planned_servings": None}])
+    for edit in edits:
+        response = await client.patch(edit_url, headers=owner, json=edit)
+        assert response.status_code == 409, edit
+
+    detail = await get_json(client, f"{V2}/{plan['id']}", owner, include_food_log=True)
+    entry = receipt["entry"]
+    assert detail["items"] == [{**meal, "food_log_entry_id": entry["id"]}]
+    assert (await client.post(mark_url, headers=owner, json=payload)).json() == receipt
+    assert await _day(client, owner) == {
+        "entries": [entry],
+        "nutrition": receipt["daily_nutrition"],
+    }
+
+    assert (
+        await client.delete(f"{DIARY}/v2/{entry['id']}", headers=owner)
+    ).status_code == 204
+    updated = await client.patch(edit_url, headers=owner, json=replacement)
+    assert updated.status_code == 200
+    assert updated.json()["recipe_id"] == replacement["recipe_id"]
+    assert (await client.post(mark_url, headers=owner, json=payload)).status_code == 409
+    assert await _day(client, owner) == {"entries": [], "nutrition": ZERO}
+
+
+async def test_concurrent_manual_edit_and_mark_cannot_both_win(client, monkeypatch):
+    _, owner = await create_authenticated_user(client)
+    plan = await _plan(client, owner, await _simple_recipe(client, owner))
+    meal = plan["items"][0]
+    url, payload = _mark(meal)
+    edit_url = f"{V2}/{plan['id']}/items/{meal['id']}"
+    replacement = await _simple_recipe(client, owner, calories="300")
+    barrier = asyncio.Barrier(2)
+    lock = MealPlansRepository.get_item_for_update
+
+    async def synchronized_lock(self, **kwargs):
+        await barrier.wait()
+        return await lock(self, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MealPlansRepository, "get_item_for_update", synchronized_lock)
+        marked, edited = await asyncio.wait_for(
+            asyncio.gather(
+                client.post(url, headers=owner, json=payload),
+                client.patch(edit_url, headers=owner, json={"recipe_id": replacement}),
+            ),
+            timeout=15,
+        )
+    assert sorted([marked.status_code, edited.status_code]) == [200, 409]
+    saved = await get_json(client, f"{V2}/{plan['id']}", owner, include_food_log=True)
+    if marked.status_code == 200:
+        entry = marked.json()["entry"]
+        assert saved["items"] == [{**meal, "food_log_entry_id": entry["id"]}]
+        assert await _day(client, owner) == {
+            "entries": [entry],
+            "nutrition": marked.json()["daily_nutrition"],
+        }
+    else:
+        assert saved["items"] == [
+            {**meal, "recipe_id": replacement, "food_log_entry_id": None}
+        ]
+        assert await _day(client, owner) == {"entries": [], "nutrition": ZERO}
 
 
 async def test_private_plan_item_stale_card_and_invalid_day_do_not_write(client):

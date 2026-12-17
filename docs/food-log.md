@@ -123,6 +123,10 @@ example shows lunch in Prague on the day the clocks go back.
   the old assignment returns 409. Replaying an already applied replacement
   returns its receipt without changing the meal. Deleting the linked entry
   restores the normal date and slot eligibility rules.
+- Manual item edits in v1 and v2 lock the same assignment as the mark.
+  Changing a linked recipe, date, meal type or planned portion returns 409.
+  Saving the same values still succeeds. Delete the diary entry first to
+  change the assignment. If the edit wins a race, the stale mark returns 409.
 
 ## QA example
 
