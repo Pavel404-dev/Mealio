@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Ak chcete zobraziť náhradu, vyberte budúce jedlo.",
+  "mealPlanReplacementIneligible": "Nahradiť môžete len budúce jedlo, ktoré ešte nie je v denníku.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,7 +516,7 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "Náhľad už nie je aktuálny. Obnovte plán a otvorte nový náhľad.",
+  "mealPlanReplacementChanged": "Náhľad už nie je aktuálny. Obnovte plán.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },

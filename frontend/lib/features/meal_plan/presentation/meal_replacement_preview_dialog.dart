@@ -113,6 +113,10 @@ class _MealReplacementPreviewDialogState
       lifetime: widget.lifetime,
     ));
     final preview = ref.watch(request);
+    // Another device can log the meal even before this preview opens.
+    final stalePreview =
+        preview.asError?.error == SavedMealPlanFailure.ineligibleReplacement;
+    final refreshOnClose = stalePreview || _saveError != null;
     final canRetryPreview = switch (preview.asError?.error) {
       SavedMealPlanFailure.connection ||
       SavedMealPlanFailure.rateLimited ||
@@ -122,7 +126,7 @@ class _MealReplacementPreviewDialogState
     final saving = _saveToken != null;
     final proposal = preview.isLoading ? null : preview.asData?.value;
     return PopScope<MealReplacementOutcome>(
-      canPop: !saving && _saveError == null,
+      canPop: !saving && !refreshOnClose,
       child: AlertDialog(
         scrollable: true,
         title: Text(l10n.mealPlanReplacementPreview),
@@ -168,11 +172,11 @@ class _MealReplacementPreviewDialogState
           TextButton(
             onPressed: saving
                 ? null
-                : () => Navigator.of(context).pop(
-                    _saveError == null ? null : MealReplacementOutcome.refresh,
-                  ),
+                : () => Navigator.of(
+                    context,
+                  ).pop(refreshOnClose ? MealReplacementOutcome.refresh : null),
             child: Text(
-              _needsRefresh
+              stalePreview || _needsRefresh
                   ? l10n.mealPlanRefreshPlan
                   : MaterialLocalizations.of(context).closeButtonLabel,
             ),

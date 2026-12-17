@@ -115,6 +115,14 @@ example shows lunch in Prague on the day the clocks go back.
   `include_food_log`, the existing response is unchanged. Reopening a marked
   day loads the actual totals from the diary. Moving a diary entry to another
   day keeps the link and moves its contribution with it.
+- A linked item cannot be replaced, even when its local diary date is still
+  in the future in UTC. Both a new replacement preview and confirmation of
+  an older proposal return 409. Flutter offers **Refresh plan** to show the
+  current assignment and actual totals. Confirmation checks the link under
+  the same writer lock as the mark. If replacement wins first, a mark with
+  the old assignment returns 409. Replaying an already applied replacement
+  returns its receipt without changing the meal. Deleting the linked entry
+  restores the normal date and slot eligibility rules.
 
 ## QA example
 

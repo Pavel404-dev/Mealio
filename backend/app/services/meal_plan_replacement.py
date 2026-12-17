@@ -96,6 +96,13 @@ class MealPlanReplacementService:
         self, plan: MealPlan, item: MealPlanItem, *, confirm: bool = False
     ) -> MealPlanReplacementPreview | None:
         _validate_future_slot(item)
+        # The local diary day may already have started while UTC is still
+        # yesterday. Confirm rechecks this under the same lock as mark_eaten.
+        logged = await self.plans.logged_items(
+            user_id=plan.user_id, meal_plan_id=plan.id
+        )
+        if item.id in logged:
+            raise HTTPException(status.HTTP_409_CONFLICT, REPLACEMENT_CHANGED)
         meal_type = cast(MealSlot, item.meal_type)
 
         # Take the other meals' exact nutrition from the saved plan snapshot.

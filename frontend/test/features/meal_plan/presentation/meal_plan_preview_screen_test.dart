@@ -1047,6 +1047,82 @@ void main() {
     },
   );
 
+  testWidgets('refreshes a meal logged elsewhere before replacement preview', (
+    tester,
+  ) async {
+    const plan = '/api/v2/meal-plans/$_savedPlanId';
+    final date = DateTime.now().toUtc().add(const Duration(days: 1));
+    final day = date.toIso8601String().split('T').first;
+    var logged = false;
+    adapter.responseHandler = (request) {
+      expect(request.method, 'GET');
+      switch (request.uri.path) {
+        case plan:
+          return FakeHttpResponse(
+            statusCode: 200,
+            body: {
+              'id': _savedPlanId,
+              'title': 'Menu',
+              'start_date': day,
+              'items': [
+                {
+                  'id': 'lunch',
+                  'planned_date': day,
+                  'meal_type': 'lunch',
+                  'recipe_id': _recipeId,
+                  'food_log_entry_id': logged ? 'receipt' : null,
+                },
+              ],
+              'daily_nutrition': [],
+            },
+          );
+        case '/api/v1/recipes/$_recipeId':
+          return FakeHttpResponse(
+            statusCode: 200,
+            body: recipeJson(id: _recipeId, title: 'Original lunch'),
+          );
+        case '$plan/items/lunch/replacement-preview':
+          logged = true;
+          return const FakeHttpResponse(statusCode: 409, body: {});
+        case '/api/v1/food-log/v3':
+          return FakeHttpResponse(
+            statusCode: 200,
+            body: {
+              'entries': [
+                {
+                  'id': 'receipt',
+                  'title': 'Original lunch',
+                  'consumed_at': date.toIso8601String(),
+                  'servings': '1',
+                  'nutrition': nutritionJson('103.13'),
+                },
+              ],
+              'nutrition': nutritionJson('103.13'),
+            },
+          );
+        default:
+          fail('Unexpected ${request.uri.path}');
+      }
+    };
+    await pumpApp(tester);
+    GoRouter.of(
+      tester.element(key('home-screen')),
+    ).go('/meal-plan/saved/$_savedPlanId');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview replacement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm replacement'), findsNothing);
+    expect(find.textContaining('not in your diary'), findsOneWidget);
+    expect(find.text('Refresh plan'), findsOneWidget);
+    await tester.tap(find.text('Refresh plan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Original lunch'), findsOneWidget);
+    expect(find.text('In diary'), findsOneWidget);
+    expect(find.text('Preview replacement'), findsNothing);
+    expect(find.text('Calories (kcal): 103.13'), findsOneWidget);
+    expect(find.text('Replacement saved.'), findsNothing);
+  });
+
   for (final stale in [false, true]) {
     testWidgets(
       stale

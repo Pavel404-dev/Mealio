@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Выберите будущий приём пищи, чтобы посмотреть замену.",
+  "mealPlanReplacementIneligible": "Заменить можно только будущий приём пищи, которого ещё нет в дневнике.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,7 +516,7 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "Предпросмотр устарел. Обновите план и откройте новый предпросмотр.",
+  "mealPlanReplacementChanged": "Предпросмотр устарел. Обновите план.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },

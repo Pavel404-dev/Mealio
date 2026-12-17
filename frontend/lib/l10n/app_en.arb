@@ -496,7 +496,7 @@
   "@mealPlanProjectedDailyNutrition": {
     "description": "mealPlanProjectedDailyNutrition"
   },
-  "mealPlanReplacementIneligible": "Choose a future meal to preview a replacement.",
+  "mealPlanReplacementIneligible": "You can only replace future meals that are not in your diary.",
   "@mealPlanReplacementIneligible": {
     "description": "mealPlanReplacementIneligible"
   },
@@ -516,7 +516,7 @@
   "@mealPlanReplacementSaved": {
     "description": "mealPlanReplacementSaved"
   },
-  "mealPlanReplacementChanged": "This preview is out of date. Refresh the plan and open a new preview.",
+  "mealPlanReplacementChanged": "This preview is out of date. Refresh the plan.",
   "@mealPlanReplacementChanged": {
     "description": "mealPlanReplacementChanged"
   },
