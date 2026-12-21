@@ -166,7 +166,9 @@ async def preview(monkeypatch):
 
     monkeypatch.setattr(AIMealPlanPreviewLimitsRepository, "reserve", reserve)
     monkeypatch.setitem(
-        app.dependency_overrides, get_current_user, lambda: SimpleNamespace(id=user_id)
+        app.dependency_overrides,
+        get_current_user,
+        lambda: SimpleNamespace(id=user_id, email_verification_required=False),
     )
     monkeypatch.setitem(app.dependency_overrides, get_db, lambda: db)
     monkeypatch.setitem(
@@ -903,7 +905,9 @@ async def test_authentication_precedes_provider_configuration():
 
 async def test_recipe_model_setting_alone_does_not_enable_plan_generation(monkeypatch):
     monkeypatch.setitem(
-        app.dependency_overrides, get_current_user, lambda: SimpleNamespace(id=uuid4())
+        app.dependency_overrides,
+        get_current_user,
+        lambda: SimpleNamespace(id=uuid4(), email_verification_required=False),
     )
     monkeypatch.setitem(app.dependency_overrides, get_db, lambda: object())
     monkeypatch.setattr(

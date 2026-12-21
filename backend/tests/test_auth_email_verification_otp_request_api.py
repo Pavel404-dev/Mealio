@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_email_verification_otp_mailer
+from app.core.config import get_settings
 from app.main import app
 from app.models.email_otp_challenge import EmailOtpChallenge, EmailOtpPurpose
 from app.models.user import User
@@ -61,7 +62,9 @@ async def test_otp_request_has_same_contract_for_all_account_states(
     client: AsyncClient,
     db_session: AsyncSession,
     caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(get_settings(), "email_otp_resend_cooldown_seconds", 37)
     mailer = FakeEmailVerificationOtpMailer()
     _use_fake_mailer(mailer)
     await _register_user(client, email="otp-request@example.com")
@@ -114,6 +117,8 @@ async def test_otp_request_has_same_contract_for_all_account_states(
     assert unknown_response.status_code == 202
     assert verified_response.json() == unknown_response.json()
     assert verified_response.json() == unverified_response.json()
+    for response in (unverified_response, verified_response, unknown_response):
+        assert response.headers["Retry-After"] == "37"
     assert len(mailer.calls) == 1
 
     challenge_count = await db_session.scalar(select(func.count(EmailOtpChallenge.id)))
@@ -140,6 +145,11 @@ async def test_otp_request_cooldown_keeps_generic_response_and_skips_delivery(
     assert first.status_code == 202
     assert second.status_code == 202
     assert first.json() == second.json() == {"message": GENERIC_MESSAGE}
+    assert (
+        first.headers["Retry-After"]
+        == second.headers["Retry-After"]
+        == str(get_settings().email_otp_resend_cooldown_seconds)
+    )
     assert len(mailer.calls) == 1
 
 

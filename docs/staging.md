@@ -110,6 +110,7 @@ resolved variables into logs, issues, screenshots, or chat.
 | `MAILTRAP_API_TOKEN` | Secret API token from the controlled Mailtrap sandbox |
 | `MAILTRAP_SANDBOX_ID` | Numeric ID of the controlled Mailtrap sandbox |
 | `SMTP_FROM_EMAIL` | Sender address used by both Mailtrap API and SMTP delivery |
+| `LEGACY_REGISTRATION_ENABLED` | Keep false for the [new registration flow](../backend/README.md#registration-rollout). Update old sign-up clients before rollout. |
 | `EMAIL_VERIFICATION_URL_BASE` | Controlled staging-client destination for verification links |
 | `OPENAI_API_KEY` | Project key for the meal-plan preview. The IaC exposes it as `OPENAI_MEAL_PLAN_API_KEY` on the backend. |
 | `PORT` | Supplied at runtime by Railway; consumed by the Dockerfile command |

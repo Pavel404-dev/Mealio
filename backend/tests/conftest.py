@@ -28,6 +28,8 @@ if not TEST_DATABASE_URL:
     )
 
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# Exercise legacy API compatibility explicitly. Beta registration tests cover retirement.
+os.environ["LEGACY_REGISTRATION_ENABLED"] = "true"
 os.environ.setdefault(
     "JWT_SECRET_KEY",
     "test_mealio_secret_key_with_more_than_32_chars",

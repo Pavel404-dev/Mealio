@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.deps import PRODUCT_ACCESS_RESPONSES, get_product_user
 from app.api.v1.endpoints import (
     auth,
     food_log,
@@ -16,12 +17,19 @@ from app.api.v1.endpoints import (
 api_router = APIRouter(prefix="/api/v1")
 
 api_router.include_router(auth.router)
+# Ingredient reads are public. The ingredient write routes check product access.
 api_router.include_router(ingredients.router)
-api_router.include_router(pantry.router)
-api_router.include_router(recipes.router)
-api_router.include_router(food_log.router)
-api_router.include_router(meal_plan_items.router)
-api_router.include_router(meal_plans.router)
-api_router.include_router(meal_plan_summaries.router)
-api_router.include_router(shopping_list.router)
-api_router.include_router(user_preferences.router)
+
+product_router = APIRouter(
+    dependencies=[Depends(get_product_user)],
+    responses=PRODUCT_ACCESS_RESPONSES,
+)
+product_router.include_router(pantry.router)
+product_router.include_router(recipes.router)
+product_router.include_router(food_log.router)
+product_router.include_router(meal_plan_items.router)
+product_router.include_router(meal_plans.router)
+product_router.include_router(meal_plan_summaries.router)
+product_router.include_router(shopping_list.router)
+product_router.include_router(user_preferences.router)
+api_router.include_router(product_router)

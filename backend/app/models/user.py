@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import Boolean, DateTime, String, false, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,6 +38,15 @@ class User(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+
+    # Persist the enrollment policy across confirmation and future email changes.
+    require_verified_email: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false()
+    )
+
+    @property
+    def email_verification_required(self) -> bool:
+        return self.require_verified_email and self.email_verified_at is None
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

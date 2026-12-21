@@ -6,7 +6,7 @@ from pydantic import AfterValidator
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import PRODUCT_ACCESS_RESPONSES, get_product_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.ingredient import IngredientCreate, IngredientRead, IngredientUpdate
@@ -38,10 +38,11 @@ async def list_ingredients(
     "",
     response_model=IngredientRead,
     status_code=status.HTTP_201_CREATED,
+    responses=PRODUCT_ACCESS_RESPONSES,
 )
 async def create_ingredient(
     payload: IngredientCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_product_user),
     db: AsyncSession = Depends(get_db),
 ):
     service = IngredientsService(db)
@@ -57,11 +58,15 @@ async def get_ingredient(
     return await service.get_ingredient(ingredient_id)
 
 
-@router.patch("/{ingredient_id}", response_model=IngredientRead)
+@router.patch(
+    "/{ingredient_id}",
+    response_model=IngredientRead,
+    responses=PRODUCT_ACCESS_RESPONSES,
+)
 async def update_ingredient(
     ingredient_id: uuid.UUID,
     payload: IngredientUpdate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_product_user),
     db: AsyncSession = Depends(get_db),
 ):
     service = IngredientsService(db)
@@ -71,10 +76,11 @@ async def update_ingredient(
 @router.delete(
     "/{ingredient_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    responses=PRODUCT_ACCESS_RESPONSES,
 )
 async def delete_ingredient(
     ingredient_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_product_user),
     db: AsyncSession = Depends(get_db),
 ):
     service = IngredientsService(db)

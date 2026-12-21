@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -95,20 +96,24 @@ class UsersRepository:
         email: str,
         full_name: str | None,
         password_hash: str,
+        require_verified_email: bool = False,
     ) -> User:
-        user = User(
-            email=email.strip().lower(),
-            full_name=full_name,
-            password_hash=password_hash,
-            email_verified_at=None,
+        # Let PostgreSQL arbitrate simultaneous registrations. Do not turn
+        # unrelated integrity failures into a successful, silent retry.
+        statement = (
+            insert(User)
+            .values(
+                email=email.strip().lower(),
+                full_name=full_name,
+                password_hash=password_hash,
+                require_verified_email=require_verified_email,
+            )
+            .on_conflict_do_nothing(index_elements=[User.email])
+            .returning(User)
         )
-        self.db.add(user)
-
-        try:
-            await self.db.flush()
-        except IntegrityError as exc:
-            raise DuplicateResourceError("User with this email already exists") from exc
-
+        user = (await self.db.execute(statement)).scalar_one_or_none()
+        if user is None:
+            raise DuplicateResourceError("User with this email already exists")
         return user
 
     async def create_registered(

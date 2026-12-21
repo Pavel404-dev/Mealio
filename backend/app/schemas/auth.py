@@ -8,6 +8,9 @@ from pydantic import (
     SecretStr,
     field_validator,
 )
+from pydantic_core import PydanticCustomError
+
+from app.core.password_policy import is_common_password
 
 PASSWORD_MIN_LENGTH = 15
 PASSWORD_MAX_LENGTH = 128
@@ -21,8 +24,14 @@ def _normalize_email(value: Any) -> Any:
 
 
 def _validate_new_password(value: SecretStr) -> SecretStr:
-    if not value.get_secret_value().strip():
+    password = value.get_secret_value()
+    if not password.strip():
         raise ValueError("Password cannot contain only whitespace")
+    if is_common_password(password):
+        raise PydanticCustomError(
+            "password_too_common",
+            "This password is too common. Choose a different password.",
+        )
 
     return value
 
@@ -58,7 +67,7 @@ class UserRegister(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def reject_whitespace_only_password(
+    def validate_new_password(
         cls,
         value: SecretStr,
     ) -> SecretStr:
@@ -194,7 +203,7 @@ class PasswordResetConfirm(BaseModel):
 
     @field_validator("new_password")
     @classmethod
-    def reject_whitespace_only_password(
+    def validate_new_password(
         cls,
         value: SecretStr,
     ) -> SecretStr:
@@ -248,7 +257,7 @@ class PasswordResetOtpConfirm(BaseModel):
 
     @field_validator("new_password")
     @classmethod
-    def reject_whitespace_only_password(
+    def validate_new_password(
         cls,
         value: SecretStr,
     ) -> SecretStr:

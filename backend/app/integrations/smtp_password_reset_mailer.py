@@ -1,5 +1,6 @@
 import smtplib
 import ssl
+from email.headerregistry import Address
 from email.message import EmailMessage
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -38,13 +39,15 @@ class SmtpPasswordResetMailer(PasswordResetMailer):
     ) -> None:
         reset_url = self._build_reset_url(reset_token.get_secret_value())
         message = EmailMessage()
-        message["Subject"] = "Reset your Mealio password"
-        message["From"] = self._from_email
+        message["Subject"] = "Reset your Tarelino password"
+        message["From"] = Address(display_name="Tarelino", addr_spec=self._from_email)
         message["To"] = recipient_email
         message.set_content(
-            "We received a request to reset your Mealio password.\n\n"
-            f"Reset your password: {reset_url}\n\n"
-            "If you did not request this change, you can ignore this email."
+            "Open this link to choose a new password for Tarelino.\n\n"
+            f"{reset_url}\n\n"
+            'If the link has expired, open Tarelino, tap "Forgot password?" '
+            "and request a new link or code.\n\n"
+            "If you did not request a password reset, ignore this email."
         )
 
         with smtplib.SMTP(

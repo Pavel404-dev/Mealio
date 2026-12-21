@@ -50,6 +50,11 @@ def test_mailtrap_api_mailer_sends_verification_link(
     assert headers["Api-Token"] == "test-api-token"
     payload = captured["json"]
     assert isinstance(payload, dict)
+    assert payload["from"] == {"email": "no-reply@example.com", "name": "Tarelino"}
+    assert payload["subject"] == "Verify your email for Tarelino"
+    assert "Tarelino" in str(payload["text"])
+    assert "request a new link" in str(payload["text"])
+    assert "If you did not" in str(payload["text"])
     assert payload["to"] == [{"email": "person@example.com"}]
     assert "verification-secret" in str(payload["text"])
     assert "test-api-token" not in str(payload)
@@ -78,6 +83,11 @@ def test_mailtrap_api_mailer_sends_verification_otp(
 
     payload = captured["json"]
     assert isinstance(payload, dict)
+    assert payload["from"] == {"email": "no-reply@example.com", "name": "Tarelino"}
+    assert payload["subject"] == "Your Tarelino verification code"
+    assert "Tarelino" in str(payload["text"])
+    assert "request a new code" in str(payload["text"])
+    assert "If you did not" in str(payload["text"])
     assert "123456" in str(payload["text"])
     assert "2026-09-16 14:30 UTC" in str(payload["text"])
 
@@ -106,7 +116,11 @@ def test_mailtrap_api_mailer_sends_password_reset_link(
     assert captured["url"] == "https://sandbox.api.mailtrap.io/api/send/4912297"
     payload = captured["json"]
     assert isinstance(payload, dict)
-    assert payload["subject"] == "Reset your Mealio password"
+    assert payload["from"] == {"email": "no-reply@example.com", "name": "Tarelino"}
+    assert payload["subject"] == "Reset your Tarelino password"
+    assert "Tarelino" in str(payload["text"])
+    assert "request a new link" in str(payload["text"])
+    assert "If you did not" in str(payload["text"])
     assert payload["to"] == [{"email": "person@example.com"}]
     assert "password-reset-secret" in str(payload["text"])
     assert "https://staging.example.com/reset-password" in str(payload["text"])
@@ -135,7 +149,11 @@ def test_mailtrap_api_mailer_sends_password_reset_otp(
 
     payload = captured["json"]
     assert isinstance(payload, dict)
-    assert payload["subject"] == "Reset your Mealio password"
+    assert payload["from"] == {"email": "no-reply@example.com", "name": "Tarelino"}
+    assert payload["subject"] == "Your Tarelino password reset code"
+    assert "Tarelino" in str(payload["text"])
+    assert "request a new code" in str(payload["text"])
+    assert "If you did not" in str(payload["text"])
     assert "654321" in str(payload["text"])
     assert "2026-09-16 15:30 UTC" in str(payload["text"])
 

@@ -121,37 +121,44 @@ class AuthService:
         )
 
     async def register_user(self, data: UserRegister) -> RegistrationResult:
-        plain_password = data.password.get_secret_value()
-        password_hash = await run_in_threadpool(
-            hash_password,
-            plain_password,
-        )
-
-        try:
-            async with self.db.begin():
-                existing_user = await self.repository.get_by_email(str(data.email))
-
-                if existing_user is not None:
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail="User with this email already exists",
-                    )
-
-                user = await self.repository.add_registered(
-                    email=str(data.email),
-                    full_name=data.full_name,
-                    password_hash=password_hash,
-                )
-                delivery = self._add_email_verification_token(
-                    user=user,
-                    now=datetime.now(UTC),
-                )
-        except DuplicateResourceError as exc:
+        result = await self._create_registration(data, require_verified_email=False)
+        if result is None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=str(exc),
-            ) from exc
+                detail="User with this email already exists",
+            )
+        return result
 
+    async def request_registration(
+        self, data: UserRegister
+    ) -> EmailVerificationDelivery | None:
+        result = await self._create_registration(data, require_verified_email=True)
+        return result.delivery if result else None
+
+    async def _create_registration(
+        self, data: UserRegister, *, require_verified_email: bool
+    ) -> RegistrationResult | None:
+        # Do the same expensive work before checking either address. A retry
+        # must not change a password, invalidate a link, or queue more mail.
+        password_hash = await run_in_threadpool(
+            hash_password, data.password.get_secret_value()
+        )
+        email = str(data.email)
+        async with self.db.begin():
+            if await self.repository.get_by_email(email) is not None:
+                return None
+            try:
+                user = await self.repository.add_registered(
+                    email=email,
+                    full_name=data.full_name,
+                    password_hash=password_hash,
+                    require_verified_email=require_verified_email,
+                )
+            except DuplicateResourceError:
+                return None
+            delivery = self._add_email_verification_token(
+                user=user, now=datetime.now(UTC)
+            )
         return RegistrationResult(user=user, delivery=delivery)
 
     async def login_user(

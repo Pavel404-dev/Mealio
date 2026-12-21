@@ -67,12 +67,12 @@ class MailtrapApiMailer:
         )
         self._send(
             recipient_email=recipient_email,
-            subject="Verify your Mealio email",
+            subject="Verify your email for Tarelino",
             text=(
-                "Verify your email address to complete your Mealio account "
-                "setup.\n\n"
-                f"Verify your email: {verification_url}\n\n"
-                "If you did not create this account, you can ignore this email."
+                "Open this link to verify your email address in Tarelino.\n\n"
+                f"{verification_url}\n\n"
+                "If the link has expired, open Tarelino and request a new link or code.\n\n"
+                "If you did not request verification, ignore this email."
             ),
         )
 
@@ -92,13 +92,13 @@ class MailtrapApiMailer:
         try:
             self._send(
                 recipient_email=recipient_email,
-                subject="Verify your Mealio email",
+                subject="Your Tarelino verification code",
                 text=(
-                    "Use this six-digit code to verify your email address in "
-                    "Mealio.\n\n"
+                    "Enter this six-digit code in Tarelino to verify your email address.\n\n"
                     f"{code}\n\n"
-                    f"This code expires at {expiration}.\n\n"
-                    "If you did not request this code, you can ignore this email."
+                    f"This code expires at {expiration}. "
+                    "If it has expired, request a new code in the app.\n\n"
+                    "Never share this code. If you did not request it, ignore this email."
                 ),
             )
         except MailtrapApiDeliveryError:
@@ -122,11 +122,13 @@ class MailtrapApiMailer:
         )
         self._send(
             recipient_email=recipient_email,
-            subject="Reset your Mealio password",
+            subject="Reset your Tarelino password",
             text=(
-                "We received a request to reset your Mealio password.\n\n"
-                f"Reset your password: {reset_url}\n\n"
-                "If you did not request this change, you can ignore this email."
+                "Open this link to choose a new password for Tarelino.\n\n"
+                f"{reset_url}\n\n"
+                'If the link has expired, open Tarelino, tap "Forgot password?" '
+                "and request a new link or code.\n\n"
+                "If you did not request a password reset, ignore this email."
             ),
         )
 
@@ -146,12 +148,13 @@ class MailtrapApiMailer:
         try:
             self._send(
                 recipient_email=recipient_email,
-                subject="Reset your Mealio password",
+                subject="Your Tarelino password reset code",
                 text=(
-                    "Use this six-digit code to reset your Mealio password.\n\n"
+                    "Enter this six-digit code in Tarelino to reset your password.\n\n"
                     f"{code}\n\n"
-                    f"This code expires at {expiration}.\n\n"
-                    "If you did not request this change, you can ignore this email."
+                    f"This code expires at {expiration}. "
+                    "If it has expired, request a new code in the app.\n\n"
+                    "Never share this code. If you did not request it, ignore this email."
                 ),
             )
         except MailtrapApiDeliveryError:
@@ -168,7 +171,7 @@ class MailtrapApiMailer:
                     "User-Agent": "Mealio Backend",
                 },
                 json={
-                    "from": {"email": self._from_email, "name": "Mealio"},
+                    "from": {"email": self._from_email, "name": "Tarelino"},
                     "to": [{"email": recipient_email}],
                     "subject": subject,
                     "text": text,

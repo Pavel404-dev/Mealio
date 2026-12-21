@@ -47,6 +47,37 @@ Expected response:
 }
 ```
 
+## Registration rollout
+
+Apply Alembic revision `61eac74f2b86` before starting the updated API. Deploy it
+together with the matching Flutter client. The default `LEGACY_REGISTRATION_ENABLED=false`
+returns HTTP 410 on `POST /api/v1/auth/register`. Older clients need an update
+to sign up. Enabling the compatibility switch restores the old 201/409 distinction
+and creates accounts exempt from verification. Keep it disabled for external
+traffic. Existing accounts retain their previous access. Downgrade is blocked once
+any accounts are enrolled in the verification policy.
+
+- A valid `POST /api/v1/auth/registration-requests` returns the same HTTP 202
+  response for a new, pending or existing address. It creates no session.
+  A new account and its verification link commit together. Retrying after a
+  lost response preserves the original password and link. Manual resend is a
+  separate action. A forgotten original password requires password recovery.
+- `GET /api/v1/auth/me` includes `email_verification_required`. While true,
+  product endpoints and profile updates return HTTP 403 with that detail.
+  Session management, verification, recovery and public catalog reads remain
+  available. Confirmation unlocks the account on the next authorized request.
+- Verification email uses in-process background tasks. Monitor the
+  `verification_link_dispatch_failed` and `verification_code_dispatch_failed`
+  events. Provider acceptance does not guarantee inbox delivery. There is no
+  durable queue. The verification code request reports the same configured
+  cooldown in seconds via `Retry-After` on all accepted requests.
+- Registration and password reset screen new passwords against a small
+  [offline list](app/core/password_data/README.md). Sign-in accepts existing credentials.
+- Before a public rollout, bind activation to the current registration attempt
+  and define expiry for abandoned registrations. Only links and codes expire
+  today. A mailbox owner must not inadvertently activate credentials chosen by
+  somebody else. Verify real email delivery and platform link association.
+
 ## AI Recipe Generation
 
 The authenticated preview endpoint is:

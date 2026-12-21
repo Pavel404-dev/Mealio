@@ -1,6 +1,7 @@
 import smtplib
 import ssl
 from datetime import UTC, datetime
+from email.headerregistry import Address
 from email.message import EmailMessage
 
 from pydantic import SecretStr
@@ -46,14 +47,15 @@ class SmtpEmailVerificationOtpMailer(EmailVerificationOtpMailer):
         code = verification_code.get_secret_value()
         expiration = expires_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
         message = EmailMessage()
-        message["Subject"] = "Verify your Mealio email"
-        message["From"] = self._from_email
+        message["Subject"] = "Your Tarelino verification code"
+        message["From"] = Address(display_name="Tarelino", addr_spec=self._from_email)
         message["To"] = recipient_email
         message.set_content(
-            "Use this six-digit code to verify your email address in Mealio.\n\n"
+            "Enter this six-digit code in Tarelino to verify your email address.\n\n"
             f"{code}\n\n"
-            f"This code expires at {expiration}.\n\n"
-            "If you did not request this code, you can ignore this email."
+            f"This code expires at {expiration}. "
+            "If it has expired, request a new code in the app.\n\n"
+            "Never share this code. If you did not request it, ignore this email."
         )
 
         try:
