@@ -336,16 +336,24 @@ class SigningTests(unittest.TestCase):
 
         flag = define("TARELINO_STAGING_ALPHA=true")
         origin = define("API_BASE_URL=https://backend-staging-362e.up.railway.app")
-        phone = f"-Pdart-defines={flag},{origin}"
-        result = gradle(env, phone, "-PexpectPhoneAlpha=true",
-                        "-Ptarget-platform=android-arm64,android-arm")
-        self.assertEqual(result.returncode, 0, result.stderr.decode())
-        result = gradle(env, f"-Pdart-defines={flag}")
+        current = define("TARELINO_PHONE_ALPHA=true")
+        for mode in (flag, current):
+            phone = f"-Pdart-defines={mode},{origin}"
+            result = gradle(
+                env, phone, "-PexpectPhoneAlpha=true",
+                "-Ptarget-platform=android-arm64,android-arm",
+            )
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            result = gradle(env, f"-Pdart-defines={mode}")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"Phone Alpha requires", result.stderr)
+            result = gradle({**env, "MEALIO_QA_SIGNING": "true"}, phone)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"Phone Alpha cannot use", result.stderr)
+
+        result = gradle(env, f"-Pdart-defines={flag},{current},{origin}")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b"Phone Alpha requires", result.stderr)
-        result = gradle({**env, "MEALIO_QA_SIGNING": "true"}, phone)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b"Phone Alpha cannot use", result.stderr)
+        self.assertIn(b"Choose one phone Alpha API", result.stderr)
 
         env.update({name: self.env[name] for name in qa.SECRETS[1:]})
         env.update(

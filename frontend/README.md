@@ -224,6 +224,12 @@ flutter build apk --release --target-platform android-arm64,android-arm \
   --dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app
 ```
 
+After the new API is available on staging, replace the legacy flag above
+with `--dart-define=TARELINO_PHONE_ALPHA=true`. This preserves the same Android
+application ID and selects the standard `/auth/registration-requests` contract.
+The two flags are mutually exclusive. Verify against the matching API before
+retiring the old build. Changing the package name would install a second app.
+
 For an in-place Alpha update set a higher `--build-number` and sign with the
 same internal key. Do not commit keys or APKs. The CI QA key is separate.
 

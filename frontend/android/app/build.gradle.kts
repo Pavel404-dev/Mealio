@@ -17,7 +17,12 @@ val qaSigningEnabled = providers.environmentVariable("MEALIO_QA_SIGNING").orNull
 // Keep the sideloaded phone build separate from the QA package and emulator.
 val defines = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',')
 fun hasDefine(value: String) = Base64.getEncoder().encodeToString(value.toByteArray()) in defines
-val phoneAlpha = hasDefine("TARELINO_STAGING_ALPHA=true")
+// Preserve the installed package when the staging server switches to the
+// new registration API. Only the original staging flag selects the old API.
+val legacyAlpha = hasDefine("TARELINO_STAGING_ALPHA=true")
+val currentAlpha = hasDefine("TARELINO_PHONE_ALPHA=true")
+require(!(legacyAlpha && currentAlpha)) { "Choose one phone Alpha API" }
+val phoneAlpha = legacyAlpha || currentAlpha
 if (phoneAlpha) {
     require(!qaSigningEnabled) { "Phone Alpha cannot use the QA signing configuration" }
     require(hasDefine("API_BASE_URL=https://backend-staging-362e.up.railway.app")) {
