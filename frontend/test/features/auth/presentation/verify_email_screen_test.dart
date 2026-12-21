@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('If verification is needed, instructions have been sent.'),
+      find.text('Request received. Check your inbox and spam folder.'),
       findsOneWidget,
     );
   });
@@ -338,28 +338,44 @@ void main() {
     expect(find.byKey(const Key('verify-email-resend-button')), findsNothing);
   });
 
-  testWidgets('already verified authenticated user skips token confirmation', (
-    tester,
-  ) async {
-    useLargeTestSurface(tester);
-    const token = 'already-verified-token';
-    final repository = FakeAuthRepository(
-      restoreHandler: () async => verifiedUser(),
-    );
+  testWidgets(
+    'a verified session can continue without claiming a public link succeeded',
+    (tester) async {
+      useLargeTestSurface(tester);
+      const token = 'already-verified-token';
+      final repository = FakeAuthRepository(
+        restoreHandler: () async => verifiedUser(),
+      );
 
-    await tester.pumpWidget(createApp(repository));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(createApp(repository));
+      await tester.pumpAndSettle();
 
-    final context = tester.element(find.byKey(const Key('home-screen')));
-    GoRouter.of(
-      context,
-    ).go('/verify-email?token=${Uri.encodeQueryComponent(token)}');
-    await tester.pumpAndSettle();
+      final context = tester.element(find.byKey(const Key('home-screen')));
+      GoRouter.of(
+        context,
+      ).go('/verify-email?token=${Uri.encodeQueryComponent(token)}');
+      await tester.pumpAndSettle();
 
-    expect(find.text('Email verified'), findsOneWidget);
-    expect(repository.confirmEmailVerificationCalls, 0);
-    expect(find.textContaining(token), findsNothing);
-  });
+      expect(find.text('Check your account'), findsOneWidget);
+      expect(find.textContaining('sign out and open it again'), findsOneWidget);
+      expect(find.text(testAuthUser.email), findsOneWidget);
+      expect(find.text('Email verified'), findsNothing);
+      expect(find.byKey(const Key('milo-success')), findsNothing);
+      expect(
+        find.byKey(const Key('verify-email-logout-button')),
+        findsOneWidget,
+      );
+      expect(repository.confirmEmailVerificationCalls, 0);
+      expect(find.textContaining(token), findsNothing);
+      await tester.tap(
+        find.byKey(const Key('verify-email-account-return-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home-screen')), findsOneWidget);
+      expect(repository.logoutCalls, 0);
+      expect(repository.confirmEmailVerificationCalls, 0);
+    },
+  );
 
   testWidgets('authenticated pending user can refresh verification status', (
     tester,
@@ -424,35 +440,49 @@ void main() {
     expect(find.byKey(const Key('login-screen')), findsNothing);
   });
 
-  testWidgets('cold-start verified session skips consumed token confirmation', (
-    tester,
-  ) async {
-    useLargeTestSurface(tester);
-    const token = 'already-consumed-token';
-    final restoreCompleter = Completer<AuthUser?>();
-    final repository = FakeAuthRepository(
-      restoreHandler: () => restoreCompleter.future,
-    );
+  testWidgets(
+    'cold-start verified session can sign out and reopen an unbound link',
+    (tester) async {
+      useLargeTestSurface(tester);
+      const token = 'unbound-test-link';
+      final restoreCompleter = Completer<AuthUser?>();
+      final repository = FakeAuthRepository(
+        restoreHandler: () => restoreCompleter.future,
+      );
 
-    await tester.pumpWidget(createApp(repository));
-    await tester.pump();
+      await tester.pumpWidget(createApp(repository));
+      await tester.pump();
 
-    final context = tester.element(find.byKey(const Key('splash-screen')));
-    GoRouter.of(
-      context,
-    ).go('/verify-email?token=${Uri.encodeQueryComponent(token)}');
-    await tester.pump();
-    await tester.pump();
+      final context = tester.element(find.byKey(const Key('splash-screen')));
+      GoRouter.of(
+        context,
+      ).go('/verify-email?token=${Uri.encodeQueryComponent(token)}');
+      await tester.pump();
+      await tester.pump();
 
-    expect(repository.confirmEmailVerificationCalls, 0);
+      expect(repository.confirmEmailVerificationCalls, 0);
 
-    restoreCompleter.complete(verifiedUser());
-    await tester.pumpAndSettle();
+      restoreCompleter.complete(verifiedUser());
+      await tester.pumpAndSettle();
 
-    expect(repository.confirmEmailVerificationCalls, 0);
-    expect(find.text('Email verified'), findsOneWidget);
-    expect(find.textContaining(token), findsNothing);
-  });
+      expect(repository.confirmEmailVerificationCalls, 0);
+      expect(find.text('Check your account'), findsOneWidget);
+      expect(find.text(testAuthUser.email), findsOneWidget);
+      expect(find.text('Email verified'), findsNothing);
+      expect(find.textContaining(token), findsNothing);
+      await tester.tap(find.byKey(const Key('verify-email-logout-button')));
+      await tester.pumpAndSettle();
+      expect(repository.logoutCalls, 1);
+      expect(repository.confirmEmailVerificationCalls, 0);
+
+      final login = tester.element(find.byKey(const Key('login-screen')));
+      GoRouter.of(login).go('/verify-email?token=$token');
+      await tester.pumpAndSettle();
+      expect(repository.confirmEmailVerificationCalls, 1);
+      expect(find.text('Email verified'), findsOneWidget);
+      expect(find.text(testAuthUser.email), findsNothing);
+    },
+  );
 
   testWidgets('OTP mode is explicit and switching performs no requests', (
     tester,
@@ -519,7 +549,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('If verification is needed, a code has been sent.'),
+      find.text('Code requested. Check your inbox and spam folder.'),
       findsOneWidget,
     );
   });

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/recipe_repository.dart';
 import 'recipe_detail_controller.dart';
@@ -114,11 +115,10 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
     }
     final detail = _controller.detail;
     if (detail == null) {
-      return Center(
-        child: CircularProgressIndicator(
-          key: const Key('recipe-detail-loading'),
-          semanticsLabel: l10n.recipeDetailLoading,
-        ),
+      return ContentSkeleton(
+        SkeletonLayout.recipeDetail,
+        key: const Key('recipe-detail-loading'),
+        semanticsLabel: l10n.recipeDetailLoading,
       );
     }
     final recipe = detail.recipe;

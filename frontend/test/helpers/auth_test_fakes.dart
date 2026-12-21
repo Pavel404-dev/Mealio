@@ -267,6 +267,7 @@ class FakeAuthRepository extends AuthRepository {
     this.requestEmailVerificationHandler,
     this.confirmEmailVerificationHandler,
     this.requestEmailVerificationOtpHandler,
+    this.verificationOtpRetryAfterSeconds,
     this.confirmEmailVerificationOtpHandler,
     this.requestPasswordResetHandler,
     this.confirmPasswordResetHandler,
@@ -279,7 +280,7 @@ class FakeAuthRepository extends AuthRepository {
   Future<AuthUser> Function()? currentUserHandler;
   Future<AuthUser> Function({required String email, required String password})?
   loginHandler;
-  Future<AuthUser> Function({
+  Future<void> Function({
     required String email,
     required String password,
     String? fullName,
@@ -313,6 +314,7 @@ class FakeAuthRepository extends AuthRepository {
   int requestEmailVerificationCalls = 0;
   int confirmEmailVerificationCalls = 0;
   int requestEmailVerificationOtpCalls = 0;
+  int? verificationOtpRetryAfterSeconds;
   int confirmEmailVerificationOtpCalls = 0;
   int requestPasswordResetCalls = 0;
   int confirmPasswordResetCalls = 0;
@@ -362,7 +364,7 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<AuthUser> register({
+  Future<void> register({
     required String email,
     required String password,
     String? fullName,
@@ -371,13 +373,12 @@ class FakeAuthRepository extends AuthRepository {
     lastRegisterEmail = email;
     lastRegisterFullName = fullName;
 
-    final handler = registerHandler;
-
-    if (handler == null) {
-      return Future<AuthUser>.value(testAuthUser);
-    }
-
-    return handler(email: email, password: password, fullName: fullName);
+    return registerHandler?.call(
+          email: email,
+          password: password,
+          fullName: fullName,
+        ) ??
+        Future<void>.value();
   }
 
   @override
@@ -397,11 +398,11 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> requestEmailVerificationOtp({required String email}) {
+  Future<int?> requestEmailVerificationOtp({required String email}) async {
     requestEmailVerificationOtpCalls++;
     lastVerificationOtpRequestEmail = email;
-    return requestEmailVerificationOtpHandler?.call(email: email) ??
-        Future<void>.value();
+    await requestEmailVerificationOtpHandler?.call(email: email);
+    return verificationOtpRetryAfterSeconds;
   }
 
   @override

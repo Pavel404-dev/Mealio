@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/saved_meal_plan_repository.dart';
@@ -88,8 +89,9 @@ class PlanShoppingListScreen extends ConsumerWidget {
       body: SafeArea(
         child: result.when(
           skipLoadingOnRefresh: false,
-          loading: () => const Center(
-            child: CircularProgressIndicator(key: Key('shopping-list-loading')),
+          loading: () => const ContentSkeleton(
+            SkeletonLayout.shopping,
+            key: Key('shopping-list-loading'),
           ),
           error: (error, _) => Center(
             child: SingleChildScrollView(

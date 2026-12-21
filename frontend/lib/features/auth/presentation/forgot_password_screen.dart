@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
+import 'recovery_page.dart';
+import 'tarelino_header.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.initialEmail = ''});
+
+  final String initialEmail;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -20,7 +24,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   String get _successMessage => context.l10n.resetInstructionsSent;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController();
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
 
   bool _isSubmitting = false;
   bool _isSendingLink = false;
@@ -162,135 +168,83 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_isSubmitting,
-      child: Scaffold(
-        key: const Key('forgot-password-screen'),
-        body: SafeArea(
-          child: LocalizedForm(
-            key: _formKey,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        key: const Key('forgot-password-back-button'),
-                        tooltip: context.l10n.backToLogin,
-                        onPressed: _isSubmitting ? null : _goBack,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: AppColors.forest,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: const Icon(
-                          Icons.lock_reset_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      _isComplete
-                          ? context.l10n.checkEmail
-                          : context.l10n.forgotPassword,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _isComplete
-                          ? _successMessage
-                          : context.l10n.forgotPasswordDescription,
-                      key: _isComplete
-                          ? const Key('forgot-password-success-message')
-                          : null,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    if (!_isComplete) ...[
-                      const SizedBox(height: 32),
-                      TextFormField(
-                        key: const Key('forgot-password-email-field'),
-                        controller: _emailController,
-                        validator: _validateEmail,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.email],
-                        onFieldSubmitted: (_) => _requestOtp(),
-                        decoration: InputDecoration(
-                          labelText: context.l10n.email,
-                          hintText: context.l10n.emailHint,
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                      ),
-                      if (_failure != null) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          _failure!.localized(context.l10n),
-                          key: const Key('forgot-password-error-message'),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        key: const Key('forgot-password-submit-button'),
-                        onPressed: _isSubmitting ? null : _requestOtp,
-                        child: _isSubmitting && !_isSendingLink
-                            ? const SizedBox(
-                                key: Key('forgot-password-loading-indicator'),
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(context.l10n.sendResetCode),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        key: const Key('forgot-password-link-button'),
-                        onPressed: _isSubmitting ? null : _sendResetLink,
-                        child: _isSubmitting && _isSendingLink
-                            ? const SizedBox(
-                                key: Key(
-                                  'forgot-password-link-loading-indicator',
-                                ),
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(context.l10n.sendResetLink),
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 28),
-                      FilledButton(
-                        key: const Key('forgot-password-login-button'),
-                        onPressed: () => context.go('/login'),
-                        child: Text(context.l10n.backToLogin),
-                      ),
-                    ],
-                  ],
-                ),
+    final l = context.l10n;
+    return RecoveryPage(
+      screenKey: const Key('forgot-password-screen'),
+      title: _isComplete ? l.checkEmail : l.forgotPassword,
+      subtitle: _isComplete ? _successMessage : l.forgotPasswordDescription,
+      subtitleKey: _isComplete
+          ? const Key('forgot-password-success-message')
+          : null,
+      pose: _isComplete ? MiloPose.mail : MiloPose.retry,
+      formKey: _isComplete ? null : _formKey,
+      backKey: const Key('forgot-password-back-button'),
+      backLabel: l.backToLogin,
+      busy: _isSubmitting,
+      onBack: _goBack,
+      children: [
+        if (!_isComplete) ...[
+          AuthFieldLabel(l.registrationEmail),
+          const SizedBox(height: 7),
+          Semantics(
+            label: l.registrationEmail,
+            child: TextFormField(
+              key: const Key('forgot-password-email-field'),
+              controller: _emailController,
+              validator: _validateEmail,
+              enabled: !_isSubmitting,
+              keyboardType: TextInputType.emailAddress,
+              enableSuggestions: false,
+              autocorrect: false,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.email],
+              onFieldSubmitted: (_) => _requestOtp(),
+              decoration: InputDecoration(
+                hintText: l.emailHint,
+                prefixIcon: const Icon(Icons.mail_outline_rounded),
               ),
             ),
           ),
-        ),
-      ),
+          if (_failure != null) ...[
+            const SizedBox(height: 12),
+            RecoveryNotice(
+              _failure!.localized(l),
+              key: const Key('forgot-password-error-message'),
+            ),
+          ],
+          const SizedBox(height: 24),
+          AuthSubmit(
+            label: l.sendResetCode,
+            buttonKey: const Key('forgot-password-submit-button'),
+            onPressed: _isSubmitting ? null : _requestOtp,
+            busyLabel: l.sending,
+            busy: _isSubmitting && !_isSendingLink,
+            progressKey: const Key('forgot-password-loading-indicator'),
+          ),
+          const SizedBox(height: 10),
+          TextButton(
+            key: const Key('forgot-password-link-button'),
+            onPressed: _isSubmitting ? null : _sendResetLink,
+            child: ActionCaption(
+              busy: _isSubmitting && _isSendingLink,
+              label: l.sendResetLink,
+              pending: l.sending,
+              progressKey: const Key('forgot-password-link-loading-indicator'),
+            ),
+          ),
+        ] else ...[
+          AuthSubmit(
+            label: l.backToLogin,
+            buttonKey: const Key('forgot-password-login-button'),
+            onPressed: () => context.go(
+              '/login',
+              extra: _emailController.text.trim().toLowerCase(),
+            ),
+            busy: false,
+            progressKey: const Key('forgot-password-login-progress'),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -51,23 +51,39 @@
   "@passwordMismatch": {
     "description": "passwordMismatch"
   },
-  "welcome": "Welcome to Mealio",
+  "loginPasswordHint": "Enter your password",
+  "@loginPasswordHint": {
+    "description": "Onboarding: loginPasswordHint"
+  },
+  "registrationPasswordPlaceholder": "Choose a password",
+  "@registrationPasswordPlaceholder": {
+    "description": "Onboarding: registrationPasswordPlaceholder"
+  },
+  "welcomeFirst": "What can I cook",
+  "@welcomeFirst": {
+    "description": "Onboarding: welcomeFirst"
+  },
+  "welcomeSecond": "with what I have?",
+  "@welcomeSecond": {
+    "description": "Onboarding: welcomeSecond"
+  },
+  "welcomeIntro": "Add ingredients to your pantry, find a recipe and save your plan for the day.",
+  "@welcomeIntro": {
+    "description": "Onboarding: welcomeIntro"
+  },
+  "welcome": "Welcome back",
   "@welcome": {
     "description": "welcome"
   },
-  "loginDescription": "Sign in to manage your pantry, recipes and meal plans.",
+  "loginDescription": "Sign in with your email and password",
   "@loginDescription": {
     "description": "loginDescription"
-  },
-  "accountCreated": "Account created successfully. You can now sign in.",
-  "@accountCreated": {
-    "description": "accountCreated"
   },
   "email": "Email",
   "@email": {
     "description": "email"
   },
-  "emailHint": "you@example.com",
+  "emailHint": "name@example.com",
   "@emailHint": {
     "description": "emailHint"
   },
@@ -91,7 +107,7 @@
   "@login": {
     "description": "login"
   },
-  "newAccount": "New to Mealio? Create an account",
+  "newAccount": "New here? Sign up",
   "@newAccount": {
     "description": "newAccount"
   },
@@ -99,15 +115,87 @@
   "@backToLogin": {
     "description": "backToLogin"
   },
-  "createAccountTitle": "Create your Mealio account",
-  "@createAccountTitle": {
-    "description": "createAccountTitle"
+  "registrationSignIn": "Log in",
+  "@registrationSignIn": {"description": "Log in from the registration screen"},
+  "registrationEmail": "Email",
+  "@registrationEmail": {
+    "description": "registrationEmail"
   },
-  "createAccountDescription": "Create an account to start building your pantry and meal plans.",
+  "registrationPasswordHint": "Use {minimum} or more characters. Spaces are fine.",
+  "@registrationPasswordHint": {
+    "description": "registrationPasswordHint",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "createAccountDescription": "Verify your email to get started",
   "@createAccountDescription": {
     "description": "createAccountDescription"
   },
-  "fullName": "Full name (optional)",
+  "registrationSubmitting": "Creating account…",
+  "@registrationSubmitting": {
+    "description": "registrationSubmitting"
+  },
+  "registrationUncertain": "We couldn’t confirm whether registration finished. If you received an email, open the link in it.",
+  "@registrationUncertain": {
+    "description": "registrationUncertain"
+  },
+  "registrationContinue": "Continue registration",
+  "@registrationContinue": {
+    "description": "registrationContinue"
+  },
+  "registrationEditEmail": "Change email",
+  "@registrationEditEmail": {
+    "description": "registrationEditEmail"
+  },
+  "authPasswordTooCommon": "This password is too common. Try a different passphrase.",
+  "@authPasswordTooCommon": {
+    "description": "authPasswordTooCommon"
+  },
+  "authRetryAfter": "Try again in {seconds} s.",
+  "@authRetryAfter": {
+    "description": "authRetryAfter",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "emailVerificationRequired": "Verify your email to continue.",
+  "@emailVerificationRequired": {
+    "description": "emailVerificationRequired"
+  },
+  "createAccountTitle": "Create account",
+  "@createAccountTitle": {
+    "description": "createAccountTitle"
+  },
+  "registrationPasswordProgress": "At least {minimum} characters · {count} entered",
+  "@registrationPasswordProgress": {
+    "description": "Registration form password length guidance",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registrationPasswordLengthOk": "Length OK · {count} of {maximum}",
+  "@registrationPasswordLengthOk": {
+    "description": "Registration form password length guidance",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "fullName": "Name (optional)",
   "@fullName": {
     "description": "fullName"
   },
@@ -131,11 +219,11 @@
   "@createAccount": {
     "description": "createAccount"
   },
-  "existingAccount": "Already have an account? Login",
+  "existingAccount": "Already have an account?",
   "@existingAccount": {
     "description": "existingAccount"
   },
-  "resetInstructionsSent": "If an account with that email exists, password reset instructions have been sent.",
+  "resetInstructionsSent": "If you have an account, check your inbox and spam folder. Open the link in the latest email.",
   "@resetInstructionsSent": {
     "description": "resetInstructionsSent"
   },
@@ -143,7 +231,7 @@
   "@checkEmail": {
     "description": "checkEmail"
   },
-  "forgotPasswordDescription": "Enter your email and Mealio will send a six-digit password reset code if an account exists.",
+  "forgotPasswordDescription": "Enter your email to recover access. Choose a code or a link.",
   "@forgotPasswordDescription": {
     "description": "forgotPasswordDescription"
   },
@@ -155,7 +243,7 @@
   "@sendResetLink": {
     "description": "sendResetLink"
   },
-  "resetCodeSent": "If an account with that email exists, a password reset code has been sent.",
+  "resetCodeSent": "If you have an account, check your inbox and spam folder. Use the latest code.",
   "@resetCodeSent": {
     "description": "resetCodeSent"
   },
@@ -167,19 +255,27 @@
   "@back": {
     "description": "back"
   },
-  "resetWithCode": "Reset with a code",
+  "resetWithCode": "Enter the code",
   "@resetWithCode": {
     "description": "resetWithCode"
   },
-  "resetWithCodeDescription": "Enter the six-digit code from your email and choose a new password.",
+  "resetWithCodeDescription": "Use the six digits from the latest email.",
   "@resetWithCodeDescription": {
     "description": "resetWithCodeDescription"
+  },
+  "resetCodeContinue": "Continue",
+  "@resetCodeContinue": {
+    "description": "resetCodeContinue"
+  },
+  "saveNewPassword": "Save password",
+  "@saveNewPassword": {
+    "description": "saveNewPassword"
   },
   "emailAddress": "Email address",
   "@emailAddress": {
     "description": "emailAddress"
   },
-  "resetCodeLabel": "Six-digit reset code",
+  "resetCodeLabel": "Email code",
   "@resetCodeLabel": {
     "description": "resetCodeLabel"
   },
@@ -223,7 +319,7 @@
   "@resetComplete": {
     "description": "resetComplete"
   },
-  "resetCompleteDescription": "Your password has been changed. Sign in again with your new password.",
+  "resetCompleteDescription": "Sign in with your new password. You’ll also need to sign in again on your other devices.",
   "@resetCompleteDescription": {
     "description": "resetCompleteDescription"
   },
@@ -235,7 +331,7 @@
   "@newPasswordTitle": {
     "description": "newPasswordTitle"
   },
-  "newPasswordDescription": "Choose a new password for your Mealio account.",
+  "newPasswordDescription": "Choose a password you haven’t used before.",
   "@newPasswordDescription": {
     "description": "newPasswordDescription"
   },
@@ -243,15 +339,71 @@
   "@resetLinkUnavailable": {
     "description": "resetLinkUnavailable"
   },
-  "requestNewResetLink": "Request a new reset link",
+  "requestNewResetLink": "Request a link",
   "@requestNewResetLink": {
     "description": "requestNewResetLink"
   },
-  "verificationInstructionsSent": "If verification is needed, instructions have been sent.",
+  "mailCodeTitle": "Email code",
+  "@mailCodeTitle": {
+    "description": "Email verification screen: mailCodeTitle"
+  },
+  "resendMailCode": "Request another code",
+  "@resendMailCode": {
+    "description": "Email verification screen: resendMailCode"
+  },
+  "verifiedMemberDescription": "Your email is verified. You can return to your meal plan.",
+  "@verifiedMemberDescription": {
+    "description": "Email verification screen: verifiedMemberDescription"
+  },
+  "replaceExpiredLink": "Open the latest link, sign in to request another, or return to registration.",
+  "@replaceExpiredLink": {
+    "description": "Email verification screen: replaceExpiredLink"
+  },
+  "verificationExitAndEdit": "Sign out and use a different email",
+  "@verificationExitAndEdit": {
+    "description": "Email verification screen: verificationExitAndEdit"
+  },
+  "verificationExistingLogin": "Already have an account? Sign in",
+  "@verificationExistingLogin": {
+    "description": "Email verification screen: verificationExistingLogin"
+  },
+  "verificationAccountTitle": "Check your account",
+  "@verificationAccountTitle": {
+    "description": "Email verification for a different account. Check your account"
+  },
+  "verificationAccountActive": "This email is already verified. If the link was sent to a different address, sign out and open it again.",
+  "@verificationAccountActive": {
+    "description": "Email verification for a different account. Check your account"
+  },
+  "verificationAccountPending": "The link did not verify this account’s email. Check the address and request a new link.",
+  "@verificationAccountPending": {
+    "description": "Email verification for a different account. Check your account"
+  },
+  "verificationAccountReturn": "Back to verification",
+  "@verificationAccountReturn": {
+    "description": "Email verification for a different account. Check your account"
+  },
+  "verificationReturning": "Already registered? Sign in or reset your password. No email? Check your spam folder.",
+  "@verificationReturning": {
+    "description": "Email verification screen: verificationReturning"
+  },
+  "verificationRequiredDescription": "To continue, verify your address using the link in the latest email.",
+  "@verificationRequiredDescription": {
+    "description": "Email verification screen: verificationRequiredDescription"
+  },
+  "verificationStartAgain": "Return to registration",
+  "@verificationStartAgain": {
+    "description": "Email verification screen: verificationStartAgain"
+  },
+  "verificationRestart": "Choose another method",
+  "@verificationRestart": {
+    "description": "Email verification screen: verificationRestart"
+  },
+  "verificationInstructionsSent": "Request received. Check your inbox and spam folder.",
   "@verificationInstructionsSent": {
     "description": "verificationInstructionsSent"
   },
-  "verificationCodeSent": "If verification is needed, a code has been sent.",
+  "verificationCodeSent": "Code requested. Check your inbox and spam folder.",
   "@verificationCodeSent": {
     "description": "verificationCodeSent"
   },
@@ -259,19 +411,19 @@
   "@emailNotVerified": {
     "description": "emailNotVerified"
   },
-  "resendEmail": "Resend email",
+  "resendEmail": "Request a new link",
   "@resendEmail": {
     "description": "resendEmail"
   },
-  "verifyWithCode": "Verify with code",
+  "verifyWithCode": "Use a code instead",
   "@verifyWithCode": {
     "description": "verifyWithCode"
   },
-  "alreadyVerified": "I've verified my email",
+  "alreadyVerified": "Check verification status",
   "@alreadyVerified": {
     "description": "alreadyVerified"
   },
-  "continueToMealio": "Continue to Mealio",
+  "continueToMealio": "Back to home",
   "@continueToMealio": {
     "description": "continueToMealio"
   },
@@ -283,7 +435,7 @@
   "@verifyEmail": {
     "description": "verifyEmail"
   },
-  "verifyEmailDescription": "Check your inbox and follow the verification link to confirm your email address.",
+  "verifyEmailDescription": "Open the link in your email, then sign in with your email and password.",
   "@verifyEmailDescription": {
     "description": "verifyEmailDescription"
   },
@@ -291,19 +443,23 @@
   "@verificationEmail": {
     "description": "verificationEmail"
   },
-  "verificationInitialHint": "The initial verification email is requested automatically when your account is created. You only need Resend if you want another verification email.",
+  "verificationCodeFirst": "Request a six-digit code on the next screen. Look for it in a separate email.",
+  "@verificationCodeFirst": {
+    "description": "Android staging instructions when links do not open the app."
+  },
+  "verificationInitialHint": "Already registered? Sign in or reset your password. No email? Check your spam folder.",
   "@verificationInitialHint": {
     "description": "verificationInitialHint"
   },
-  "verifyCodeDescription": "Request a six-digit verification code, then enter it below.",
+  "verifyCodeDescription": "Request a code or enter the six digits from your email.",
   "@verifyCodeDescription": {
     "description": "verifyCodeDescription"
   },
-  "sendVerificationCode": "Send verification code",
+  "sendVerificationCode": "Request a code",
   "@sendVerificationCode": {
     "description": "sendVerificationCode"
   },
-  "verificationCodeLabel": "Six-digit verification code",
+  "verificationCodeLabel": "Six-digit code",
   "@verificationCodeLabel": {
     "description": "verificationCodeLabel"
   },
@@ -311,15 +467,15 @@
   "@confirmCode": {
     "description": "confirmCode"
   },
-  "useVerificationLink": "Use verification link",
+  "useVerificationLink": "Use a link instead",
   "@useVerificationLink": {
     "description": "useVerificationLink"
   },
-  "verifyingEmail": "Verifying your email",
+  "verifyingEmail": "Verifying email",
   "@verifyingEmail": {
     "description": "verifyingEmail"
   },
-  "verifyingEmailDescription": "Mealio is securely confirming your verification link.",
+  "verifyingEmailDescription": "This usually takes a few seconds.",
   "@verifyingEmailDescription": {
     "description": "verifyingEmailDescription"
   },
@@ -335,11 +491,11 @@
   "@emailVerified": {
     "description": "emailVerified"
   },
-  "verificationSyncError": "Your verification was accepted, but Mealio could not refresh your signed-in account.",
+  "verificationSyncError": "Unable to update your profile. Please try again.",
   "@verificationSyncError": {
     "description": "verificationSyncError"
   },
-  "verificationSyncHint": "Your email is verified on the server. Refresh your account state before continuing.",
+  "verificationSyncHint": "You don’t need to re-enter the code or reopen the link.",
   "@verificationSyncHint": {
     "description": "verificationSyncHint"
   },
@@ -347,11 +503,11 @@
   "@refreshAccount": {
     "description": "refreshAccount"
   },
-  "emailVerifiedDescription": "Your email address is confirmed. You can continue using Mealio.",
+  "emailVerifiedDescription": "You can now sign in with your email and password.",
   "@emailVerifiedDescription": {
     "description": "emailVerifiedDescription"
   },
-  "missingVerificationLink": "Open the verification link from your email, or return to Mealio and request another email.",
+  "missingVerificationLink": "Open the latest email or sign in to request a new link.",
   "@missingVerificationLink": {
     "description": "missingVerificationLink"
   },
@@ -662,7 +818,27 @@
   "@shoppingListOpenPlan": {
     "description": "shoppingListOpenPlan"
   },
-  "splashTagline": "Plan meals. Use what you have. Eat better.",
+  "loadingContent": "Loading…",
+  "@loadingContent": {
+    "description": "Progress message for loadingContent"
+  },
+  "authSigningIn": "Signing in…",
+  "@authSigningIn": {
+    "description": "Progress message for authSigningIn"
+  },
+  "authCheckingCode": "Checking code…",
+  "@authCheckingCode": {
+    "description": "Progress message for authCheckingCode"
+  },
+  "authSavingPassword": "Saving password…",
+  "@authSavingPassword": {
+    "description": "Progress message for authSavingPassword"
+  },
+  "authCheckingStatus": "Checking status…",
+  "@authCheckingStatus": {
+    "description": "Progress message for authCheckingStatus"
+  },
+  "splashTagline": "Opening Tarelino…",
   "@splashTagline": {
     "description": "splashTagline"
   },
@@ -806,10 +982,6 @@
   "authValidation": "Please check the entered email and password.",
   "@authValidation": {
     "description": "authValidation"
-  },
-  "authDuplicateEmail": "An account with this email already exists.",
-  "@authDuplicateEmail": {
-    "description": "authDuplicateEmail"
   },
   "authRegistrationValidation": "Please check the registration details.",
   "@authRegistrationValidation": {

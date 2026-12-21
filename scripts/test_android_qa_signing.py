@@ -288,7 +288,15 @@ class SigningTests(unittest.TestCase):
                     def expected = System.getenv('MEALIO_QA_SIGNING') == 'true' ? 'stagingQa' : 'debug'
                     assert android.buildTypes.debug.signingConfig.name == expected
                     assert android.buildTypes.release.signingConfig.name == 'debug'
-                    assert android.defaultConfig.applicationId == 'com.mealio.app'
+                    def phone = app.findProperty('expectPhoneAlpha') == 'true'
+                    def cfg = android.defaultConfig
+                    assert cfg.applicationId == (phone ? 'com.mealio.app.tarelinoalpha' : 'com.mealio.app')
+                    assert cfg.manifestPlaceholders['tarelinoAppLabel'] == (phone ? 'Tarelino Alpha' : 'Tarelino')
+                    if (phone) {
+                        assert cfg.ndk.abiFilters as Set == ['arm64-v8a', 'armeabi-v7a'] as Set
+                    } else {
+                        assert cfg.ndk.abiFilters.empty || cfg.ndk.abiFilters.contains('x86_64')
+                    }
                     if (expected == 'stagingQa') {
                         assert android.buildTypes.debug.signingConfig.storeFile ==
                             new File(System.getenv('MEALIO_QA_KEYSTORE_PATH'))
@@ -311,17 +319,34 @@ class SigningTests(unittest.TestCase):
             ":app:checkQaSigningModel",
         ]
 
-        def gradle(settings):
+        def gradle(settings, *options):
             return subprocess.run(
-                args,
+                [*args, *options],
                 env=settings,
                 cwd=qa.FRONTEND / "android",
                 capture_output=True,
                 check=False,
             )
 
-        result = gradle(env)
+        result = gradle(env, "-Ptarget-platform=android-x64")
         self.assertEqual(result.returncode, 0, result.stderr.decode())
+
+        def define(value):
+            return base64.b64encode(value.encode()).decode()
+
+        flag = define("TARELINO_STAGING_ALPHA=true")
+        origin = define("API_BASE_URL=https://backend-staging-362e.up.railway.app")
+        phone = f"-Pdart-defines={flag},{origin}"
+        result = gradle(env, phone, "-PexpectPhoneAlpha=true",
+                        "-Ptarget-platform=android-arm64,android-arm")
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        result = gradle(env, f"-Pdart-defines={flag}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"Phone Alpha requires", result.stderr)
+        result = gradle({**env, "MEALIO_QA_SIGNING": "true"}, phone)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"Phone Alpha cannot use", result.stderr)
+
         env.update({name: self.env[name] for name in qa.SECRETS[1:]})
         env.update(
             MEALIO_QA_SIGNING="true", MEALIO_QA_KEYSTORE_PATH=str(self.stores[0])

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
 import 'pantry_providers.dart';
@@ -39,10 +40,9 @@ class PantryScreen extends ConsumerWidget {
             ),
             Expanded(
               child: pantryItems.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(
-                    key: Key('pantry-loading-indicator'),
-                  ),
+                loading: () => const ContentSkeleton(
+                  SkeletonLayout.pantry,
+                  key: Key('pantry-loading-indicator'),
                 ),
                 error: (error, stackTrace) => _PantryError(
                   failure: error is PantryFailure

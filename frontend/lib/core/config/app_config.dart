@@ -12,6 +12,12 @@ class AppConfig {
     defaultValue: 'http://10.0.2.2:8000',
   );
 
+  // Temporary opt-in for the internal APK while staging still serves the
+  // 201/409 signup contract. Never infer this mode from an HTTP failure.
+  static const stagingAlpha =
+      bool.fromEnvironment('TARELINO_STAGING_ALPHA') &&
+      _configuredApiOrigin == 'https://backend-staging-362e.up.railway.app';
+
   String get apiV2BaseUrl =>
       apiBaseUrl.replaceFirst(RegExp(r'/api/v1$'), '/api/v2');
 

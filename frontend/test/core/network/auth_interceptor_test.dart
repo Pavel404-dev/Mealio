@@ -113,6 +113,7 @@ void main() {
       for (final path in const [
         '/auth/login',
         '/auth/register',
+        '/auth/registration-requests',
         '/auth/refresh',
         '/auth/logout',
         '/auth/email-verification/request',

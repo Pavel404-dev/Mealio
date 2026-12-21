@@ -15,7 +15,7 @@ extension LocalizedAuthFailure on AuthFailure {
   String localized(AppLocalizations l10n) => switch (type) {
     AuthFailureType.invalidCredentials => l10n.authInvalidCredentials,
     AuthFailureType.validation => l10n.authValidation,
-    AuthFailureType.duplicateEmail => l10n.authDuplicateEmail,
+    AuthFailureType.passwordTooCommon => l10n.authPasswordTooCommon,
     AuthFailureType.registrationValidation => l10n.authRegistrationValidation,
     AuthFailureType.emailVerificationInvalid =>
       l10n.authEmailVerificationInvalid,

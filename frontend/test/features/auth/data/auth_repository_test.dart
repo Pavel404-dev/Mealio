@@ -540,22 +540,29 @@ void main() {
         apiClient: ApiClient(createFakeDio(adapter)),
         storage: storage,
       );
-      adapter.enqueue(const FakeHttpResponse(statusCode: 201, body: userJson));
+      adapter.enqueue(
+        const FakeHttpResponse(
+          statusCode: 202,
+          body: {
+            'message':
+                'If registration is possible, verification instructions will be sent.',
+          },
+        ),
+      );
 
-      final user = await repository.register(
+      await repository.register(
         email: '  Pavel@Example.COM  ',
         fullName: '  Pavel Potapenko  ',
         password: '  Mealio-password  ',
       );
 
       expect(adapter.requests, hasLength(1));
-      expect(adapter.requests.single.path, '/auth/register');
+      expect(adapter.requests.single.path, '/auth/registration-requests');
       expect(adapter.requests.single.data, {
         'email': 'pavel@example.com',
         'full_name': 'Pavel Potapenko',
         'password': '  Mealio-password  ',
       });
-      expect(user, testAuthUser);
       expect(storage.readCount, 0);
       expect(storage.refreshReadCount, 0);
       expect(storage.writeCount, 0);
@@ -568,7 +575,15 @@ void main() {
   );
 
   test('registration sends empty full name as null', () async {
-    adapter.enqueue(const FakeHttpResponse(statusCode: 201, body: userJson));
+    adapter.enqueue(
+      const FakeHttpResponse(
+        statusCode: 202,
+        body: {
+          'message':
+              'If registration is possible, verification instructions will be sent.',
+        },
+      ),
+    );
 
     await repository.register(
       email: 'pavel@example.com',
@@ -583,34 +598,157 @@ void main() {
     });
   });
 
-  test('registration 409 maps to duplicate email', () async {
-    adapter.enqueue(
-      const FakeHttpResponse(
-        statusCode: 409,
-        body: {'detail': 'User with this email already exists'},
-      ),
-    );
+  test(
+    'legacy conflicts never disclose an account or fall back to register',
+    () async {
+      adapter.enqueue(
+        const FakeHttpResponse(
+          statusCode: 409,
+          body: {'detail': 'User with this email already exists'},
+        ),
+      );
+      await expectLater(
+        repository.register(
+          email: 'pavel@example.com',
+          password: 'Mealio-password-123',
+        ),
+        throwsA(
+          isA<AuthFailure>().having(
+            (failure) => failure.type,
+            'type',
+            AuthFailureType.unexpected,
+          ),
+        ),
+      );
+      expect(adapter.requests.single.path, '/auth/registration-requests');
+      expect(storage.writeCount, 0);
+    },
+  );
 
-    await expectLater(
-      repository.register(
-        email: 'pavel@example.com',
-        password: 'Mealio-password-123',
-      ),
-      throwsA(
-        isA<AuthFailure>()
-            .having(
-              (failure) => failure.type,
-              'type',
-              AuthFailureType.duplicateEmail,
-            )
-            .having(
-              (failure) => failure.message,
-              'message',
-              'An account with this email already exists.',
+  test(
+    'registration and verification use only valid Retry-After delays',
+    () async {
+      for (final request in [
+        () => repository.register(
+          email: 'pavel@example.com',
+          password: 'Mealio-password-123',
+        ),
+        () => repository.requestEmailVerification(email: 'pavel@example.com'),
+        () => repository.confirmEmailVerification(token: 'test-only-link'),
+        () =>
+            repository.requestEmailVerificationOtp(email: 'pavel@example.com'),
+        () => repository.confirmEmailVerificationOtp(
+          email: 'pavel@example.com',
+          code: '001234',
+        ),
+      ]) {
+        for (final (header, delay) in [
+          ([' 43 '], 43),
+          (['0'], null),
+          (['-23'], null),
+          (['7', '9'], null),
+          (['invalid'], null),
+          (<String>[], null),
+        ]) {
+          adapter.enqueue(
+            FakeHttpResponse(
+              statusCode: 429,
+              body: {'detail': 'do not render'},
+              headers: {if (header.isNotEmpty) 'Retry-After': header},
             ),
-      ),
-    );
-  });
+          );
+          await expectLater(
+            request(),
+            throwsA(
+              isA<AuthFailure>()
+                  .having(
+                    (failure) => failure.type,
+                    'type',
+                    AuthFailureType.rateLimited,
+                  )
+                  .having(
+                    (failure) => failure.retryAfterSeconds,
+                    'delay',
+                    delay,
+                  )
+                  .having(
+                    (failure) => failure.message,
+                    'message',
+                    isNot(contains('do not render')),
+                  ),
+            ),
+          );
+        }
+      }
+    },
+  );
+
+  test(
+    'only a specific 422 type and matching field identify a common password',
+    () async {
+      for (final (request, field, generic) in [
+        (
+          () => repository.register(
+            email: 'test@example.com',
+            password: 'test only sample',
+          ),
+          'password',
+          AuthFailureType.registrationValidation,
+        ),
+        (
+          () => repository.confirmPasswordReset(
+            token: 'test-only-link',
+            newPassword: 'test only sample',
+          ),
+          'new_password',
+          AuthFailureType.passwordResetValidation,
+        ),
+        (
+          () => repository.confirmPasswordResetOtp(
+            email: 'test@example.com',
+            code: '001234',
+            newPassword: 'test only sample',
+          ),
+          'new_password',
+          AuthFailureType.passwordResetOtpValidation,
+        ),
+      ]) {
+        for (final (type, location, expected) in [
+          (
+            'password_too_common',
+            ['body', field],
+            AuthFailureType.passwordTooCommon,
+          ),
+          ('password_too_common', ['body', 'email'], generic),
+          ('password_too_common', [field], generic),
+          ('unknown', ['body', field], generic),
+        ]) {
+          adapter.enqueue(
+            FakeHttpResponse(
+              statusCode: 422,
+              body: {
+                'detail': [
+                  {'type': type, 'loc': location, 'msg': 'do not render'},
+                ],
+              },
+            ),
+          );
+          await expectLater(
+            request(),
+            throwsA(
+              isA<AuthFailure>()
+                  .having((failure) => failure.type, 'type', expected)
+                  .having(
+                    (failure) => failure.message,
+                    'message',
+                    isNot(contains('do not render')),
+                  ),
+            ),
+          );
+        }
+      }
+    },
+  );
 
   test('registration 422 maps to safe validation error', () async {
     adapter.enqueue(
@@ -655,7 +793,7 @@ void main() {
   test('malformed registration response is handled safely', () async {
     adapter.enqueue(
       const FakeHttpResponse(
-        statusCode: 201,
+        statusCode: 202,
         body: {'email': 'pavel@example.com'},
       ),
     );
@@ -676,7 +814,7 @@ void main() {
   });
 
   test('unexpected registration success status is rejected safely', () async {
-    adapter.enqueue(const FakeHttpResponse(statusCode: 200, body: userJson));
+    adapter.enqueue(const FakeHttpResponse(statusCode: 201, body: userJson));
 
     await expectLater(
       repository.register(

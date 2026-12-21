@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../pantry/data/pantry_repository.dart';
 import '../../pantry/domain/pantry_failure.dart';
@@ -109,11 +110,11 @@ class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
             ),
             Expanded(
               child: _waiting
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const ContentSkeleton(SkeletonLayout.ingredients)
                   : results.when(
                       skipLoadingOnRefresh: false,
                       loading: () =>
-                          const Center(child: CircularProgressIndicator()),
+                          const ContentSkeleton(SkeletonLayout.ingredients),
                       error: (error, _) => Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,

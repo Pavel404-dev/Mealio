@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/recipe_repository.dart';
 import '../domain/pantry_recipe_suggestion.dart';
@@ -52,10 +53,9 @@ class PantryRecipeSuggestionsScreen extends ConsumerWidget {
       body: SafeArea(
         child: suggestions.when(
           skipLoadingOnRefresh: false,
-          loading: () => Center(
-            child: CircularProgressIndicator(
-              semanticsLabel: l10n.recipesLoading,
-            ),
+          loading: () => ContentSkeleton(
+            SkeletonLayout.suggestions,
+            semanticsLabel: l10n.recipesLoading,
           ),
           error: (error, _) => ListView(
             key: const Key('pantry-recipe-suggestions-error'),

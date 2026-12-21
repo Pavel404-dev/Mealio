@@ -36,6 +36,11 @@ final dioProvider = Provider<Dio>((ref) {
       dio: dio,
       storage: secureStorage,
       refreshCoordinator: refreshCoordinator,
+      onVerificationRequired: () {
+        if (ref.mounted) {
+          ref.read(sessionInvalidationProvider.notifier).invalidate();
+        }
+      },
     ),
   );
 

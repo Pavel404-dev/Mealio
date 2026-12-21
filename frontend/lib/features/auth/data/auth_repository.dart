@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_token_pair.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../domain/auth_failure.dart';
@@ -25,16 +26,21 @@ class AuthRepository {
   final ApiClient _apiClient;
   final SecureStorageService _storage;
 
-  Future<AuthUser> register({
+  bool get _stagingAlpha =>
+      AppConfig.stagingAlpha &&
+      _apiClient.baseUrl == const AppConfig().apiBaseUrl;
+
+  Future<void> register({
     required String email,
     required String password,
     String? fullName,
   }) async {
     final normalizedFullName = fullName?.trim();
+    final alpha = _stagingAlpha;
 
     try {
       final response = await _apiClient.post<Object?>(
-        '/auth/register',
+        alpha ? '/auth/register' : '/auth/registration-requests',
         data: {
           'email': email.trim().toLowerCase(),
           'full_name': normalizedFullName == null || normalizedFullName.isEmpty
@@ -44,12 +50,27 @@ class AuthRepository {
         },
       );
 
-      if (response.statusCode != 201) {
-        throw const FormatException('Unexpected registration status code');
+      if (alpha) {
+        if (response.statusCode != 201) {
+          throw const FormatException('Unexpected registration status');
+        }
+        // Validate and discard the legacy profile. Only login creates a session.
+        AuthUser.fromJson(response.data);
+        return;
       }
 
-      return AuthUser.fromJson(response.data);
+      // The response acknowledges the request, never an identity or a session.
+      final body = response.data;
+      if (response.statusCode != 202 ||
+          body is! Map<String, dynamic> ||
+          body['message'] is! String ||
+          (body['message'] as String).trim().isEmpty) {
+        throw const FormatException('Unexpected registration response');
+      }
     } on DioException catch (error) {
+      // The staging API still returns 409 on a duplicate. Give the same
+      // next step as 201 without resubmitting credentials or requesting email.
+      if (alpha && error.response?.statusCode == 409) return;
       throw _mapDioException(error, requestKind: _AuthRequestKind.registration);
     } on FormatException {
       throw AuthFailure.unexpected();
@@ -106,7 +127,8 @@ class AuthRepository {
     }
   }
 
-  Future<void> requestEmailVerificationOtp({required String email}) async {
+  /// Returns an optional resend delay. A 202 does not prove delivery.
+  Future<int?> requestEmailVerificationOtp({required String email}) async {
     try {
       final response = await _apiClient.post<Object?>(
         '/auth/email-verification/otp/request',
@@ -118,6 +140,9 @@ class AuthRepository {
           'Unexpected email verification OTP request status code',
         );
       }
+      final seconds = _retryAfterSeconds(response.headers);
+      // The verification resend policy allows delays of up to one hour.
+      return seconds != null && seconds <= 3600 ? seconds : null;
     } on DioException catch (error) {
       throw _mapDioException(
         error,
@@ -302,7 +327,12 @@ class AuthRepository {
         sessionLifetime: lifetime,
       );
       _storage.checkSession(lifetime);
-      return AuthUser.fromJson(response.data);
+      // Client-side routing only. The older staging API does not enforce
+      // this restriction server-side.
+      return AuthUser.fromJson(
+        response.data,
+        requireVerifiedEmail: _stagingAlpha,
+      );
     } on SessionSuperseded {
       rethrow;
     } on DioException catch (error) {
@@ -415,6 +445,15 @@ class AuthRepository {
     }
   }
 
+  static int? _retryAfterSeconds(Headers? headers) {
+    final values = headers?['retry-after'];
+    if (values == null || values.length != 1) return null;
+    final value = values.single.trim();
+    if (!RegExp(r'^[0-9]+$').hasMatch(value)) return null;
+    final seconds = int.tryParse(value);
+    return seconds != null && seconds > 0 ? seconds : null;
+  }
+
   AuthFailure _mapDioException(
     DioException error, {
     required _AuthRequestKind requestKind,
@@ -431,14 +470,38 @@ class AuthRepository {
       }
     }
 
-    if (requestKind == _AuthRequestKind.registration) {
-      if (statusCode == 409) {
-        return AuthFailure.duplicateEmail();
+    if (statusCode == 422) {
+      final field = switch (requestKind) {
+        _AuthRequestKind.registration => 'password',
+        _AuthRequestKind.passwordResetConfirm ||
+        _AuthRequestKind.passwordResetOtpConfirm => 'new_password',
+        _ => null,
+      };
+      final body = error.response?.data;
+      if (body case {'detail': List errors} when field != null) {
+        for (final item in errors) {
+          if (item case {
+            'type': 'password_too_common',
+            'loc': ['body', final location],
+          } when location == field) {
+            return AuthFailure.passwordTooCommon();
+          }
+        }
       }
-
-      if (statusCode == 422) {
+      if (requestKind == _AuthRequestKind.registration) {
         return AuthFailure.registrationValidation();
       }
+    }
+
+    if (statusCode == 429 &&
+        (requestKind == _AuthRequestKind.registration ||
+            requestKind == _AuthRequestKind.emailVerificationRequest ||
+            requestKind == _AuthRequestKind.emailVerificationConfirm ||
+            requestKind == _AuthRequestKind.emailVerificationOtpRequest ||
+            requestKind == _AuthRequestKind.emailVerificationOtpConfirm)) {
+      return AuthFailure.rateLimited(
+        retryAfterSeconds: _retryAfterSeconds(error.response?.headers),
+      );
     }
 
     if (requestKind == _AuthRequestKind.emailVerificationRequest &&
@@ -452,20 +515,12 @@ class AuthRepository {
     }
 
     if (requestKind == _AuthRequestKind.emailVerificationOtpRequest) {
-      if (statusCode == 429) {
-        return AuthFailure.rateLimited();
-      }
-
       if (statusCode != null) {
         return AuthFailure.emailVerificationOtpRequest();
       }
     }
 
     if (requestKind == _AuthRequestKind.emailVerificationOtpConfirm) {
-      if (statusCode == 429) {
-        return AuthFailure.rateLimited();
-      }
-
       if (statusCode == 400 || statusCode == 422) {
         return AuthFailure.invalidEmailVerificationOtp();
       }

@@ -160,9 +160,10 @@ void main() {
       );
     final repository = createRepository(adapter);
 
-    await repository.requestEmailVerificationOtp(
+    final delay = await repository.requestEmailVerificationOtp(
       email: '  PAVEL@EXAMPLE.COM  ',
     );
+    expect(delay, isNull);
 
     expect(adapter.requests, hasLength(1));
     expect(
@@ -171,6 +172,38 @@ void main() {
     );
     expect(adapter.requests.single.data, {'email': 'pavel@example.com'});
   });
+
+  test(
+    'OTP 202 accepts only one positive resend delay within policy',
+    () async {
+      final adapter = FakeHttpClientAdapter();
+      final repository = createRepository(adapter);
+      for (final (header, expected) in [
+        ([' 37 '], 37),
+        (['1'], 1),
+        (['3600'], 3600),
+        (['3601'], null),
+        (['-3'], null),
+        (['0'], null),
+        (['one minute'], null),
+        (['9', '15'], null),
+      ]) {
+        adapter.enqueue(
+          FakeHttpResponse(
+            statusCode: 202,
+            headers: {'Retry-After': header},
+            body: {'message': 'Generic acknowledgment'},
+          ),
+        );
+        expect(
+          await repository.requestEmailVerificationOtp(
+            email: 'trial@example.com',
+          ),
+          expected,
+        );
+      }
+    },
+  );
 
   test('OTP request maps backend failure safely', () async {
     final adapter = FakeHttpClientAdapter()

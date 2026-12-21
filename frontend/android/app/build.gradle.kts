@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -10,6 +12,19 @@ val qaSigningEnabled = providers.environmentVariable("MEALIO_QA_SIGNING").orNull
     require(it == null || it == "true") { "MEALIO_QA_SIGNING must be true or unset" }
     it == "true"
 }
+
+// Flutter passes --dart-define values as comma-separated, base64-encoded entries.
+// Keep the sideloaded phone build separate from the QA package and emulator.
+val defines = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',')
+fun hasDefine(value: String) = Base64.getEncoder().encodeToString(value.toByteArray()) in defines
+val phoneAlpha = hasDefine("TARELINO_STAGING_ALPHA=true")
+if (phoneAlpha) {
+    require(!qaSigningEnabled) { "Phone Alpha cannot use the QA signing configuration" }
+    require(hasDefine("API_BASE_URL=https://backend-staging-362e.up.railway.app")) {
+        "Phone Alpha requires the configured HTTPS staging origin"
+    }
+}
+
 fun qaSigningValue(name: String): String =
     providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }
         ?: throw GradleException("Missing required QA signing setting: $name")
@@ -25,10 +40,14 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.mealio.app"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = if (phoneAlpha) "com.mealio.app.tarelinoalpha" else "com.mealio.app"
+        manifestPlaceholders["tarelinoAppLabel"] = if (phoneAlpha) "Tarelino Alpha" else "Tarelino"
+        if (phoneAlpha) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
+            }
+        }
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

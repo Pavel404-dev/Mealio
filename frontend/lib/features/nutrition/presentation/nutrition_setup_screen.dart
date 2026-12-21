@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/nutrition_profile.dart';
@@ -168,9 +169,10 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
                       Text(l10n.nutritionDescription),
                       const SizedBox(height: 20),
                       if (_controller.loading) ...[
-                        Text(l10n.nutritionLoading),
+                        ExcludeSemantics(child: Text(l10n.nutritionLoading)),
                         const SizedBox(height: 12),
-                        LinearProgressIndicator(
+                        ContentSkeleton(
+                          SkeletonLayout.profile,
                           semanticsLabel: l10n.nutritionLoading,
                         ),
                       ],

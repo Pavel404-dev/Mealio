@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../data/pantry_repository.dart';
 import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
@@ -304,14 +305,11 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
                 FilledButton(
                   key: const Key('edit-pantry-save-button'),
                   onPressed: _isInteractionLocked ? null : _save,
-                  child: _isMutating
-                      ? const SizedBox(
-                          key: Key('edit-pantry-loading-indicator'),
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.l10n.saveChanges),
+                  child: InlineAction(
+                    busy: _isMutating,
+                    progressKey: const Key('edit-pantry-loading-indicator'),
+                    label: context.l10n.saveChanges,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextButton.icon(

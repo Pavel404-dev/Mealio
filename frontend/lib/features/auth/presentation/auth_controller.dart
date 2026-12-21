@@ -100,11 +100,13 @@ class AuthController extends AsyncNotifier<AuthSession> {
   }
 
   Future<AuthUser?> reloadCurrentUser() async {
-    if (state.asData?.value.isAuthenticated != true) return null;
+    final owner = state.asData?.value.user;
+    if (owner == null) return null;
     final operation = ++_operation;
     try {
       final user = await ref.read(authRepositoryProvider).getCurrentUser();
       if (!_canPublish(operation)) return null;
+      if (user.id != owner.id) throw AuthFailure.unexpected();
       state = AsyncData(AuthSession.authenticated(user));
       return user;
     } on SessionSuperseded {

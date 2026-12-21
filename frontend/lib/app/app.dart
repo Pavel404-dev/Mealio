@@ -14,7 +14,7 @@ class MealioApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
-      title: 'Mealio',
+      title: 'Tarelino',
       locale: ref.watch(localeControllerProvider),
       localeListResolutionCallback: resolveAppLocale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

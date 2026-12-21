@@ -3,42 +3,65 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
+import 'recovery_page.dart';
+import 'tarelino_header.dart';
 
-class PasswordResetOtpScreen extends ConsumerStatefulWidget {
+class PasswordResetOtpScreen extends StatefulWidget {
   const PasswordResetOtpScreen({super.key, this.email});
 
   final String? email;
 
   @override
-  ConsumerState<PasswordResetOtpScreen> createState() =>
-      _PasswordResetOtpScreenState();
+  State<PasswordResetOtpScreen> createState() => _OtpRouteState();
 }
 
-class _PasswordResetOtpScreenState
-    extends ConsumerState<PasswordResetOtpScreen> {
-  static const int _minimumPasswordLength = 15;
-  static const int _maximumPasswordLength = 128;
+class _OtpRouteState extends State<PasswordResetOtpScreen> {
+  Key _attempt = UniqueKey();
+
+  @override
+  void didUpdateWidget(PasswordResetOtpScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A replacement address must never inherit the previous code or password.
+    if (widget.email != oldWidget.email) _attempt = UniqueKey();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _OtpAttempt(key: _attempt, email: widget.email);
+}
+
+class _OtpAttempt extends ConsumerStatefulWidget {
+  const _OtpAttempt({super.key, required this.email});
+  final String? email;
+
+  @override
+  ConsumerState<_OtpAttempt> createState() => _PasswordResetOtpScreenState();
+}
+
+enum _Step { code, password, complete }
+
+class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final RegExp _otpPattern = RegExp(r'^[0-9]{6}$');
   String get _requestSuccessMessage => context.l10n.resetCodeSent;
 
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final _scroll = ScrollController(keepScrollOffset: false);
+  final _codeForm = GlobalKey<FormState>();
+  final _passwordForm = GlobalKey<FormState>();
   final TextEditingController _otpController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
   final FocusNode _otpFocusNode = FocusNode();
 
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
   bool _isRequestingOtp = false;
   bool _isSubmitting = false;
-  bool _isComplete = false;
+  _Step _step = _Step.code;
   bool _showRequestMessage = false;
   AuthFailure? _requestFailure;
   AuthFailure? _confirmationFailure;
@@ -69,6 +92,7 @@ class _PasswordResetOtpScreenState
     _otpController.clear();
     _passwordController.clear();
     _confirmPasswordController.clear();
+    _scroll.dispose();
     _otpController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -84,42 +108,50 @@ class _PasswordResetOtpScreenState
     return null;
   }
 
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return context.l10n.passwordRequired;
-    }
-
-    if (value.trim().isEmpty) {
-      return context.l10n.passwordWhitespace;
-    }
-
-    final length = value.runes.length;
-    if (length < _minimumPasswordLength) {
-      return context.l10n.passwordMinimum(_minimumPasswordLength);
-    }
-
-    if (length > _maximumPasswordLength) {
-      return context.l10n.passwordMaximum(_maximumPasswordLength);
-    }
-
-    return null;
+  // Reset the viewport while keeping the same animated Milo and keyboard insets.
+  void _startStep() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  String? _validateConfirmPassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return context.l10n.passwordConfirmRequired;
+  void _continue() {
+    if (_operationInProgress ||
+        _step != _Step.code ||
+        _normalizedEmail == null) {
+      return;
     }
-
-    if (value != _passwordController.text) {
-      return context.l10n.passwordMismatch;
+    if (_codeForm.currentState?.validate() != true) {
+      _otpFocusNode.requestFocus();
+      return;
     }
+    // Only the format is known here. The server verifies the code and replaces
+    // the password atomically on final submission. Neither value is stored in the route.
+    _otpFocusNode.unfocus();
+    _startStep();
+    setState(() {
+      _step = _Step.password;
+      _showRequestMessage = false;
+      _requestFailure = null;
+      _confirmationFailure = null;
+    });
+  }
 
-    return null;
+  void _returnToCode({AuthFailure? invalid}) {
+    FocusScope.of(context).unfocus();
+    if (invalid != null) _otpController.clear();
+    _startStep();
+    setState(() {
+      _step = _Step.code;
+      _isSubmitting = false;
+      _confirmationFailure = invalid;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _step == _Step.code) _otpFocusNode.requestFocus();
+    });
   }
 
   Future<void> _requestOtp() async {
     final email = _normalizedEmail;
-    if (email == null || _operationInProgress) {
+    if (email == null || _operationInProgress || _step != _Step.code) {
       return;
     }
 
@@ -168,11 +200,11 @@ class _PasswordResetOtpScreenState
 
   Future<void> _submit() async {
     final email = _normalizedEmail;
-    if (email == null || _operationInProgress) {
+    if (email == null || _operationInProgress || _step != _Step.password) {
       return;
     }
 
-    if (!_formKey.currentState!.validate()) {
+    if (_passwordForm.currentState?.validate() != true) {
       return;
     }
 
@@ -213,11 +245,11 @@ class _PasswordResetOtpScreenState
       _otpController.clear();
       _passwordController.clear();
       _confirmPasswordController.clear();
-      _otpFocusNode.unfocus();
-
+      FocusScope.of(context).unfocus();
+      _startStep();
       setState(() {
         _isSubmitting = false;
-        _isComplete = true;
+        _step = _Step.complete;
       });
     } on AuthFailure catch (failure) {
       if (!mounted) {
@@ -225,8 +257,8 @@ class _PasswordResetOtpScreenState
       }
 
       if (failure.type == AuthFailureType.passwordResetOtpInvalid) {
-        _otpController.clear();
-        _otpFocusNode.requestFocus();
+        _returnToCode(invalid: failure);
+        return;
       }
 
       setState(() {
@@ -250,12 +282,16 @@ class _PasswordResetOtpScreenState
       return;
     }
 
+    if (_step == _Step.password) {
+      _returnToCode();
+      return;
+    }
     if (context.canPop()) {
       context.pop();
       return;
     }
 
-    context.go('/forgot-password');
+    context.go('/forgot-password', extra: _normalizedEmail);
   }
 
   @override
@@ -265,365 +301,219 @@ class _PasswordResetOtpScreenState
       return _buildUnavailable(context);
     }
 
-    if (_isComplete) {
+    if (_step == _Step.complete) {
       return _buildSuccess(context);
     }
 
-    return PopScope(
-      canPop: !_operationInProgress,
-      child: Scaffold(
-        key: const Key('password-reset-otp-screen'),
-        body: SafeArea(
-          child: LocalizedForm(
-            key: _formKey,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        key: const Key('password-reset-otp-back-button'),
-                        tooltip: context.l10n.back,
-                        onPressed: _operationInProgress ? null : _goBack,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: AppColors.forest,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: const Icon(
-                          Icons.password_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      context.l10n.resetWithCode,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      context.l10n.resetWithCodeDescription,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 24),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.cream,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.l10n.emailAddress,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            email,
-                            key: const Key('password-reset-otp-address'),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      key: const Key('password-reset-otp-code-field'),
-                      controller: _otpController,
-                      focusNode: _otpFocusNode,
-                      validator: _validateOtp,
-                      enabled: !_operationInProgress,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      maxLength: 6,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
-                        LengthLimitingTextInputFormatter(6),
-                      ],
-                      onChanged: (_) {
-                        setState(() {
-                          _confirmationFailure = null;
-                        });
-                      },
-                      decoration: InputDecoration(
-                        labelText: context.l10n.resetCodeLabel,
-                        hintText: context.l10n.otpHint,
-                        prefixIcon: Icon(Icons.pin_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const Key('password-reset-otp-password-field'),
-                      controller: _passwordController,
-                      validator: _validatePassword,
-                      enabled: !_operationInProgress,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.newPassword],
-                      decoration: InputDecoration(
-                        labelText: context.l10n.newPassword,
-                        helperText: context.l10n.passwordHint,
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          tooltip: _obscurePassword
-                              ? context.l10n.showPassword
-                              : context.l10n.hidePassword,
-                          onPressed: _operationInProgress
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
-                                },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const Key(
-                        'password-reset-otp-confirm-password-field',
-                      ),
-                      controller: _confirmPasswordController,
-                      validator: _validateConfirmPassword,
-                      enabled: !_operationInProgress,
-                      obscureText: _obscureConfirmPassword,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.newPassword],
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: context.l10n.confirmNewPassword,
-                        prefixIcon: const Icon(Icons.lock_reset_rounded),
-                        suffixIcon: IconButton(
-                          tooltip: _obscureConfirmPassword
-                              ? context.l10n.showPasswordConfirmation
-                              : context.l10n.hidePasswordConfirmation,
-                          onPressed: _operationInProgress
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _obscureConfirmPassword =
-                                        !_obscureConfirmPassword;
-                                  });
-                                },
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_confirmationFailure != null) ...[
-                      const SizedBox(height: 16),
-                      _buildMessage(
-                        context,
-                        key: const Key('password-reset-otp-confirm-error'),
-                        message: _confirmationFailure!.localized(context.l10n),
-                        isError: true,
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      key: const Key('password-reset-otp-submit-button'),
-                      onPressed: _operationInProgress ? null : _submit,
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              key: Key('password-reset-otp-submit-loading'),
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(context.l10n.resetPassword),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      key: const Key('password-reset-otp-resend-button'),
-                      onPressed: _operationInProgress ? null : _requestOtp,
-                      icon: _isRequestingOtp
-                          ? const SizedBox(
-                              key: Key('password-reset-otp-resend-loading'),
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.mark_email_unread_outlined),
-                      label: Text(
-                        _isRequestingOtp
-                            ? context.l10n.sending
-                            : context.l10n.resendCode,
-                      ),
-                    ),
-                    if (_showRequestMessage) ...[
-                      const SizedBox(height: 16),
-                      _buildMessage(
-                        context,
-                        key: const Key('password-reset-otp-resend-success'),
-                        message: _requestSuccessMessage,
-                        isError: false,
-                      ),
-                    ],
-                    if (_requestFailure != null) ...[
-                      const SizedBox(height: 16),
-                      _buildMessage(
-                        context,
-                        key: const Key('password-reset-otp-resend-error'),
-                        message: _requestFailure!.localized(context.l10n),
-                        isError: true,
-                      ),
-                    ],
-                  ],
+    if (_step == _Step.password) return _buildPassword(context);
+    final l = context.l10n;
+    return RecoveryPage(
+      screenKey: const Key('password-reset-otp-screen'),
+      scrollController: _scroll,
+      interceptBack: true,
+      title: l.resetWithCode,
+      subtitle: l.resetWithCodeDescription,
+      pose: MiloPose.code,
+      formKey: _codeForm,
+      busy: _operationInProgress,
+      onBack: _goBack,
+      backKey: const Key('password-reset-otp-back-button'),
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.mail_outline_rounded, color: spruce, size: 19),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                email,
+                key: const Key('password-reset-otp-address'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Semantics(
+          label: l.resetCodeLabel,
+          child: TextFormField(
+            key: const Key('password-reset-otp-code-field'),
+            controller: _otpController,
+            focusNode: _otpFocusNode,
+            validator: _validateOtp,
+            enabled: !_operationInProgress,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _continue(),
+            autofillHints: const [AutofillHints.oneTimeCode],
+            enableSuggestions: false,
+            autocorrect: false,
+            enableIMEPersonalizedLearning: false,
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 8,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+              LengthLimitingTextInputFormatter(6),
+            ],
+            onChanged: (_) {
+              if (_confirmationFailure != null ||
+                  _requestFailure != null ||
+                  _showRequestMessage) {
+                setState(() {
+                  _confirmationFailure = _requestFailure = null;
+                  _showRequestMessage = false;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              hintText: '······',
+              hintStyle: const TextStyle(
+                fontSize: 20,
+                letterSpacing: 8,
+                color: Color(0xff869e96),
+              ),
+              counterText: '',
+            ),
           ),
         ),
-      ),
+        if (_confirmationFailure != null) ...[
+          const SizedBox(height: 12),
+          RecoveryNotice(
+            _confirmationFailure!.localized(l),
+            key: const Key('password-reset-otp-confirm-error'),
+          ),
+        ],
+        const SizedBox(height: 22),
+        AuthSubmit(
+          label: l.resetCodeContinue,
+          buttonKey: const Key('password-reset-otp-continue-button'),
+          onPressed: _operationInProgress ? null : _continue,
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          key: const Key('password-reset-otp-resend-button'),
+          onPressed: _operationInProgress ? null : _requestOtp,
+          child: ActionCaption(
+            label: l.resendCode,
+            pending: l.sending,
+            busy: _isRequestingOtp,
+            progressKey: const Key('password-reset-otp-resend-loading'),
+          ),
+        ),
+        if (_showRequestMessage)
+          RecoveryNotice(
+            _requestSuccessMessage,
+            key: const Key('password-reset-otp-resend-success'),
+            isError: false,
+          ),
+        if (_requestFailure != null)
+          RecoveryNotice(
+            _requestFailure!.localized(l),
+            key: const Key('password-reset-otp-resend-error'),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPassword(BuildContext context) {
+    final l = context.l10n;
+    return RecoveryPage(
+      screenKey: const Key('password-reset-otp-screen'),
+      scrollController: _scroll,
+      title: l.newPasswordTitle,
+      subtitle: l.newPasswordDescription,
+      pose: MiloPose.shy,
+      formKey: _passwordForm,
+      busy: _operationInProgress,
+      onBack: _goBack,
+      interceptBack: true,
+      backKey: const Key('password-reset-otp-back-button'),
+      children: [
+        ResetPasswordFields(
+          password: _passwordController,
+          confirmation: _confirmPasswordController,
+          passwordKey: const Key('password-reset-otp-password-field'),
+          confirmationKey: const Key(
+            'password-reset-otp-confirm-password-field',
+          ),
+          busy: _operationInProgress,
+          onSubmit: _submit,
+          onEdited: () {
+            if (_confirmationFailure != null) {
+              setState(() => _confirmationFailure = null);
+            }
+          },
+        ),
+        if (_confirmationFailure != null) ...[
+          const SizedBox(height: 14),
+          RecoveryNotice(
+            _confirmationFailure!.localized(l),
+            key: const Key('password-reset-otp-confirm-error'),
+          ),
+        ],
+        const SizedBox(height: 20),
+        AuthSubmit(
+          label: l.saveNewPassword,
+          buttonKey: const Key('password-reset-otp-submit-button'),
+          onPressed: _operationInProgress ? null : _submit,
+          busyLabel: l.authSavingPassword,
+          busy: _isSubmitting,
+          progressKey: const Key('password-reset-otp-submit-loading'),
+        ),
+      ],
     );
   }
 
   Widget _buildUnavailable(BuildContext context) {
-    return _buildShell(
-      context,
-      icon: Icons.lock_reset_rounded,
-      title: context.l10n.resetCodeUnavailable,
-      subtitle: context.l10n.requestResetCodeDescription,
+    final l = context.l10n;
+    return RecoveryPage(
+      screenKey: const Key('password-reset-otp-screen'),
+      scrollController: _scroll,
+      title: l.resetCodeUnavailable,
+      subtitle: l.requestResetCodeDescription,
+      pose: MiloPose.retry,
       children: [
-        FilledButton(
-          key: const Key('password-reset-otp-request-new-button'),
+        AuthSubmit(
+          label: l.requestNewCode,
+          buttonKey: const Key('password-reset-otp-request-new-button'),
           onPressed: () => context.go('/forgot-password'),
-          child: Text(context.l10n.requestNewCode),
+          busy: false,
+          progressKey: const Key('recovery-request-progress'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         TextButton(
           key: const Key('password-reset-otp-unavailable-login-button'),
           onPressed: () => context.go('/login'),
-          child: Text(context.l10n.backToLogin),
+          child: Text(l.backToLogin),
         ),
       ],
     );
   }
 
   Widget _buildSuccess(BuildContext context) {
-    return _buildShell(
-      context,
-      icon: Icons.check_circle_outline_rounded,
-      title: context.l10n.resetComplete,
-      subtitle: context.l10n.resetCompleteDescription,
+    final l = context.l10n;
+    return RecoveryPage(
+      screenKey: const Key('password-reset-otp-screen'),
+      scrollController: _scroll,
+      title: l.resetComplete,
+      subtitle: l.resetCompleteDescription,
+      pose: MiloPose.success,
       children: [
-        FilledButton(
-          key: const Key('password-reset-otp-success-login-button'),
-          onPressed: () => context.go('/login'),
-          child: Text(context.l10n.goToLogin),
+        AuthSubmit(
+          label: l.goToLogin,
+          buttonKey: const Key('password-reset-otp-success-login-button'),
+          onPressed: () => context.go('/login', extra: _normalizedEmail),
+          busy: false,
+          progressKey: const Key('recovery-login-progress'),
         ),
       ],
-    );
-  }
-
-  Widget _buildMessage(
-    BuildContext context, {
-    required Key key,
-    required String message,
-    required bool isError,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      key: key,
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isError ? colorScheme.errorContainer : AppColors.cream,
-        borderRadius: BorderRadius.circular(16),
-        border: isError ? null : Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
-            color: isError ? colorScheme.onErrorContainer : AppColors.forest,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: isError ? colorScheme.onErrorContainer : null,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildShell(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required List<Widget> children,
-  }) {
-    return Scaffold(
-      key: const Key('password-reset-otp-screen'),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.forest,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Icon(icon, color: Colors.white, size: 32),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(title, style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 10),
-                Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
-                const SizedBox(height: 28),
-                ...children,
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

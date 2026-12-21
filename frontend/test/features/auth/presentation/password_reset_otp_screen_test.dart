@@ -43,15 +43,34 @@ void main() {
     expect(find.byKey(const Key('password-reset-otp-screen')), findsOneWidget);
   }
 
+  final codeField = find.byKey(const Key('password-reset-otp-code-field'));
+  final nextButton = find.byKey(
+    const Key('password-reset-otp-continue-button'),
+  );
+  final passwordField = find.byKey(
+    const Key('password-reset-otp-password-field'),
+  );
+  final saveButton = find.byKey(const Key('password-reset-otp-submit-button'));
+
+  Future<void> goToPassword(WidgetTester tester, String code) async {
+    expect(passwordField, findsNothing);
+    expect(saveButton, findsNothing);
+    await tester.enterText(codeField, code);
+    await tester.tap(nextButton);
+    await tester.pumpAndSettle();
+    expect(codeField, findsNothing);
+    expect(nextButton, findsNothing);
+    expect(passwordField, findsOneWidget);
+    expect(saveButton, findsOneWidget);
+    expect(find.textContaining(code), findsNothing);
+  }
+
   Future<void> enterValidReset(
     WidgetTester tester, {
     String code = '001234',
     String password = 'Mealio-new-password-123',
   }) async {
-    await tester.enterText(
-      find.byKey(const Key('password-reset-otp-code-field')),
-      code,
-    );
+    await goToPassword(tester, code);
     await tester.enterText(
       find.byKey(const Key('password-reset-otp-password-field')),
       password,
@@ -62,56 +81,54 @@ void main() {
     );
   }
 
-  testWidgets('password reuse preserves form and allows retry', (tester) async {
-    final repository = FakeAuthRepository(
-      restoreHandler: () async => null,
-      confirmPasswordResetOtpHandler:
-          ({required email, required code, required newPassword}) async {
-            if (newPassword == 'Mealio-password-123') {
-              throw AuthFailure.passwordResetPasswordReuse();
-            }
-          },
-    );
-    await openLoggedOutOtpReset(tester, repository);
-    await enterValidReset(tester, password: 'Mealio-password-123');
-    final submit = find.byKey(const Key('password-reset-otp-submit-button'));
-    await tester.tap(submit);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('New password must be different from the current password.'),
-      findsOneWidget,
-    );
-    expect(repository.logoutCalls, 0);
-
-    expect(
-      tester
-          .widget<TextFormField>(
-            find.byKey(const Key('password-reset-otp-code-field')),
-          )
-          .controller
-          ?.text,
-      '001234',
-    );
-
-    for (final key in [
-      'password-reset-otp-password-field',
-      'password-reset-otp-confirm-password-field',
-    ]) {
-      final field = find.byKey(Key(key));
-      expect(
-        tester.widget<TextFormField>(field).controller?.text,
-        'Mealio-password-123',
+  for (final failure in [
+    AuthFailure.passwordResetPasswordReuse(),
+    AuthFailure.passwordTooCommon(),
+  ]) {
+    testWidgets('${failure.type} preserves form and allows retry', (
+      tester,
+    ) async {
+      final repository = FakeAuthRepository(
+        restoreHandler: () async => null,
+        confirmPasswordResetOtpHandler:
+            ({required email, required code, required newPassword}) async {
+              if (newPassword == 'Mealio-password-123') {
+                throw failure;
+              }
+            },
       );
-      await tester.enterText(field, 'Mealio-new-password-456');
-    }
-    await tester.tap(submit);
-    await tester.pumpAndSettle();
+      await openLoggedOutOtpReset(tester, repository);
+      await enterValidReset(tester, password: 'Mealio-password-123');
+      final submit = find.byKey(const Key('password-reset-otp-submit-button'));
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
 
-    expect(repository.confirmPasswordResetOtpCalls, 2);
-    expect(repository.lastPasswordResetOtpCode, '001234');
-    expect(find.text('Password reset complete'), findsOneWidget);
-  });
+      expect(find.text(failure.message), findsOneWidget);
+      expect(repository.logoutCalls, 0);
+
+      expect(codeField, findsNothing);
+      expect(repository.lastPasswordResetOtpCode, '001234');
+      expect(repository.requestPasswordResetOtpCalls, 0);
+
+      for (final key in [
+        'password-reset-otp-password-field',
+        'password-reset-otp-confirm-password-field',
+      ]) {
+        final field = find.byKey(Key(key));
+        expect(
+          tester.widget<TextFormField>(field).controller?.text,
+          'Mealio-password-123',
+        );
+        await tester.enterText(field, 'Mealio-new-password-456');
+      }
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(repository.confirmPasswordResetOtpCalls, 2);
+      expect(repository.lastPasswordResetOtpCode, '001234');
+      expect(find.text('Password reset complete'), findsOneWidget);
+    });
+  }
 
   testWidgets('missing OTP reset email shows unavailable state', (
     tester,
@@ -135,6 +152,15 @@ void main() {
       find.byKey(const Key('password-reset-otp-code-field')),
       '12345',
     );
+    await tester.tap(nextButton);
+    await tester.pumpAndSettle();
+    expect(passwordField, findsNothing);
+    expect(
+      find.text('Enter the six-digit code from your email.'),
+      findsOneWidget,
+    );
+    expect(repository.confirmPasswordResetOtpCalls, 0);
+    await goToPassword(tester, '001234');
     await tester.enterText(
       find.byKey(const Key('password-reset-otp-password-field')),
       'short',
@@ -146,10 +172,6 @@ void main() {
     await tester.tap(find.byKey(const Key('password-reset-otp-submit-button')));
     await tester.pump();
 
-    expect(
-      find.text('Enter the six-digit code from your email.'),
-      findsOneWidget,
-    );
     expect(
       find.text('Password must be at least 15 characters.'),
       findsOneWidget,
@@ -273,10 +295,16 @@ void main() {
       find.text('Invalid or expired password reset code.'),
       findsOneWidget,
     );
-    final codeField = tester.widget<TextFormField>(
-      find.byKey(const Key('password-reset-otp-code-field')),
+    expect(tester.widget<TextFormField>(codeField).controller?.text, isEmpty);
+    expect(passwordField, findsNothing);
+    await goToPassword(tester, '010203');
+    expect(
+      tester.widget<TextFormField>(passwordField).controller?.text,
+      password,
     );
-    expect(codeField.controller?.text, isEmpty);
+    expect(tester.widget<TextFormField>(passwordField).enabled, isTrue);
+    expect(repository.requestPasswordResetOtpCalls, 0);
+    expect(repository.logoutCalls, 0);
   });
 
   testWidgets('OTP resend is generic and duplicate-safe', (tester) async {
@@ -311,7 +339,7 @@ void main() {
     expect(codeField.controller?.text, isEmpty);
     expect(
       find.text(
-        'If an account with that email exists, a password reset code has been sent.',
+        'If you have an account, check your inbox and spam folder. Use the latest code.',
       ),
       findsOneWidget,
     );
@@ -398,4 +426,57 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets(
+    'Continue only checks format. Back and system back restore the code without requests',
+    (t) async {
+      final repo = FakeAuthRepository(restoreHandler: () async => null);
+      await openLoggedOutOtpReset(t, repo);
+      await goToPassword(t, '001234');
+      final route = GoRouter.of(t.element(passwordField));
+      expect(
+        route.routeInformationProvider.value.uri.toString(),
+        '/reset-password/code',
+      );
+      await t.enterText(passwordField, 'test-only private sample');
+      await t.tap(find.byKey(const Key('password-reset-otp-back-button')));
+      await t.pumpAndSettle();
+      expect(t.widget<TextFormField>(codeField).controller!.text, '001234');
+      expect(passwordField, findsNothing);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextFormField>(passwordField).controller!.text,
+        'test-only private sample',
+      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(codeField, findsOneWidget);
+      expect(passwordField, findsNothing);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('forgot-password-screen')), findsOneWidget);
+      expect(repo.confirmPasswordResetOtpCalls, 0);
+      expect(repo.requestPasswordResetOtpCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'A different reset address cannot inherit passwords or the previous code',
+    (t) async {
+      final repo = FakeAuthRepository(restoreHandler: () async => null);
+      await openLoggedOutOtpReset(t, repo);
+      await enterValidReset(t);
+      GoRouter.of(
+        t.element(passwordField),
+      ).go('/reset-password/code', extra: 'second@example.org');
+      await t.pumpAndSettle();
+      expect(find.text('second@example.org'), findsOneWidget);
+      expect(t.widget<TextFormField>(codeField).controller!.text, isEmpty);
+      await goToPassword(t, '001122');
+      expect(t.widget<TextFormField>(passwordField).controller!.text, isEmpty);
+      expect(repo.confirmPasswordResetOtpCalls, 0);
+      expect(repo.requestPasswordResetOtpCalls, 0);
+    },
+  );
 }

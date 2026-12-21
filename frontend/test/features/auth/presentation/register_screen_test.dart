@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mealio/app/app.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_failure.dart';
-import 'package:mealio/features/auth/domain/auth_user.dart';
 
 import '../../../helpers/auth_test_fakes.dart';
 
@@ -48,19 +47,11 @@ void main() {
 
   Future<void> enterValidRegistration(WidgetTester tester) async {
     await tester.enterText(
-      find.byKey(const Key('register-full-name-field')),
-      'Pavel Potapenko',
-    );
-    await tester.enterText(
       find.byKey(const Key('register-email-field')),
       'pavel@example.com',
     );
     await tester.enterText(
       find.byKey(const Key('register-password-field')),
-      'Mealio-password-123',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-confirm-password-field')),
       'Mealio-password-123',
     );
   }
@@ -70,7 +61,8 @@ void main() {
 
     await openRegisterScreen(tester, repository);
 
-    expect(find.text('Create your Mealio account'), findsOneWidget);
+    expect(find.text('Create account'), findsNWidgets(2));
+    expect(find.byType(TextFormField), findsNWidgets(2));
   });
 
   testWidgets('Register back button returns to Login', (tester) async {
@@ -102,7 +94,6 @@ void main() {
 
     expect(find.text('Email is required.'), findsOneWidget);
     expect(find.text('Password is required.'), findsOneWidget);
-    expect(find.text('Please confirm your password.'), findsOneWidget);
     expect(repository.registerCalls, 0);
   });
 
@@ -116,10 +107,6 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('register-password-field')),
-      'Mealio-password-123',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-confirm-password-field')),
       'Mealio-password-123',
     );
     await tester.tap(find.byKey(const Key('register-button')));
@@ -139,10 +126,6 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('register-password-field')),
-      '12345678901234',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-confirm-password-field')),
       '12345678901234',
     );
     await tester.tap(find.byKey(const Key('register-button')));
@@ -170,10 +153,6 @@ void main() {
       find.byKey(const Key('register-password-field')),
       password,
     );
-    await tester.enterText(
-      find.byKey(const Key('register-confirm-password-field')),
-      password,
-    );
     await tester.tap(find.byKey(const Key('register-button')));
     await tester.pump();
 
@@ -197,10 +176,6 @@ void main() {
       find.byKey(const Key('register-password-field')),
       password,
     );
-    await tester.enterText(
-      find.byKey(const Key('register-confirm-password-field')),
-      password,
-    );
     await tester.tap(find.byKey(const Key('register-button')));
     await tester.pump();
 
@@ -211,52 +186,8 @@ void main() {
     expect(repository.registerCalls, 0);
   });
 
-  testWidgets('password confirmation mismatch is rejected', (tester) async {
-    final repository = FakeAuthRepository(restoreHandler: () async => null);
-
-    await openRegisterScreen(tester, repository);
-    await tester.enterText(
-      find.byKey(const Key('register-email-field')),
-      'pavel@example.com',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-password-field')),
-      'Mealio-password-123',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-confirm-password-field')),
-      'Mealio-password-456',
-    );
-    await tester.tap(find.byKey(const Key('register-button')));
-    await tester.pump();
-
-    expect(find.text('Passwords do not match.'), findsOneWidget);
-    expect(repository.registerCalls, 0);
-  });
-
-  testWidgets('full name longer than backend maximum is rejected', (
-    tester,
-  ) async {
-    final repository = FakeAuthRepository(restoreHandler: () async => null);
-
-    await openRegisterScreen(tester, repository);
-    await enterValidRegistration(tester);
-    await tester.enterText(
-      find.byKey(const Key('register-full-name-field')),
-      List.filled(256, 'a').join(),
-    );
-    await tester.tap(find.byKey(const Key('register-button')));
-    await tester.pump();
-
-    expect(
-      find.text('Full name must be 255 characters or fewer.'),
-      findsOneWidget,
-    );
-    expect(repository.registerCalls, 0);
-  });
-
   testWidgets('valid form calls registration exactly once', (tester) async {
-    final completer = Completer<AuthUser>();
+    final completer = Completer<void>();
     final repository = FakeAuthRepository(
       restoreHandler: () async => null,
       registerHandler: ({required email, required password, fullName}) =>
@@ -270,16 +201,16 @@ void main() {
 
     expect(repository.registerCalls, 1);
     expect(repository.lastRegisterEmail, 'pavel@example.com');
-    expect(repository.lastRegisterFullName, 'Pavel Potapenko');
+    expect(repository.lastRegisterFullName, isNull);
 
-    completer.complete(testAuthUser);
+    completer.complete();
     await tester.pumpAndSettle();
   });
 
   testWidgets('registration loading disables actions and prevents duplicates', (
     tester,
   ) async {
-    final completer = Completer<AuthUser>();
+    final completer = Completer<void>();
     final repository = FakeAuthRepository(
       restoreHandler: () async => null,
       registerHandler: ({required email, required password, fullName}) =>
@@ -294,6 +225,7 @@ void main() {
 
     expect(repository.registerCalls, 1);
     expect(find.byKey(const Key('register-loading-indicator')), findsOneWidget);
+    expect(find.text('Creating account…'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('register-button')))
@@ -307,15 +239,20 @@ void main() {
       isNull,
     );
 
-    completer.complete(testAuthUser);
+    completer.complete();
     await tester.pumpAndSettle();
   });
 
-  testWidgets('duplicate email shows safe error', (tester) async {
+  testWidgets('common password can be replaced without retyping the address', (
+    tester,
+  ) async {
     final repository = FakeAuthRepository(
       restoreHandler: () async => null,
       registerHandler: ({required email, required password, fullName}) {
-        throw AuthFailure.duplicateEmail();
+        if (password == 'Mealio-password-123') {
+          throw AuthFailure.passwordTooCommon();
+        }
+        return Future.value();
       },
     );
 
@@ -325,9 +262,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('An account with this email already exists.'),
+      find.text('This password is too common. Try a different passphrase.'),
       findsOneWidget,
     );
+    expect(find.text('pavel@example.com'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('register-password-field')),
+      'alternate fixture password',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('register-button')));
+    await tester.pumpAndSettle();
+    expect(repository.registerCalls, 2);
+    expect(find.byKey(const Key('verify-email-screen')), findsOneWidget);
   });
 
   testWidgets('network failure shows safe error', (tester) async {
@@ -344,10 +291,72 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Unable to connect to the server. Please try again.'),
+      find.textContaining('We couldn’t confirm whether registration finished.'),
       findsOneWidget,
     );
+    expect(find.text('pavel@example.com'), findsOneWidget);
+    expect(find.text('Continue registration'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('register-edit-email-button')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('register-email-field')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('register-password-field')),
+          )
+          .controller!
+          .text,
+      'Mealio-password-123',
+    );
+    expect(repository.registerCalls, 1);
+    repository.registerHandler = null;
+    await tester.tap(find.byKey(const Key('register-button')));
+    await tester.pumpAndSettle();
+    expect(repository.registerCalls, 2);
+    expect(find.byKey(const Key('verify-email-screen')), findsOneWidget);
   });
+
+  testWidgets(
+    'Retry-After holds the button and keyboard action, then permits manual retry',
+    (tester) async {
+      final repository = FakeAuthRepository(
+        registerHandler: ({required email, required password, fullName}) async {
+          throw AuthFailure.rateLimited(retryAfterSeconds: 4);
+        },
+      );
+      await openRegisterScreen(tester, repository);
+      await enterValidRegistration(tester);
+      final submit = find.byKey(const Key('register-button'));
+      await tester.tap(submit);
+      await tester.pump();
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(find.text('Try again in 4 s.'), findsOneWidget);
+      await tester.showKeyboard(
+        find.byKey(const Key('register-password-field')),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Try again in 2 s.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+      expect(repository.registerCalls, 1);
+      repository.registerHandler = null;
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(repository.registerCalls, 2);
+    },
+  );
 
   testWidgets('backend validation failure shows safe error', (tester) async {
     final repository = FakeAuthRepository(
@@ -391,27 +400,21 @@ void main() {
   testWidgets(
     'successful registration opens Verify Email without automatic resend',
     (tester) async {
-      final registeredUser = AuthUser(
-        id: testAuthUser.id,
-        email: 'normalized@example.com',
-        fullName: testAuthUser.fullName,
-        createdAt: testAuthUser.createdAt,
-        updatedAt: testAuthUser.updatedAt,
-      );
-      final repository = FakeAuthRepository(
-        restoreHandler: () async => null,
-        registerHandler:
-            ({required email, required password, fullName}) async =>
-                registeredUser,
-      );
-
+      final repository = FakeAuthRepository();
       await openRegisterScreen(tester, repository);
       await enterValidRegistration(tester);
+      await tester.enterText(
+        find.byKey(const Key('register-email-field')),
+        '  Normalized@Example.COM  ',
+      );
+      await tester.pump();
       await tester.tap(find.byKey(const Key('register-button')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('verify-email-screen')), findsOneWidget);
       expect(find.text('normalized@example.com'), findsOneWidget);
+      expect(repository.lastRegisterEmail, 'normalized@example.com');
+      expect(repository.loginCalls, 0);
       expect(repository.requestEmailVerificationCalls, 0);
       expect(repository.requestEmailVerificationOtpCalls, 0);
       expect(find.byKey(const Key('login-screen')), findsNothing);
@@ -421,18 +424,7 @@ void main() {
   testWidgets('login failure is visible after verification handoff', (
     tester,
   ) async {
-    final registeredUser = AuthUser(
-      id: testAuthUser.id,
-      email: 'normalized@example.com',
-      fullName: testAuthUser.fullName,
-      createdAt: testAuthUser.createdAt,
-      updatedAt: testAuthUser.updatedAt,
-    );
-
     final repository = FakeAuthRepository(
-      restoreHandler: () async => null,
-      registerHandler: ({required email, required password, fullName}) async =>
-          registeredUser,
       loginHandler: ({required email, required password}) {
         throw AuthFailure.invalidCredentials();
       },

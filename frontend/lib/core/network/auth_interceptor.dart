@@ -9,19 +9,33 @@ class AuthInterceptor extends Interceptor {
     required Dio dio,
     required SecureStorageService storage,
     required TokenRefreshCoordinator refreshCoordinator,
+    void Function()? onVerificationRequired,
   }) {
     dio.httpClientAdapter = SessionHttpClientAdapter(
       dio.httpClientAdapter,
       storage,
     );
-    return AuthInterceptor._(dio, storage, refreshCoordinator);
+    return AuthInterceptor._(
+      dio,
+      storage,
+      refreshCoordinator,
+      onVerificationRequired,
+    );
   }
 
-  AuthInterceptor._(this._dio, this._storage, this._refreshCoordinator);
+  AuthInterceptor._(
+    this._dio,
+    this._storage,
+    this._refreshCoordinator,
+    this._onVerificationRequired,
+  );
+
+  final void Function()? _onVerificationRequired;
 
   static const Set<String> _publicAuthPaths = {
     '/auth/login',
     '/auth/register',
+    '/auth/registration-requests',
     '/auth/refresh',
     '/auth/logout',
     '/auth/email-verification/request',
@@ -99,8 +113,22 @@ class AuthInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     final requestOptions = err.requestOptions;
 
-    if (err.response?.statusCode != 401 ||
-        _isPublicAuthRequest(requestOptions)) {
+    if (_isPublicAuthRequest(requestOptions)) {
+      handler.next(err);
+      return;
+    }
+    // A policy change is not a failed login. Reload the signed-in profile
+    // without replaying a potentially mutating operation or rotating tokens.
+    final lifetime = requestOptions.extra[sessionLifetimeKey];
+    final data = err.response?.data;
+    if (err.response?.statusCode == 403 &&
+        lifetime is int &&
+        _storage.ownsSession(lifetime) &&
+        data is Map &&
+        data['detail'] == 'email_verification_required') {
+      _onVerificationRequired?.call();
+    }
+    if (err.response?.statusCode != 401) {
       handler.next(err);
       return;
     }
@@ -110,7 +138,6 @@ class AuthInterceptor extends Interceptor {
       return;
     }
 
-    final lifetime = requestOptions.extra[sessionLifetimeKey];
     if (lifetime is! int || !_storage.ownsSession(lifetime)) {
       handler.reject(supersededRequest(requestOptions));
       return;

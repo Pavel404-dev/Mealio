@@ -5,6 +5,12 @@ name: Meal Plan shows meal nutrition after onboarding and saving
     clearState: true
 - extendedWaitUntil:
     visible:
+      id: "welcome-login-button"
+    timeout: 30000
+- tapOn:
+    id: "welcome-login-button"
+- extendedWaitUntil:
+    visible:
       id: "login-email-field"
     timeout: 30000
 - tapOn:

@@ -57,47 +57,51 @@ void main() {
     );
   }
 
-  testWidgets('password reuse preserves form and allows retry', (tester) async {
-    final repository = FakeAuthRepository(
-      restoreHandler: () async => null,
-      confirmPasswordResetHandler:
-          ({required token, required newPassword}) async {
-            if (newPassword == 'Mealio-password-123') {
-              throw AuthFailure.passwordResetPasswordReuse();
-            }
-          },
-    );
-    await openLoggedOutReset(tester, repository, token: 'test-reset-token');
-    await enterValidPassword(tester, 'Mealio-password-123');
-    final submit = find.byKey(const Key('reset-password-submit-button'));
-    await tester.tap(submit);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('New password must be different from the current password.'),
-      findsOneWidget,
-    );
-    expect(repository.logoutCalls, 0);
-    expect(find.text('Password reset link unavailable'), findsNothing);
-
-    for (final key in [
-      'reset-password-field',
-      'reset-password-confirm-field',
-    ]) {
-      final field = find.byKey(Key(key));
-      expect(
-        tester.widget<TextFormField>(field).controller?.text,
-        'Mealio-password-123',
+  for (final failure in [
+    AuthFailure.passwordResetPasswordReuse(),
+    AuthFailure.passwordTooCommon(),
+  ]) {
+    testWidgets('${failure.type} preserves form and allows retry', (
+      tester,
+    ) async {
+      final repository = FakeAuthRepository(
+        restoreHandler: () async => null,
+        confirmPasswordResetHandler:
+            ({required token, required newPassword}) async {
+              if (newPassword == 'Mealio-password-123') {
+                throw failure;
+              }
+            },
       );
-      await tester.enterText(field, 'Mealio-new-password-456');
-    }
-    await tester.tap(submit);
-    await tester.pumpAndSettle();
+      await openLoggedOutReset(tester, repository, token: 'test-reset-token');
+      await enterValidPassword(tester, 'Mealio-password-123');
+      final submit = find.byKey(const Key('reset-password-submit-button'));
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
 
-    expect(repository.confirmPasswordResetCalls, 2);
-    expect(repository.lastPasswordResetToken, 'test-reset-token');
-    expect(find.text('Password reset complete'), findsOneWidget);
-  });
+      expect(find.text(failure.message), findsOneWidget);
+      expect(repository.logoutCalls, 0);
+      expect(find.text('Password reset link unavailable'), findsNothing);
+
+      for (final key in [
+        'reset-password-field',
+        'reset-password-confirm-field',
+      ]) {
+        final field = find.byKey(Key(key));
+        expect(
+          tester.widget<TextFormField>(field).controller?.text,
+          'Mealio-password-123',
+        );
+        await tester.enterText(field, 'Mealio-new-password-456');
+      }
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(repository.confirmPasswordResetCalls, 2);
+      expect(repository.lastPasswordResetToken, 'test-reset-token');
+      expect(find.text('Password reset complete'), findsOneWidget);
+    });
+  }
 
   testWidgets('login opens forgot-password flow', (tester) async {
     useLargeTestSurface(tester);
@@ -222,7 +226,7 @@ void main() {
     expect(repository.lastPasswordResetRequestEmail, 'pavel@example.com');
     expect(
       find.text(
-        'If an account with that email exists, password reset instructions have been sent.',
+        'If you have an account, check your inbox and spam folder. Open the link in the latest email.',
       ),
       findsOneWidget,
     );
@@ -357,6 +361,52 @@ void main() {
     );
     expect(find.textContaining(token), findsNothing);
   });
+
+  testWidgets(
+    'a replacement reset link discards the previous password and late response',
+    (tester) async {
+      final original = Completer<void>();
+      final repository = FakeAuthRepository(
+        restoreHandler: () async => null,
+        confirmPasswordResetHandler: ({required token, required newPassword}) =>
+            original.future,
+      );
+      await openLoggedOutReset(tester, repository, token: 'first-test-link');
+      final router = GoRouter.of(
+        tester.element(find.byKey(const Key('reset-password-screen'))),
+      );
+      await enterValidPassword(tester, 'First example passphrase');
+      await tester.tap(find.byKey(const Key('reset-password-submit-button')));
+      await tester.pump();
+      expect(repository.confirmPasswordResetCalls, 1);
+      router.go('/reset-password?token=second-test-link');
+      await tester.pumpAndSettle();
+      original.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Password reset complete'), findsNothing);
+      for (final name in [
+        'reset-password-field',
+        'reset-password-confirm-field',
+      ]) {
+        final field = find.descendant(
+          of: find.byKey(Key(name)),
+          matching: find.byType(EditableText),
+        );
+        expect(tester.widget<EditableText>(field).controller.text, isEmpty);
+      }
+      await enterValidPassword(tester, 'Second example passphrase');
+      await tester.tap(find.byKey(const Key('reset-password-submit-button')));
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetCalls, 2);
+      expect(repository.lastPasswordResetToken, 'second-test-link');
+      expect(repository.lastPasswordResetPassword, 'Second example passphrase');
+      expect(find.text('Password reset complete'), findsOneWidget);
+      router.go('/reset-password?token=third-test-link');
+      await tester.pumpAndSettle();
+      expect(find.text('Password reset complete'), findsNothing);
+      expect(find.byKey(const Key('reset-password-field')), findsOneWidget);
+    },
+  );
 
   testWidgets('cold-start reset route does not auto-confirm token', (
     tester,
