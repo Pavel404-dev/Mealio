@@ -1,5 +1,6 @@
 """Email verification is a product-access policy, independent of session validity."""
 
+import asyncio
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -10,6 +11,7 @@ from pydantic import ValidationError
 from app.api.deps import get_email_verification_mailer
 from app.core.config import Settings, get_settings
 from app.main import app
+from app.services.users import UsersService
 
 _AUTH = "/api/v1/auth"
 _V1 = "/api/v1/recipes"
@@ -149,3 +151,53 @@ async def test_beta_verification_unlocks_existing_session_and_follows_email_chan
         f"{_AUTH}/logout", json={"refresh_token": refreshed.json()["refresh_token"]}
     )
     assert logout.status_code == 204
+
+
+@pytest.mark.parametrize("enrolled", [True, False], ids=["enrolled", "legacy"])
+async def test_profile_write_rechecks_access_after_concurrent_email_change(
+    client: AsyncClient, monkeypatch, enrolled
+):
+    mail = Mock()
+    app.dependency_overrides[get_email_verification_mailer] = lambda: mail
+    route = "registration-requests" if enrolled else "register"
+    created = await client.post(f"{_AUTH}/{route}", json=_ACCOUNT)
+    assert created.status_code == (202 if enrolled else 201)
+    proof = mail.send_email_verification.call_args.kwargs["verification_token"]
+    confirmed = await client.post(
+        f"{_AUTH}/email-verification/confirm",
+        json={"token": proof.get_secret_value()},
+    )
+    assert confirmed.status_code == 204
+    headers, _ = await _login(client)
+    authenticated = asyncio.Event()
+    release = asyncio.Event()
+    update = UsersService.update_user
+
+    async def pause_name_write(self, user_id, data):
+        if data.full_name is not None:
+            authenticated.set()
+            await asyncio.wait_for(release.wait(), 10)
+        return await update(self, user_id, data)
+
+    monkeypatch.setattr(UsersService, "update_user", pause_name_write)
+    url = f"{_AUTH}/me"
+    pending = asyncio.create_task(
+        client.patch(url, headers=headers, json={"full_name": "Updated Name"})
+    )
+    next_email = "changed-before-lock@example.com"
+    try:
+        await asyncio.wait_for(authenticated.wait(), 10)
+        changed = await client.patch(url, headers=headers, json={"email": next_email})
+        assert changed.status_code == 200
+        assert changed.json()["email_verified"] is False
+    finally:
+        release.set()
+        result = await asyncio.wait_for(pending, 10)
+
+    assert result.status_code == (403 if enrolled else 200)
+    if enrolled:
+        assert result.json() == _REQUIRED
+    profile = (await client.get(url, headers=headers)).json()
+    assert profile["email"] == next_email
+    assert profile["email_verification_required"] is enrolled
+    assert profile["full_name"] == (None if enrolled else "Updated Name")
