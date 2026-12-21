@@ -221,22 +221,14 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
       }
 
       await ref
-          .read(authRepositoryProvider)
-          .confirmPasswordResetOtp(
-            email: email,
-            code: _otpController.text,
-            newPassword: _passwordController.text,
+          .read(authControllerProvider.notifier)
+          .completePasswordReset(
+            (repository) => repository.confirmPasswordResetOtp(
+              email: email,
+              code: _otpController.text,
+              newPassword: _passwordController.text,
+            ),
           );
-
-      if (!mounted) {
-        return;
-      }
-
-      try {
-        await ref.read(authControllerProvider.notifier).logout();
-      } catch (_) {
-        // logout() still transitions global auth state to unauthenticated.
-      }
 
       if (!mounted) {
         return;

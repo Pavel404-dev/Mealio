@@ -117,6 +117,31 @@ class AuthController extends AsyncNotifier<AuthSession> {
     }
   }
 
+  /// The reset may finish after another link has replaced its form. Only the
+  /// original session owns cleanup, even if the same account has signed in again.
+  Future<void> completePasswordReset(
+    Future<void> Function(AuthRepository repository) confirm,
+  ) async {
+    final session = _currentSession();
+    final repository = ref.read(authRepositoryProvider);
+    final lifetime = repository.sessionLifetime;
+    await confirm(repository);
+
+    // A failed restore can leave credentials on disk even without a loaded user.
+    if (!session.isAuthenticated && session.failure == null) return;
+    if (!ref.mounted ||
+        !identical(repository, ref.read(authRepositoryProvider)) ||
+        repository.sessionLifetime != lifetime) {
+      return;
+    }
+    try {
+      await logout();
+    } catch (_) {
+      // Local logout is published synchronously. A successful reset cannot be
+      // retried just because best-effort session cleanup failed.
+    }
+  }
+
   Future<void> logout() async {
     ++_operation;
     // Publish local logout immediately. A delayed remote revoke owns no state.

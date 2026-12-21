@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
-import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
 import 'recovery_page.dart';
@@ -90,30 +89,20 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetForm> {
     });
 
     try {
-      final session = await ref.read(authControllerProvider.future);
+      await ref.read(authControllerProvider.future);
 
       if (!mounted) {
         return;
       }
 
       await ref
-          .read(authRepositoryProvider)
-          .confirmPasswordReset(
-            token: token,
-            newPassword: _passwordController.text,
+          .read(authControllerProvider.notifier)
+          .completePasswordReset(
+            (repository) => repository.confirmPasswordReset(
+              token: token,
+              newPassword: _passwordController.text,
+            ),
           );
-
-      if (!mounted) {
-        return;
-      }
-
-      if (session.isAuthenticated) {
-        try {
-          await ref.read(authControllerProvider.notifier).logout();
-        } catch (_) {
-          // logout() still transitions global auth state to unauthenticated.
-        }
-      }
 
       if (!mounted) {
         return;
