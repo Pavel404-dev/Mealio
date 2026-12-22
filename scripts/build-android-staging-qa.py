@@ -121,6 +121,7 @@ def build(frontend: Path = FRONTEND) -> None:
                 "--debug",
                 "--no-pub",
                 "--dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app",
+                "--dart-define=TARELINO_QA_CODE_ONLY=true",
             ],
             env,
             frontend,

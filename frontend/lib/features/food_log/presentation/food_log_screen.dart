@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../meal_plan/presentation/meal_plan_result_widgets.dart';
 import '../../pantry/domain/pantry_item.dart';
@@ -257,8 +258,7 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
                   day.when(
                     skipLoadingOnRefresh: false,
                     skipLoadingOnReload: false,
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
+                    loading: () => const ContentSkeleton(SkeletonLayout.diary),
                     error: (error, _) => Column(
                       children: [
                         Text(

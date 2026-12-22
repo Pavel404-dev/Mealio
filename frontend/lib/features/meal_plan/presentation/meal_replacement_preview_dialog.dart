@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../recipes/presentation/recipe_localization.dart';
@@ -132,7 +133,7 @@ class _MealReplacementPreviewDialogState
         title: Text(l10n.mealPlanReplacementPreview),
         content: preview.when(
           skipLoadingOnRefresh: false,
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: PendingDots(size: 32)),
           error: (error, _) => Text(savedPlanFailureMessage(context, error)),
           data: (proposal) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -9,6 +9,7 @@ import 'package:mealio/core/localization/locale_controller.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_failure.dart';
 import 'package:mealio/features/auth/domain/auth_user.dart';
+import 'package:mealio/features/auth/presentation/welcome_screen.dart';
 import 'package:mealio/features/pantry/data/pantry_repository.dart';
 import 'package:mealio/features/pantry/domain/pantry_failure.dart';
 import 'package:mealio/features/pantry/domain/pantry_item.dart';
@@ -31,6 +32,8 @@ void main() {
           storage ?? MemoryLocaleStorage(),
         ),
         authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+        // Model a returning visitor without relying on a secure storage timeout.
+        showWelcomeProvider.overrideWith((ref) async => false),
         pantryRepositoryProvider.overrideWithValue(
           pantry ?? _PantryRepository(),
         ),
@@ -70,18 +73,108 @@ void main() {
       'uk': 'Українська',
       'sk': 'Slovenčina',
     };
-    final items = tester.widgetList<CheckedPopupMenuItem<String>>(
-      find.byType(CheckedPopupMenuItem<String>),
-    );
-    expect(items, hasLength(4));
     for (final entry in names.entries) {
-      final item = tester.widget<CheckedPopupMenuItem<String>>(
-        find.widgetWithText(CheckedPopupMenuItem<String>, entry.value),
+      final option = find.byKey(Key('language-option-${entry.key}'));
+      expect(option, findsOneWidget);
+      expect(
+        find.descendant(of: option, matching: find.text(entry.value)),
+        findsOneWidget,
       );
-      expect(item.value, entry.key);
-      expect(item.checked, entry.key == selectedCode);
+      final item = tester.widget<Semantics>(option);
+      expect(item.properties.button, isTrue);
+      expect(item.properties.selected, entry.key == selectedCode);
     }
   }
+
+  testWidgets(
+    'picker moves into view and rapid taps only commit one language',
+    (tester) async {
+      final storage = MemoryLocaleStorage('en');
+      await pumpApp(tester, storage: storage);
+      final button = find.byKey(const Key('language-button'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(button), const Size(76, 48));
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final title = find.byKey(const Key('language-sheet-title'));
+      final opening = tester.getTopLeft(title);
+      await tester.pumpAndSettle();
+      expect(opening.dy, greaterThan(tester.getTopLeft(title).dy));
+
+      final option = find.byKey(const Key('language-option-ru'));
+      final point = tester.getCenter(option);
+      await tester.tapAt(point);
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+      expect(storage.writes, ['ru']);
+      expect(title, findsNothing);
+      expect(
+        find.descendant(of: button, matching: find.text('RU')),
+        findsOneWidget,
+      );
+      await tap(tester, 'language-button');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      expect(storage.writes, ['ru']);
+    },
+  );
+
+  testWidgets('a swipe dismisses language selection and restores form focus', (
+    tester,
+  ) async {
+    final storage = MemoryLocaleStorage('ru');
+    await pumpApp(tester, storage: storage);
+    final email = find.byKey(const Key('login-email-field'));
+    await tester.enterText(email, 'hello@sample.test');
+    final focused = FocusManager.instance.primaryFocus;
+    await tap(tester, 'language-button');
+    expectLanguageMenu(tester, 'ru');
+    final title = find.byKey(const Key('language-sheet-title'));
+    await tester.fling(title, const Offset(0, 360), 1200);
+    await tester.pumpAndSettle();
+    expect(title, findsNothing);
+    expect(storage.writes, isEmpty);
+    expect(FocusManager.instance.primaryFocus, same(focused));
+    await tap(tester, 'language-button');
+    await tap(tester, 'language-option-sk');
+    expect(FocusManager.instance.primaryFocus, same(focused));
+    expect(find.text('hello@sample.test'), findsOneWidget);
+    expect(storage.writes, ['sk']);
+  });
+
+  testWidgets(
+    'language sheet works on a small screen with large text and reduced motion',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final platform = tester.binding.platformDispatcher;
+      platform.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      platform.textScaleFactorTestValue = 1.6;
+      addTearDown(platform.clearAccessibilityFeaturesTestValue);
+      addTearDown(platform.clearTextScaleFactorTestValue);
+      final storage = MemoryLocaleStorage('uk');
+      await pumpApp(tester, storage: storage);
+      expect(
+        tester.getSize(find.byKey(const Key('language-button'))).width,
+        lessThanOrEqualTo(78),
+      );
+      await tap(tester, 'language-button');
+      expectLanguageMenu(tester, 'uk');
+      final route = ModalRoute.of(
+        tester.element(find.byKey(const Key('language-sheet-title'))),
+      )!;
+      expect(route.transitionDuration, Duration.zero);
+      await tap(tester, 'language-option-sk');
+      expect(storage.writes, ['sk']);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final code in ['en', 'ru', 'uk', 'sk']) {
     testWidgets(
@@ -270,7 +363,7 @@ void main() {
     ];
     addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     await pumpApp(tester);
-    expect(find.text('Welcome to Mealio'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
     expect(
       Localizations.localeOf(
         tester.element(find.byKey(const Key('login-screen'))),
@@ -293,16 +386,14 @@ void main() {
     expect(container.read(localeControllerProvider), isNull);
     await tap(tester, 'language-button');
     expectLanguageMenu(tester, 'ru');
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<String>, 'Русский'),
-    );
+    await tester.tap(find.byKey(const Key('language-option-ru')));
     await tester.pumpAndSettle();
     expect(storage.writes, ['ru']);
     expect(storage.value, 'ru');
 
     tester.binding.platformDispatcher.localesTestValue = [const Locale('uk')];
     await tester.pumpAndSettle();
-    expect(find.text('Добро пожаловать в Mealio'), findsOneWidget);
+    expect(find.text('С возвращением'), findsOneWidget);
     await tap(tester, 'language-button');
     expectLanguageMenu(tester, 'ru');
   });
@@ -313,7 +404,7 @@ void main() {
     tester.binding.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     await pumpApp(tester, storage: MemoryLocaleStorage('sk'));
-    expect(find.text('Vitajte v Mealio'), findsOneWidget);
+    expect(find.text('Vitajte späť'), findsOneWidget);
     await tap(tester, 'language-button');
     expectLanguageMenu(tester, 'sk');
   });
@@ -328,7 +419,7 @@ void main() {
     ];
     addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     await pumpApp(tester);
-    expect(find.text('Вітаємо в Mealio'), findsOneWidget);
+    expect(find.text('З поверненням'), findsOneWidget);
   });
 
   testWidgets(
@@ -350,11 +441,9 @@ void main() {
       await tap(tester, 'login-button');
       await tap(tester, 'language-button');
       expectLanguageMenu(tester, 'sk');
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<String>, 'Русский'),
-      );
+      await tester.tap(find.byKey(const Key('language-option-ru')));
       await tester.pumpAndSettle();
-      expect(find.text('Добро пожаловать в Mealio'), findsOneWidget);
+      expect(find.text('С возвращением'), findsOneWidget);
       expect(find.text('Введите корректный email.'), findsOneWidget);
       expect(find.text('invalid-email'), findsOneWidget);
       final field = tester.widget<TextFormField>(
@@ -369,7 +458,7 @@ void main() {
       await tester.pumpAndSettle();
       tester.binding.platformDispatcher.localesTestValue = [const Locale('uk')];
       await tester.pumpAndSettle();
-      expect(find.text('Добро пожаловать в Mealio'), findsOneWidget);
+      expect(find.text('С возвращением'), findsOneWidget);
       expect(find.text('Введите корректный email.'), findsOneWidget);
       expect(storage.value, 'ru');
       expect(field.controller!.text, '  synthetic password  ');
@@ -388,8 +477,8 @@ void main() {
       final router = container.read(appRouterProvider);
       await tap(tester, 'open-register-button');
       await tester.enterText(
-        find.byKey(const Key('register-full-name-field')),
-        'Test Name',
+        find.byKey(const Key('register-email-field')),
+        'retained@example.com',
       );
       await tester.enterText(
         find.byKey(const Key('register-password-field')),
@@ -400,7 +489,7 @@ void main() {
       expect(container.read(appRouterProvider), same(router));
       expect(router.state.uri.path, '/register');
       expect(router.canPop(), isTrue);
-      expect(find.text('Test Name'), findsOneWidget);
+      expect(find.text('retained@example.com'), findsOneWidget);
       expect(
         find.text('Пароль має містити щонайменше 15 символів.'),
         findsOneWidget,
@@ -416,7 +505,7 @@ void main() {
       );
       await tap(tester, 'register-back-button');
       expect(router.state.uri.path, '/login');
-      expect(find.text('Вітаємо в Mealio'), findsOneWidget);
+      expect(find.text('З поверненням'), findsOneWidget);
     },
   );
 
@@ -426,9 +515,7 @@ void main() {
       final storage = MemoryLocaleStorage()..failWrite = true;
       await pumpApp(tester, storage: storage);
       await tap(tester, 'language-button');
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<String>, 'Українська'),
-      );
+      await tester.tap(find.byKey(const Key('language-option-uk')));
       await tester.pumpAndSettle();
       final l10n = await AppLocalizations.delegate.load(const Locale('uk'));
       expect(find.text(l10n.welcome), findsOneWidget);
@@ -439,21 +526,22 @@ void main() {
   testWidgets(
     'home selector persists through logout without changing auth state on switch',
     (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final auth = FakeAuthRepository(restoreHandler: () async => testAuthUser);
       final storage = MemoryLocaleStorage();
       final container = await pumpApp(tester, storage: storage, auth: auth);
       final router = container.read(appRouterProvider);
       await tap(tester, 'language-button');
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<String>, 'Slovenčina'),
-      );
+      await tester.tap(find.byKey(const Key('language-option-sk')));
       await tester.pumpAndSettle();
       expect(find.text('Zásoby'), findsOneWidget);
       expect(auth.restoreCalls, 1);
       expect(auth.logoutCalls, 0);
       expect(container.read(appRouterProvider), same(router));
       await tap(tester, 'home-logout-button');
-      expect(find.text('Vitajte v Mealio'), findsOneWidget);
+      expect(find.text('Vitajte späť'), findsOneWidget);
       expect(storage.value, 'sk');
     },
   );
@@ -509,7 +597,9 @@ void main() {
       );
       await changeLocale(tester, container, 'sk');
       expect(
-        find.text('Ak je overenie potrebné, kód bol odoslaný.'),
+        find.text(
+          'O kód ste požiadali. Skontrolujte si doručenú poštu aj spam.',
+        ),
         findsOneWidget,
       );
       expect(find.text('001234'), findsOneWidget);
@@ -543,7 +633,7 @@ void main() {
     expect(find.text(l10n.authPasswordResetInvalid), findsOneWidget);
     router.go('/reset-password/code', extra: 'test@example.com');
     await tester.pumpAndSettle();
-    await tap(tester, 'password-reset-otp-submit-button');
+    await tap(tester, 'password-reset-otp-continue-button');
     expect(find.text(l10n.otpInvalidInput), findsOneWidget);
     await changeLocale(tester, container, 'uk');
     final uk = await AppLocalizations.delegate.load(const Locale('uk'));

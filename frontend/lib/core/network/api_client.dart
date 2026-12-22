@@ -20,6 +20,8 @@ class ApiClient {
   final Dio _dio;
   final SecureStorageService? _storage;
 
+  String get baseUrl => _dio.options.baseUrl;
+
   Options _options({
     int? lifetime,
     Map<String, String>? headers,

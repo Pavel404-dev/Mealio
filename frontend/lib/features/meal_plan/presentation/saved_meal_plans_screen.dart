@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../food_log/presentation/food_log_day_provider.dart';
 import '../../recipes/data/recipe_repository.dart';
@@ -231,7 +233,9 @@ class SavedMealPlansScreen extends ConsumerWidget {
   }) => value.when(
     skipLoadingOnRefresh: false,
     data: content,
-    loading: () => const CircularProgressIndicator(),
+    loading: () => ContentSkeleton(
+      planId == null ? SkeletonLayout.plans : SkeletonLayout.planDetail,
+    ),
     error: (error, _) => Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -448,10 +452,7 @@ class _SavedPlanDetailState extends ConsumerState<_SavedPlanDetailView> {
                       ? null
                       : () => _markEaten(meal),
                   icon: _pendingId == meal.id
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const PendingDots(size: 18)
                       : Icon(
                           logged
                               ? Icons.check_circle

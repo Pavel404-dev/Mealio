@@ -5,6 +5,12 @@ name: Meal Plan generates a preview for each date
     clearState: true
 - extendedWaitUntil:
     visible:
+      id: "welcome-login-button"
+    timeout: 30000
+- tapOn:
+    id: "welcome-login-button"
+- extendedWaitUntil:
+    visible:
       id: "login-email-field"
     timeout: 30000
 - tapOn:

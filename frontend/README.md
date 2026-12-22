@@ -30,7 +30,7 @@ flutter pub get
 
 - The backend origin is supplied through `API_BASE_URL`.
 - `AppConfig` adds the `/api/v1` prefix centrally.
-- Feature repositories use paths relative to that prefix, for example `/auth/register`, `/auth/login` and `/auth/me`.
+- Feature repositories use paths relative to that prefix, for example `/auth/registration-requests`, `/auth/login` and `/auth/me`.
 
 ### Android Emulator
 
@@ -75,14 +75,16 @@ App start
 restore access + refresh token pair
     ↓
 GET /auth/me
-    ├── valid/refreshable session → Home
-    └── no/invalid session → Login
+    ├── email_verification_required → Verify Email
+    ├── other valid/refreshable session → Home
+    ├── first signed-out visit → Welcome → Register or Login
+    └── returning signed-out visit or storage failure → Login
 
 Register
     ↓
-POST /auth/register
+POST /auth/registration-requests
     ↓
-backend starts initial verification email delivery
+generic 202 Accepted (only a new account starts email delivery)
     ↓
 Verify Email
     ├── follow the verification link
@@ -97,8 +99,8 @@ POST /auth/login
 save access + refresh token pair
     ↓
 GET /auth/me
-    ↓
-Home
+    ├── email_verification_required → Verify Email
+    └── otherwise → Home
 
 Protected request → 401
     ↓
@@ -135,42 +137,37 @@ OTP (only after an explicit user action):
 Either confirmation method:
     204 No Content
         ├── logged out → verified success → Login
-        └── logged in → reload /auth/me → verified success → Home
+        └── logged in → reload /auth/me → continue only if this session has access
 ```
 
-Password reset:
+### Sign-in and recovery
 
-```text
-Login → Forgot password
-    ↓
-POST /auth/password-reset/request
-    ↓
-generic 202 Accepted success
-    ↓
-/reset-password?token=<opaque-token>
-    ↓
-enter + confirm a new 15–128 character password
-    ↓
-POST /auth/password-reset/confirm
-    ↓
-204 No Content
-    ↓
-clear the local authenticated session when present
-    ↓
-Login with the new password
-```
+Typing an email address on Login only edits the form. It does not check the account or send an email. Forgot password reuses the address. Sign-in routes to verification only when the authenticated profile requires it. The staging Alpha uses the legacy profile's `email_verified` flag to decide this in the client.
+
+**Reset by code**
+
+1. The user requests a reset with `POST /auth/password-reset/otp/request`. A generic 202 response opens the code screen regardless of account existence.
+2. On `/reset-password/code`, Continue checks for six ASCII digits and displays the new-password screen. Both screens share one in-memory attempt. The app preserves leading zeroes, never places the code or password in the route, and sends no request on Continue or Back.
+3. Save password submits the email, code and exact new password to `POST /auth/password-reset/otp/confirm`. This is the first point at which the server checks the code. A rejected or expired code returns to code entry with the old code cleared. Password policy errors keep the user on the second screen. Resending is explicit.
+4. A 204 response clears both forms and the local session. The user can sign in again with their address prefilled. Password reset and email verification are independent.
+
+**Reset by link**
+
+`POST /auth/password-reset/request` returns a generic 202. Opening a valid link at `/reset-password?token=<opaque-token>` takes the user directly to password entry. `POST /auth/password-reset/confirm` submits the token and password. A 204 response returns the user to the same signed-out state.
 
 Authentication details:
 
-- `POST /auth/register` creates a user and returns `UserRead`; it does not create a session or return authentication tokens.
-- Registration validates email, optional full name, a 15–128 character password, and password confirmation before sending the request.
-- The backend automatically initiates the first verification email after successful registration; the frontend does not immediately resend it.
-- Link and OTP confirmation are supported alternatives on the same Verify Email screen.
-- OTP delivery is requested only after an explicit user action; opening or rebuilding the screen and restoring a session never request a code.
-- `GET /auth/me` and `UserRead.email_verified` are the source of truth for persistent verification state.
+- The form collects an email address and one 15–128 character password. It preserves spaces in the password. Sign-in remains compatible with existing passwords.
+- `POST /auth/registration-requests` returns the same generic 202 for a new signup and a duplicate address. The updated API includes an opaque `Registration-Proof` header on both responses. It provides no login session or information about account ownership. The standard client still accepts a 202 without the header from an earlier API.
+- The client keeps the proof in memory for the current address and session only. It sends `registration_proof` in the body of the four public email verification requests when available. Keep proofs out of URLs, logs, analytics and persistent storage. For links without an address, only a 204 with `Registration-Consumed: 1` clears the matching attempt.
+- After a lost response, retry with the original email and password. Retrying an active signup with those credentials recovers a proof without another email. After an app restart, sign in with those credentials to receive a fresh proof from `GET /auth/me`. For an expired signup, return to registration and submit again. To correct a typo, edit the address and start a separate signup.
+- Password reset requests never include a registration proof. Successful reset by code discards the proof for the matching address. A reset link carries no trusted address, so success discards the attempt active when reset began. Sign in again to continue verification.
+- Standard builds offer a link first. Internal phone builds use the code flow below. Opening the code screen, restoring a session or reconnecting never requests another message. Email delivery depends on the provider.
+- `GET /auth/me` supplies both `email_verified` and `email_verification_required`. Only the latter restricts access. Existing users retain their previous access. A protected request that receives 403 with `email_verification_required` takes the user to verification without replaying the operation.
+- Deploy the [matching API and migration](../backend/README.md#registration-rollout) before enabling this client. The old backend lacks the new endpoint.
 - `POST /auth/email-verification/request` is used only for manual resend and keeps enumeration-resistant backend semantics.
 - `POST /auth/email-verification/confirm` accepts the opaque verification token and does not require an authenticated session.
-- `POST /auth/email-verification/otp/request` preserves the backend's enumeration-resistant response semantics and does not use a frontend cooldown.
+- `POST /auth/email-verification/otp/request` returns the same cooldown in the 202 `Retry-After` header for every address. The UI also respects 429 retry delays.
 - `POST /auth/email-verification/otp/confirm` sends the email and six-digit code as strings, preserving leading zeroes.
 - The `/verify-email` and `/reset-password` routes are public, including while session restoration is in progress.
 - Verification tokens, OTP codes, and password-reset tokens are not persisted in secure storage or preferences. OTP values never enter route URLs.
@@ -210,7 +207,50 @@ flutter analyze
 flutter test
 ```
 
-## Debug APK
+## Android packages and registration rollout
+
+Default builds use `com.mealio.app` and preserve emulator support. Debug builds
+can reach the local HTTP API used by Maestro. Release builds require HTTPS.
+The standard client requires the registration API and migration described above.
+
+The internal phone Alpha (`com.mealio.app.tarelinoalpha`) can use a transitional
+build while the staging API changes. Only `TARELINO_STAGING_ALPHA` at the exact
+HTTPS staging origin below sends `Registration-Protocol: proof-v1` on
+`POST /auth/register`. Use test accounts only.
+
+- Older staging servers ignore the header. The app maps both 201 and 409 to the same verification screen. The two statuses remain distinguishable on the network.
+- The updated sandbox can return the generic 202 on that same endpoint. This response requires a single `Registration-Proof` header containing 128 lowercase hexadecimal characters. Missing or invalid proofs stop the flow.
+- A 410 with `registration_client_update_required` asks the user to update the app and keeps sign-in available. The client never retries registration against another endpoint.
+
+```bash
+flutter build apk --release --target-platform android-arm64,android-arm \
+  --dart-define=TARELINO_STAGING_ALPHA=true \
+  --dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app
+```
+
+After the new API is available on staging, replace the transitional flag above
+with `--dart-define=TARELINO_PHONE_ALPHA=true`. This preserves the same Android
+application ID and selects the standard `/auth/registration-requests` contract
+without sending the transition header.
+The two flags are mutually exclusive. Verify against the matching API before
+retiring the old build. Changing the package name would install a second app.
+
+Both phone modes use codes for verification and password recovery while app
+links are unavailable. Staging sends mail to Mailtrap Sandbox. A registration
+can still produce a link email on the server. Tap **Request a code** for the
+separate six-digit email or **I already have a code** to enter one without a
+new request. Neither button signs the user in. After confirmation, a signed-out
+user returns to login with the address filled in.
+
+The UI respects Retry-After on verification requests. Successful legacy
+verification and password recovery requests without a delay use a one-minute
+resend pause matching the staging default. Code entry stays available during
+the pause. Always test with a synthetic address.
+
+For an in-place Alpha update set a higher `--build-number` and sign with the
+same internal key. Do not commit keys or APKs. The CI QA key is separate.
+
+### Debug APK
 
 For an internal APK targeting the staging backend, use the manual
 [Android staging QA workflow and installation guide](../docs/android-staging-qa.md).

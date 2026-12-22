@@ -4,20 +4,33 @@ class AuthUser {
     required this.email,
     required this.fullName,
     this.emailVerified = false,
+    this.emailVerificationRequired = false,
     required this.createdAt,
     required this.updatedAt,
   });
 
-  factory AuthUser.fromJson(Object? json) {
+  factory AuthUser.fromJson(Object? json, {bool requireVerifiedEmail = false}) {
     if (json is! Map<String, dynamic>) {
       throw const FormatException('Expected an object for AuthUser');
+    }
+
+    final verified = _requiredBool(json, 'email_verified');
+    // Existing API versions have no enrollment flag. The server remains
+    // authoritative on each protected request, including after address edits.
+    final requiredForAccess = json.containsKey('email_verification_required')
+        ? _requiredBool(json, 'email_verification_required')
+        : false;
+    if (verified && requiredForAccess) {
+      throw const FormatException('Inconsistent email verification state');
     }
 
     return AuthUser(
       id: _requiredString(json, 'id'),
       email: _requiredString(json, 'email'),
       fullName: _nullableString(json, 'full_name'),
-      emailVerified: _requiredBool(json, 'email_verified'),
+      emailVerified: verified,
+      emailVerificationRequired:
+          requiredForAccess || (requireVerifiedEmail && !verified),
       createdAt: _requiredDateTime(json, 'created_at'),
       updatedAt: _requiredDateTime(json, 'updated_at'),
     );
@@ -27,6 +40,7 @@ class AuthUser {
   final String email;
   final String? fullName;
   final bool emailVerified;
+  final bool emailVerificationRequired;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -83,11 +97,19 @@ class AuthUser {
         other.email == email &&
         other.fullName == fullName &&
         other.emailVerified == emailVerified &&
+        other.emailVerificationRequired == emailVerificationRequired &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, email, fullName, emailVerified, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    email,
+    fullName,
+    emailVerified,
+    emailVerificationRequired,
+    createdAt,
+    updatedAt,
+  );
 }

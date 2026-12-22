@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../data/pantry_repository.dart';
 import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
@@ -331,14 +333,11 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                 FilledButton(
                   key: const Key('add-pantry-submit-button'),
                   onPressed: _isSubmitting ? null : _submit,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          key: Key('add-pantry-loading-indicator'),
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.l10n.addToPantry),
+                  child: InlineAction(
+                    busy: _isSubmitting,
+                    progressKey: const Key('add-pantry-loading-indicator'),
+                    label: context.l10n.addToPantry,
+                  ),
                 ),
               ],
             ),
@@ -350,10 +349,9 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
 
   Widget _buildIngredientResults() {
     if (_isSearching) {
-      return const Center(
-        child: CircularProgressIndicator(
-          key: Key('ingredient-search-loading-indicator'),
-        ),
+      return const ContentSkeleton(
+        SkeletonLayout.ingredients,
+        key: Key('ingredient-search-loading-indicator'),
       );
     }
     final failure = _searchFailure;

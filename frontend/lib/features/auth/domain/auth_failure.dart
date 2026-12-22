@@ -1,8 +1,9 @@
 enum AuthFailureType {
   invalidCredentials,
   validation,
-  duplicateEmail,
+  passwordTooCommon,
   registrationValidation,
+  registrationUpdateRequired,
   emailVerificationInvalid,
   emailVerificationRequest,
   emailVerificationOtpRequest,
@@ -21,7 +22,11 @@ enum AuthFailureType {
 }
 
 class AuthFailure implements Exception {
-  const AuthFailure({required this.type, required this.message});
+  const AuthFailure({
+    required this.type,
+    required this.message,
+    this.retryAfterSeconds,
+  });
 
   factory AuthFailure.invalidCredentials() {
     return const AuthFailure(
@@ -37,10 +42,10 @@ class AuthFailure implements Exception {
     );
   }
 
-  factory AuthFailure.duplicateEmail() {
+  factory AuthFailure.passwordTooCommon() {
     return const AuthFailure(
-      type: AuthFailureType.duplicateEmail,
-      message: 'An account with this email already exists.',
+      type: AuthFailureType.passwordTooCommon,
+      message: 'This password is too common. Try a different passphrase.',
     );
   }
 
@@ -48,6 +53,14 @@ class AuthFailure implements Exception {
     return const AuthFailure(
       type: AuthFailureType.registrationValidation,
       message: 'Please check the registration details.',
+    );
+  }
+
+  factory AuthFailure.registrationUpdateRequired() {
+    return const AuthFailure(
+      type: AuthFailureType.registrationUpdateRequired,
+      message:
+          'Update Tarelino to create an account. If you already have one, sign in.',
     );
   }
 
@@ -79,8 +92,9 @@ class AuthFailure implements Exception {
     );
   }
 
-  factory AuthFailure.rateLimited() {
-    return const AuthFailure(
+  factory AuthFailure.rateLimited({int? retryAfterSeconds}) {
+    return AuthFailure(
+      retryAfterSeconds: retryAfterSeconds,
       type: AuthFailureType.rateLimited,
       message: 'Too many requests. Please try again later.',
     );
@@ -158,6 +172,7 @@ class AuthFailure implements Exception {
 
   final AuthFailureType type;
   final String message;
+  final int? retryAfterSeconds;
 
   @override
   String toString() => 'AuthFailure($type)';

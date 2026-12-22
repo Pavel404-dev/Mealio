@@ -51,23 +51,83 @@
   "@passwordMismatch": {
     "description": "passwordMismatch"
   },
-  "welcome": "Vitajte v Mealio",
+  "loginPasswordHint": "Zadajte heslo",
+  "@loginPasswordHint": {
+    "description": "Onboarding: loginPasswordHint"
+  },
+  "registrationPasswordPlaceholder": "Vytvorte si heslo",
+  "@registrationPasswordPlaceholder": {
+    "description": "Onboarding: registrationPasswordPlaceholder"
+  },
+  "welcomeFirst": "Čo uvariť",
+  "@welcomeFirst": {
+    "description": "Onboarding: welcomeFirst"
+  },
+  "welcomeSecond": "z toho, čo mám?",
+  "@welcomeSecond": {
+    "description": "Onboarding: welcomeSecond"
+  },
+  "welcomeIntro": "Pridajte suroviny do špajzy, vyberte si recept a uložte si plán na deň.",
+  "@welcomeIntro": {
+    "description": "Onboarding: welcomeIntro"
+  },
+  "welcome": "Vitajte späť",
   "@welcome": {
     "description": "welcome"
   },
-  "loginDescription": "Prihláste sa a spravujte zásoby, recepty a jedálničky.",
+  "continueWithGoogle": "Pokračovať cez Google",
+  "@continueWithGoogle": {
+    "description": "Tarelino Google sign-in: continueWithGoogle"
+  },
+  "createWithEmail": "Vytvoriť účet cez e-mail",
+  "@createWithEmail": {
+    "description": "Tarelino Google sign-in: createWithEmail"
+  },
+  "orWithEmail": "alebo cez e-mail",
+  "@orWithEmail": {
+    "description": "Tarelino Google sign-in: orWithEmail"
+  },
+  "googleLinkTitle": "Prepojiť účet Google",
+  "@googleLinkTitle": {
+    "description": "Tarelino Google sign-in: googleLinkTitle"
+  },
+  "googleLinkDescription": "Tento e-mail už používate v Tarelino. Zadajte raz heslo do Tarelino a nabudúce sa prihlásite cez Google.",
+  "@googleLinkDescription": {
+    "description": "Tarelino Google sign-in: googleLinkDescription"
+  },
+  "googleLinkPassword": "Heslo do Tarelino",
+  "@googleLinkPassword": {
+    "description": "Tarelino Google sign-in: googleLinkPassword"
+  },
+  "googleLinkSubmit": "Prepojiť a prihlásiť sa",
+  "@googleLinkSubmit": {
+    "description": "Tarelino Google sign-in: googleLinkSubmit"
+  },
+  "googleLinkWrongPassword": "Skontrolujte heslo do Tarelino a skúste to znova.",
+  "@googleLinkWrongPassword": {
+    "description": "Tarelino Google sign-in: googleLinkWrongPassword"
+  },
+  "googleUnavailable": "Prihlásenie cez Google je nedostupné. Skúste to neskôr alebo použite e-mail.",
+  "@googleUnavailable": {
+    "description": "Tarelino Google sign-in: googleUnavailable"
+  },
+  "googleBlocked": "Pre tento účet nie je prihlásenie cez Google dostupné. Pokračujte cez e-mail.",
+  "@googleBlocked": {
+    "description": "Tarelino Google sign-in: googleBlocked"
+  },
+  "googleExpired": "Ak chcete pokračovať, vyberte si účet Google znova.",
+  "@googleExpired": {
+    "description": "Tarelino Google sign-in: googleExpired"
+  },
+  "loginDescription": "Prihláste sa e-mailom a heslom",
   "@loginDescription": {
     "description": "loginDescription"
-  },
-  "accountCreated": "Účet bol vytvorený. Teraz sa môžete prihlásiť.",
-  "@accountCreated": {
-    "description": "accountCreated"
   },
   "email": "E-mail",
   "@email": {
     "description": "email"
   },
-  "emailHint": "you@example.com",
+  "emailHint": "name@example.com",
   "@emailHint": {
     "description": "emailHint"
   },
@@ -91,7 +151,7 @@
   "@login": {
     "description": "login"
   },
-  "newAccount": "Ste v Mealio noví? Vytvorte si účet",
+  "newAccount": "Nemáte účet? Vytvoriť účet",
   "@newAccount": {
     "description": "newAccount"
   },
@@ -99,15 +159,91 @@
   "@backToLogin": {
     "description": "backToLogin"
   },
-  "createAccountTitle": "Vytvorte si účet Mealio",
-  "@createAccountTitle": {
-    "description": "createAccountTitle"
+  "registrationSignIn": "Prihlásiť sa",
+  "@registrationSignIn": {"description": "Log in from the registration screen"},
+  "registrationEmail": "E-mail",
+  "@registrationEmail": {
+    "description": "registrationEmail"
   },
-  "createAccountDescription": "Vytvorte si účet a začnite spravovať zásoby a plánovať jedlá.",
+  "registrationPasswordHint": "Aspoň {minimum} znakov. Môžete použiť aj medzery.",
+  "@registrationPasswordHint": {
+    "description": "registrationPasswordHint",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "createAccountDescription": "Najprv potvrďte svoju e-mailovú adresu",
   "@createAccountDescription": {
     "description": "createAccountDescription"
   },
-  "fullName": "Celé meno (nepovinné)",
+  "registrationSubmitting": "Vytvárame účet…",
+  "@registrationSubmitting": {
+    "description": "registrationSubmitting"
+  },
+  "registrationUncertain": "Nepodarilo sa overiť, či sa registrácia dokončila. Ak vám prišiel e-mail, otvorte odkaz v ňom.",
+  "@registrationUncertain": {
+    "description": "registrationUncertain"
+  },
+  "registrationContinue": "Pokračovať v registrácii",
+  "@registrationContinue": {
+    "description": "registrationContinue"
+  },
+  "registrationEditEmail": "Zmeniť adresu",
+  "@registrationEditEmail": {
+    "description": "registrationEditEmail"
+  },
+  "authPasswordTooCommon": "Toto heslo je príliš bežné. Skúste inú frázu.",
+  "@authPasswordTooCommon": {
+    "description": "authPasswordTooCommon"
+  },
+  "authRestoreFailed": "Prihlásenie sa nepodarilo obnoviť. Skontrolujte pripojenie a skúste to znova.",
+  "@authRestoreFailed": {
+    "description": "A saved session could not be checked. The user can retry without re-entering credentials."
+  },
+  "authRetryAfter": "Skúste to znova o {seconds} s.",
+  "@authRetryAfter": {
+    "description": "authRetryAfter",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "emailVerificationRequired": "Ak chcete pokračovať, potvrďte e-mailovú adresu.",
+  "@emailVerificationRequired": {
+    "description": "emailVerificationRequired"
+  },
+  "createAccountTitle": "Vytvoriť účet",
+  "@createAccountTitle": {
+    "description": "createAccountTitle"
+  },
+  "registrationPasswordProgress": "Aspoň {minimum} znakov · zadaných {count}",
+  "@registrationPasswordProgress": {
+    "description": "Registration form password length guidance",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registrationPasswordLengthOk": "Dĺžka je v poriadku · {count} zo {maximum}",
+  "@registrationPasswordLengthOk": {
+    "description": "Registration form password length guidance",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "fullName": "Meno (nepovinné)",
   "@fullName": {
     "description": "fullName"
   },
@@ -131,11 +267,11 @@
   "@createAccount": {
     "description": "createAccount"
   },
-  "existingAccount": "Už máte účet? Prihláste sa",
+  "existingAccount": "Už máte účet?",
   "@existingAccount": {
     "description": "existingAccount"
   },
-  "resetInstructionsSent": "Ak účet s týmto e-mailom existuje, pokyny na obnovenie hesla boli odoslané.",
+  "resetInstructionsSent": "Ak máte účet, skontrolujte si poštu aj priečinok so spamom. Otvorte odkaz v poslednom e-maile.",
   "@resetInstructionsSent": {
     "description": "resetInstructionsSent"
   },
@@ -143,7 +279,7 @@
   "@checkEmail": {
     "description": "checkEmail"
   },
-  "forgotPasswordDescription": "Zadajte e-mail. Ak účet existuje, Mealio odošle šesťmiestny kód na obnovenie hesla.",
+  "forgotPasswordDescription": "Zadajte e-mail na obnovenie prístupu. Vyberte si kód alebo odkaz.",
   "@forgotPasswordDescription": {
     "description": "forgotPasswordDescription"
   },
@@ -155,7 +291,7 @@
   "@sendResetLink": {
     "description": "sendResetLink"
   },
-  "resetCodeSent": "Ak účet s týmto e-mailom existuje, kód na obnovenie hesla bol odoslaný.",
+  "resetCodeSent": "Ak máte účet, skontrolujte si poštu aj priečinok so spamom. Použite najnovší kód.",
   "@resetCodeSent": {
     "description": "resetCodeSent"
   },
@@ -167,19 +303,27 @@
   "@back": {
     "description": "back"
   },
-  "resetWithCode": "Obnoviť heslo pomocou kódu",
+  "resetWithCode": "Zadajte kód",
   "@resetWithCode": {
     "description": "resetWithCode"
   },
-  "resetWithCodeDescription": "Zadajte šesťmiestny kód z e-mailu a zvoľte nové heslo.",
+  "resetWithCodeDescription": "Zadajte 6 číslic z posledného e-mailu.",
   "@resetWithCodeDescription": {
     "description": "resetWithCodeDescription"
+  },
+  "resetCodeContinue": "Pokračovať",
+  "@resetCodeContinue": {
+    "description": "resetCodeContinue"
+  },
+  "saveNewPassword": "Uložiť heslo",
+  "@saveNewPassword": {
+    "description": "saveNewPassword"
   },
   "emailAddress": "E-mailová adresa",
   "@emailAddress": {
     "description": "emailAddress"
   },
-  "resetCodeLabel": "Šesťmiestny kód na obnovenie",
+  "resetCodeLabel": "Kód z e-mailu",
   "@resetCodeLabel": {
     "description": "resetCodeLabel"
   },
@@ -223,7 +367,7 @@
   "@resetComplete": {
     "description": "resetComplete"
   },
-  "resetCompleteDescription": "Heslo bolo zmenené. Prihláste sa znova s novým heslom.",
+  "resetCompleteDescription": "Prihláste sa s novým heslom. Znova sa prihláste aj na ostatných zariadeniach.",
   "@resetCompleteDescription": {
     "description": "resetCompleteDescription"
   },
@@ -235,7 +379,7 @@
   "@newPasswordTitle": {
     "description": "newPasswordTitle"
   },
-  "newPasswordDescription": "Zvoľte nové heslo pre svoj účet Mealio.",
+  "newPasswordDescription": "Vyberte si heslo, ktoré ste ešte nepoužili.",
   "@newPasswordDescription": {
     "description": "newPasswordDescription"
   },
@@ -243,35 +387,91 @@
   "@resetLinkUnavailable": {
     "description": "resetLinkUnavailable"
   },
-  "requestNewResetLink": "Vyžiadať nový odkaz na obnovenie",
+  "requestNewResetLink": "Vyžiadať odkaz",
   "@requestNewResetLink": {
     "description": "requestNewResetLink"
   },
-  "verificationInstructionsSent": "Ak je overenie potrebné, pokyny boli odoslané.",
+  "mailCodeTitle": "Kód z e-mailu",
+  "@mailCodeTitle": {
+    "description": "Email verification screen: mailCodeTitle"
+  },
+  "resendMailCode": "Znova vyžiadať kód",
+  "@resendMailCode": {
+    "description": "Email verification screen: resendMailCode"
+  },
+  "verifiedMemberDescription": "E-mail je overený. Môžete sa vrátiť k jedálničku.",
+  "@verifiedMemberDescription": {
+    "description": "Email verification screen: verifiedMemberDescription"
+  },
+  "replaceExpiredLink": "Otvorte najnovší odkaz, prihláste sa a požiadajte o nový alebo sa vráťte k registrácii.",
+  "@replaceExpiredLink": {
+    "description": "Email verification screen: replaceExpiredLink"
+  },
+  "verificationExitAndEdit": "Odhlásiť sa a zmeniť adresu",
+  "@verificationExitAndEdit": {
+    "description": "Email verification screen: verificationExitAndEdit"
+  },
+  "verificationExistingLogin": "Máte účet? Prihláste sa",
+  "@verificationExistingLogin": {
+    "description": "Email verification screen: verificationExistingLogin"
+  },
+  "verificationAccountTitle": "Skontrolujte účet",
+  "@verificationAccountTitle": {
+    "description": "Email verification for a different account."
+  },
+  "verificationAccountActive": "Táto adresa je už overená. Ak odkaz prišiel na inú adresu, odhláste sa a znova ho otvorte.",
+  "@verificationAccountActive": {
+    "description": "Email verification for a different account."
+  },
+  "verificationAccountPending": "Odkaz neoveril e-mail tohto účtu. Skontrolujte adresu a požiadajte o nový odkaz.",
+  "@verificationAccountPending": {
+    "description": "Email verification for a different account."
+  },
+  "verificationAccountReturn": "Späť na overenie",
+  "@verificationAccountReturn": {
+    "description": "Email verification for a different account."
+  },
+  "verificationReturning": "Máte účet? Prihláste sa alebo si obnovte heslo. E-mail neprišiel? Skontrolujte spam.",
+  "@verificationReturning": {
+    "description": "Email verification screen: verificationReturning"
+  },
+  "verificationRequiredDescription": "Ak chcete pokračovať, overte svoju adresu odkazom z posledného e-mailu.",
+  "@verificationRequiredDescription": {
+    "description": "Email verification screen: verificationRequiredDescription"
+  },
+  "verificationStartAgain": "Späť na registráciu",
+  "@verificationStartAgain": {
+    "description": "Email verification screen: verificationStartAgain"
+  },
+  "verificationRestart": "Iný spôsob overenia",
+  "@verificationRestart": {
+    "description": "Email verification screen: verificationRestart"
+  },
+  "verificationInstructionsSent": "Žiadosť sme prijali. Skontrolujte si doručenú poštu aj spam.",
   "@verificationInstructionsSent": {
     "description": "verificationInstructionsSent"
   },
-  "verificationCodeSent": "Ak je overenie potrebné, kód bol odoslaný.",
+  "verificationCodeSent": "O kód ste požiadali. Skontrolujte si doručenú poštu aj spam.",
   "@verificationCodeSent": {
     "description": "verificationCodeSent"
   },
-  "emailNotVerified": "Váš e-mail ešte nie je overený.",
+  "emailNotVerified": "E-mail ešte nie je overený.",
   "@emailNotVerified": {
     "description": "emailNotVerified"
   },
-  "resendEmail": "Znova odoslať e-mail",
+  "resendEmail": "Vyžiadať nový odkaz",
   "@resendEmail": {
     "description": "resendEmail"
   },
-  "verifyWithCode": "Overiť pomocou kódu",
+  "verifyWithCode": "Overiť kódom",
   "@verifyWithCode": {
     "description": "verifyWithCode"
   },
-  "alreadyVerified": "E-mail už mám overený",
+  "alreadyVerified": "Skontrolovať stav",
   "@alreadyVerified": {
     "description": "alreadyVerified"
   },
-  "continueToMealio": "Pokračovať do Mealio",
+  "continueToMealio": "Na hlavnú stránku",
   "@continueToMealio": {
     "description": "continueToMealio"
   },
@@ -279,11 +479,11 @@
   "@continueToLogin": {
     "description": "continueToLogin"
   },
-  "verifyEmail": "Overte svoj e-mail",
+  "verifyEmail": "Overiť e-mail",
   "@verifyEmail": {
     "description": "verifyEmail"
   },
-  "verifyEmailDescription": "Skontrolujte si doručenú poštu a overte e-mail pomocou odkazu.",
+  "verifyEmailDescription": "Otvorte odkaz v e-maile a prihláste sa e-mailom a heslom.",
   "@verifyEmailDescription": {
     "description": "verifyEmailDescription"
   },
@@ -291,19 +491,56 @@
   "@verificationEmail": {
     "description": "verificationEmail"
   },
-  "verificationInitialHint": "Prvý overovací e-mail sa vyžiada automaticky pri vytvorení účtu. Opätovné odoslanie použite, iba ak potrebujete ďalší e-mail.",
+  "verificationPrompt": "Overte svoj e-mail",
+  "@verificationPrompt": {
+    "description": "Title before explicitly asking for a code."
+  },
+  "verificationCodeFirst": "Na potvrdenie adresy si vyžiadajte šesťmiestny kód.",
+  "@verificationCodeFirst": {
+    "description": "Instructions for code-only staging builds."
+  },
+  "alphaCodeEntry": "Zadajte šesťmiestny kód z posledného e-mailu od Tarelino.",
+  "@alphaCodeEntry": {
+    "description": "Where to find the latest verification or password reset code."
+  },
+  "alphaCodeRequested": "Žiadosť o kód bola odoslaná.",
+  "@alphaCodeRequested": {
+    "description": "Acknowledgment only, delivery is not guaranteed."
+  },
+  "alreadyHaveCode": "Už mám kód",
+  "@alreadyHaveCode": {
+    "description": "Open code input without sending a new code."
+  },
+  "registrationRetryCode": "Nepodarilo sa overiť dokončenie registrácie. Skontrolujte pripojenie a pokračujte s rovnakou adresou.",
+  "@registrationRetryCode": {
+    "description": "Keep the address when a registration response was lost."
+  },
+  "resetCodePrompt": "Zadajte e-mail a vyžiadajte si kód na zmenu hesla.",
+  "@resetCodePrompt": {
+    "description": "Code-only password reset instructions."
+  },
+  "verificationResendIn": "Ďalší kód môžete vyžiadať o {seconds} s",
+  "@verificationResendIn": {
+    "description": "Countdown before another code can be requested.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationInitialHint": "E-mail neprišiel? Skontrolujte spam alebo si vyžiadajte nový odkaz.",
   "@verificationInitialHint": {
     "description": "verificationInitialHint"
   },
-  "verifyCodeDescription": "Vyžiadajte si šesťmiestny overovací kód a zadajte ho nižšie.",
+  "verifyCodeDescription": "Vyžiadajte si kód alebo zadajte šesť číslic z e-mailu.",
   "@verifyCodeDescription": {
     "description": "verifyCodeDescription"
   },
-  "sendVerificationCode": "Odoslať overovací kód",
+  "sendVerificationCode": "Vyžiadať kód",
   "@sendVerificationCode": {
     "description": "sendVerificationCode"
   },
-  "verificationCodeLabel": "Šesťmiestny overovací kód",
+  "verificationCodeLabel": "Šesťmiestny kód",
   "@verificationCodeLabel": {
     "description": "verificationCodeLabel"
   },
@@ -311,19 +548,19 @@
   "@confirmCode": {
     "description": "confirmCode"
   },
-  "useVerificationLink": "Použiť overovací odkaz",
+  "useVerificationLink": "Späť na overenie odkazom",
   "@useVerificationLink": {
     "description": "useVerificationLink"
   },
-  "verifyingEmail": "Overovanie e-mailu",
+  "verifyingEmail": "Overujeme e-mail",
   "@verifyingEmail": {
     "description": "verifyingEmail"
   },
-  "verifyingEmailDescription": "Mealio bezpečne overuje váš overovací odkaz.",
+  "verifyingEmailDescription": "Zvyčajne to trvá len pár sekúnd.",
   "@verifyingEmailDescription": {
     "description": "verifyingEmailDescription"
   },
-  "verificationLinkUnavailable": "Overovací odkaz nie je dostupný",
+  "verificationLinkUnavailable": "Odkaz nie je dostupný",
   "@verificationLinkUnavailable": {
     "description": "verificationLinkUnavailable"
   },
@@ -335,11 +572,11 @@
   "@emailVerified": {
     "description": "emailVerified"
   },
-  "verificationSyncError": "Overenie bolo prijaté, ale Mealio nedokázalo obnoviť údaje prihláseného účtu.",
+  "verificationSyncError": "Profil sa nepodarilo aktualizovať. Skúste to znova.",
   "@verificationSyncError": {
     "description": "verificationSyncError"
   },
-  "verificationSyncHint": "Váš e-mail je na serveri overený. Pred pokračovaním obnovte stav účtu.",
+  "verificationSyncHint": "Kód nemusíte zadávať znova ani otvárať odkaz.",
   "@verificationSyncHint": {
     "description": "verificationSyncHint"
   },
@@ -347,11 +584,11 @@
   "@refreshAccount": {
     "description": "refreshAccount"
   },
-  "emailVerifiedDescription": "Vaša e-mailová adresa je overená. Môžete pokračovať v používaní Mealio.",
+  "emailVerifiedDescription": "Teraz sa môžete prihlásiť e-mailom a heslom.",
   "@emailVerifiedDescription": {
     "description": "emailVerifiedDescription"
   },
-  "missingVerificationLink": "Otvorte overovací odkaz z e-mailu alebo sa vráťte do Mealio a vyžiadajte si ďalší e-mail.",
+  "missingVerificationLink": "Otvorte posledný e-mail alebo sa prihláste a požiadajte o nový odkaz.",
   "@missingVerificationLink": {
     "description": "missingVerificationLink"
   },
@@ -662,7 +899,27 @@
   "@shoppingListOpenPlan": {
     "description": "shoppingListOpenPlan"
   },
-  "splashTagline": "Plánujte jedlá. Využite svoje zásoby. Jedzte lepšie.",
+  "loadingContent": "Načítava sa…",
+  "@loadingContent": {
+    "description": "Progress message for loadingContent"
+  },
+  "authSigningIn": "Prihlasujeme vás…",
+  "@authSigningIn": {
+    "description": "Progress message for authSigningIn"
+  },
+  "authCheckingCode": "Overujeme kód…",
+  "@authCheckingCode": {
+    "description": "Progress message for authCheckingCode"
+  },
+  "authSavingPassword": "Ukladáme heslo…",
+  "@authSavingPassword": {
+    "description": "Progress message for authSavingPassword"
+  },
+  "authCheckingStatus": "Overujeme stav…",
+  "@authCheckingStatus": {
+    "description": "Progress message for authCheckingStatus"
+  },
+  "splashTagline": "Otvárame Tarelino…",
   "@splashTagline": {
     "description": "splashTagline"
   },
@@ -807,15 +1064,15 @@
   "@authValidation": {
     "description": "authValidation"
   },
-  "authDuplicateEmail": "Účet s týmto e-mailom už existuje.",
-  "@authDuplicateEmail": {
-    "description": "authDuplicateEmail"
-  },
   "authRegistrationValidation": "Skontrolujte registračné údaje.",
   "@authRegistrationValidation": {
     "description": "authRegistrationValidation"
   },
-  "authEmailVerificationInvalid": "Overovací odkaz je neplatný alebo jeho platnosť vypršala.",
+  "authRegistrationUpdateRequired": "Ak si chcete vytvoriť účet, aktualizujte Tarelino. Ak už účet máte, prihláste sa.",
+  "@authRegistrationUpdateRequired": {
+    "description": "This build can no longer register new accounts."
+  },
+  "authEmailVerificationInvalid": "Odkaz je neplatný alebo jeho platnosť vypršala.",
   "@authEmailVerificationInvalid": {
     "description": "authEmailVerificationInvalid"
   },
@@ -827,7 +1084,7 @@
   "@authEmailVerificationOtpRequest": {
     "description": "authEmailVerificationOtpRequest"
   },
-  "authEmailVerificationOtpInvalid": "Overovací kód je neplatný alebo jeho platnosť vypršala.",
+  "authEmailVerificationOtpInvalid": "Neplatný kód alebo platnosť vypršala. Skontrolujte číslice alebo si vyžiadajte nový kód.",
   "@authEmailVerificationOtpInvalid": {
     "description": "authEmailVerificationOtpInvalid"
   },

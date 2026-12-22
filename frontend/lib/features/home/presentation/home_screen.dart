@@ -94,12 +94,42 @@ class HomeScreen extends ConsumerWidget {
               key: const Key('home-greeting'),
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.dashboardDescription,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 28),
+            if (user != null && !user.emailVerified) ...[
+              const SizedBox(height: 4),
+              ListTile(
+                key: const Key('home-verify-email'),
+                minTileHeight: 48,
+                minVerticalPadding: 4,
+                tileColor: const Color(0xffe6f4e9),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                leading: const Icon(
+                  Icons.mark_email_unread_outlined,
+                  color: AppColors.forest,
+                ),
+                title: Text(
+                  context.l10n.verifyEmail,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.forest,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.forest,
+                ),
+                onTap: () => context.push('/verify-email'),
+              ),
+              const SizedBox(height: 8),
+            ] else ...[
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.dashboardDescription,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 28),
+            ],
             _FeatureCard(
               key: const Key('nutrition-setup-card'),
               title: context.l10n.nutritionSetup,

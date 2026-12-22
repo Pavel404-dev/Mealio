@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
+import 'password_reset_otp_screen.dart' show resetRequestDelayProvider;
+import 'recovery_page.dart';
+import 'tarelino_header.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.initialEmail = ''});
+
+  final String initialEmail;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -20,7 +26,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   String get _successMessage => context.l10n.resetInstructionsSent;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController();
+  final _emailFocus = FocusNode();
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
 
   bool _isSubmitting = false;
   bool _isSendingLink = false;
@@ -30,6 +39,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   void dispose() {
     _emailController.dispose();
+    _emailFocus.dispose();
     super.dispose();
   }
 
@@ -47,14 +57,26 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return null;
   }
 
-  Future<void> _requestOtp() async {
-    if (_isSubmitting) {
-      return;
-    }
+  String get _email => _emailController.text.trim().toLowerCase();
 
+  bool _validateAddress() {
     if (!_formKey.currentState!.validate()) {
-      return;
+      _emailFocus.requestFocus();
+      return false;
     }
+    return true;
+  }
+
+  void _useExistingCode() {
+    if (_isSubmitting || !_validateAddress()) return;
+    context.go('/reset-password/code', extra: _email);
+  }
+
+  Future<void> _requestOtp() async {
+    if (_isSubmitting || !_validateAddress()) return;
+    final email = _email;
+    final delay = ref.read(resetRequestDelayProvider(email));
+    if (delay.active) return;
 
     setState(() {
       _isSubmitting = true;
@@ -62,24 +84,30 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
 
     try {
-      final email = _emailController.text.trim().toLowerCase();
       await ref
           .read(authRepositoryProvider)
-          .requestPasswordResetOtp(email: email);
+          .requestPasswordResetOtp(
+            email: email,
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
 
       if (!mounted) {
         return;
       }
 
+      if (AppConfig.codeOnlyDelivery) {
+        delay.start(AppConfig.alphaResendSeconds);
+      }
       context.go('/reset-password/code', extra: email);
     } on AuthFailure catch (failure) {
       if (!mounted) {
         return;
       }
 
+      delay.start(failure.retryAfterSeconds);
       setState(() {
         _isSubmitting = false;
-        _failure = failure;
+        _failure = delay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -94,13 +122,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   Future<void> _sendResetLink() async {
-    if (_isSubmitting) {
-      return;
-    }
-
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (_isSubmitting || !_validateAddress()) return;
+    final email = _email;
+    final delay = ref.read(resetRequestDelayProvider(email));
+    if (delay.active) return;
 
     setState(() {
       _isSubmitting = true;
@@ -109,11 +134,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
 
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .requestPasswordReset(
-            email: _emailController.text.trim().toLowerCase(),
-          );
+      await ref.read(authRepositoryProvider).requestPasswordReset(email: email);
 
       if (!mounted) {
         return;
@@ -129,10 +150,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         return;
       }
 
+      delay.start(failure.retryAfterSeconds);
       setState(() {
         _isSubmitting = false;
         _isSendingLink = false;
-        _failure = failure;
+        _failure = delay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -162,135 +184,91 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_isSubmitting,
-      child: Scaffold(
-        key: const Key('forgot-password-screen'),
-        body: SafeArea(
-          child: LocalizedForm(
-            key: _formKey,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        key: const Key('forgot-password-back-button'),
-                        tooltip: context.l10n.backToLogin,
-                        onPressed: _isSubmitting ? null : _goBack,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: AppColors.forest,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: const Icon(
-                          Icons.lock_reset_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      _isComplete
-                          ? context.l10n.checkEmail
-                          : context.l10n.forgotPassword,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _isComplete
-                          ? _successMessage
-                          : context.l10n.forgotPasswordDescription,
-                      key: _isComplete
-                          ? const Key('forgot-password-success-message')
-                          : null,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    if (!_isComplete) ...[
-                      const SizedBox(height: 32),
-                      TextFormField(
-                        key: const Key('forgot-password-email-field'),
-                        controller: _emailController,
-                        validator: _validateEmail,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.email],
-                        onFieldSubmitted: (_) => _requestOtp(),
-                        decoration: InputDecoration(
-                          labelText: context.l10n.email,
-                          hintText: context.l10n.emailHint,
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                      ),
-                      if (_failure != null) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          _failure!.localized(context.l10n),
-                          key: const Key('forgot-password-error-message'),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        key: const Key('forgot-password-submit-button'),
-                        onPressed: _isSubmitting ? null : _requestOtp,
-                        child: _isSubmitting && !_isSendingLink
-                            ? const SizedBox(
-                                key: Key('forgot-password-loading-indicator'),
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(context.l10n.sendResetCode),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        key: const Key('forgot-password-link-button'),
-                        onPressed: _isSubmitting ? null : _sendResetLink,
-                        child: _isSubmitting && _isSendingLink
-                            ? const SizedBox(
-                                key: Key(
-                                  'forgot-password-link-loading-indicator',
-                                ),
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(context.l10n.sendResetLink),
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 28),
-                      FilledButton(
-                        key: const Key('forgot-password-login-button'),
-                        onPressed: () => context.go('/login'),
-                        child: Text(context.l10n.backToLogin),
-                      ),
-                    ],
-                  ],
+    final l = context.l10n;
+    final delay = ref.watch(resetRequestDelayProvider(_email));
+    return RecoveryPage(
+      screenKey: const Key('forgot-password-screen'),
+      title: _isComplete ? l.checkEmail : l.forgotPassword,
+      subtitle: _isComplete
+          ? _successMessage
+          : AppConfig.codeOnlyDelivery
+          ? l.resetCodePrompt
+          : l.forgotPasswordDescription,
+      subtitleKey: _isComplete
+          ? const Key('forgot-password-success-message')
+          : null,
+      pose: _isComplete ? MiloPose.mail : MiloPose.retry,
+      formKey: _isComplete ? null : _formKey,
+      backKey: const Key('forgot-password-back-button'),
+      backLabel: l.backToLogin,
+      busy: _isSubmitting,
+      onBack: _goBack,
+      children: [
+        if (!_isComplete) ...[
+          TextFormField(
+            key: const Key('forgot-password-email-field'),
+            controller: _emailController,
+            focusNode: _emailFocus,
+            validator: _validateEmail,
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+            enabled: !_isSubmitting,
+            keyboardType: TextInputType.emailAddress,
+            enableSuggestions: false,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
+            onChanged: (_) => setState(() => _failure = null),
+            onFieldSubmitted: (_) => _requestOtp(),
+            decoration: authEmailDecoration(context, _emailFocus),
+          ),
+          if (_failure != null) ...[
+            const SizedBox(height: 12),
+            RecoveryNotice(
+              _failure!.localized(l),
+              key: const Key('forgot-password-error-message'),
+            ),
+          ],
+          const SizedBox(height: 24),
+          AuthSubmit(
+            label: delay.active
+                ? l.authRetryAfter(delay.seconds)
+                : l.sendResetCode,
+            buttonKey: const Key('forgot-password-submit-button'),
+            onPressed: _isSubmitting || delay.active ? null : _requestOtp,
+            busyLabel: l.sending,
+            busy: _isSubmitting && !_isSendingLink,
+            progressKey: const Key('forgot-password-loading-indicator'),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            key: const Key('forgot-password-have-code-button'),
+            onPressed: _isSubmitting ? null : _useExistingCode,
+            child: Text(l.alreadyHaveCode, textAlign: TextAlign.center),
+          ),
+          if (!AppConfig.codeOnlyDelivery) ...[
+            TextButton(
+              key: const Key('forgot-password-link-button'),
+              onPressed: _isSubmitting || delay.active ? null : _sendResetLink,
+              child: ActionCaption(
+                busy: _isSubmitting && _isSendingLink,
+                label: l.sendResetLink,
+                pending: l.sending,
+                progressKey: const Key(
+                  'forgot-password-link-loading-indicator',
                 ),
               ),
             ),
+          ],
+        ] else ...[
+          AuthSubmit(
+            label: l.backToLogin,
+            buttonKey: const Key('forgot-password-login-button'),
+            onPressed: () => context.go('/login', extra: _email),
+            busy: false,
+            progressKey: const Key('forgot-password-login-progress'),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }

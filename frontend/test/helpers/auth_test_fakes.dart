@@ -267,6 +267,7 @@ class FakeAuthRepository extends AuthRepository {
     this.requestEmailVerificationHandler,
     this.confirmEmailVerificationHandler,
     this.requestEmailVerificationOtpHandler,
+    this.verificationOtpRetryAfterSeconds,
     this.confirmEmailVerificationOtpHandler,
     this.requestPasswordResetHandler,
     this.confirmPasswordResetHandler,
@@ -279,7 +280,7 @@ class FakeAuthRepository extends AuthRepository {
   Future<AuthUser> Function()? currentUserHandler;
   Future<AuthUser> Function({required String email, required String password})?
   loginHandler;
-  Future<AuthUser> Function({
+  Future<void> Function({
     required String email,
     required String password,
     String? fullName,
@@ -313,6 +314,7 @@ class FakeAuthRepository extends AuthRepository {
   int requestEmailVerificationCalls = 0;
   int confirmEmailVerificationCalls = 0;
   int requestEmailVerificationOtpCalls = 0;
+  int? verificationOtpRetryAfterSeconds;
   int confirmEmailVerificationOtpCalls = 0;
   int requestPasswordResetCalls = 0;
   int confirmPasswordResetCalls = 0;
@@ -342,7 +344,7 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<AuthUser> getCurrentUser() {
+  Future<AuthUser> getCurrentUser({String? expectedUserId}) {
     currentUserCalls++;
     return currentUserHandler?.call() ?? Future<AuthUser>.value(testAuthUser);
   }
@@ -362,7 +364,7 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<AuthUser> register({
+  Future<void> register({
     required String email,
     required String password,
     String? fullName,
@@ -371,13 +373,12 @@ class FakeAuthRepository extends AuthRepository {
     lastRegisterEmail = email;
     lastRegisterFullName = fullName;
 
-    final handler = registerHandler;
-
-    if (handler == null) {
-      return Future<AuthUser>.value(testAuthUser);
-    }
-
-    return handler(email: email, password: password, fullName: fullName);
+    return registerHandler?.call(
+          email: email,
+          password: password,
+          fullName: fullName,
+        ) ??
+        Future<void>.value();
   }
 
   @override
@@ -389,7 +390,10 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> confirmEmailVerification({required String token}) {
+  Future<void> confirmEmailVerification({
+    required String token,
+    String? email,
+  }) {
     confirmEmailVerificationCalls++;
     lastVerificationToken = token;
     return confirmEmailVerificationHandler?.call(token: token) ??
@@ -397,11 +401,14 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> requestEmailVerificationOtp({required String email}) {
+  Future<int?> requestEmailVerificationOtp({
+    required String email,
+    String? languageCode,
+  }) async {
     requestEmailVerificationOtpCalls++;
     lastVerificationOtpRequestEmail = email;
-    return requestEmailVerificationOtpHandler?.call(email: email) ??
-        Future<void>.value();
+    await requestEmailVerificationOtpHandler?.call(email: email);
+    return verificationOtpRetryAfterSeconds;
   }
 
   @override
@@ -440,7 +447,10 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> requestPasswordResetOtp({required String email}) {
+  Future<void> requestPasswordResetOtp({
+    required String email,
+    String? languageCode,
+  }) {
     requestPasswordResetOtpCalls++;
     lastPasswordResetOtpRequestEmail = email;
     return requestPasswordResetOtpHandler?.call(email: email) ??

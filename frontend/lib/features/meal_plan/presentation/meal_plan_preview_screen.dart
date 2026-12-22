@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -409,10 +410,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                     key: const Key('meal-plan-preview-generate'),
                     onPressed: busy || _slots.isEmpty ? null : _generate,
                     icon: loading
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? const PendingDots(size: 18)
                         : const Icon(Icons.auto_awesome_outlined),
                     label: Text(
                       loading
@@ -447,12 +445,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                             ? null
                             : () => unawaited(_savePlan(readyPlan)),
                         icon: saving
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
+                            ? const PendingDots(size: 18)
                             : const Icon(Icons.bookmark_add_outlined),
                         label: Text(
                           saving

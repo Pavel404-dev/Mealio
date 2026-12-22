@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/recipe_repository.dart';
 import '../domain/recipe.dart';
@@ -98,7 +99,11 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
           children: [_error(context, failure)],
         );
       }
-      return Center(child: _loading(context));
+      return ContentSkeleton(
+        SkeletonLayout.recipes,
+        key: const Key('recipes-loading'),
+        semanticsLabel: context.l10n.recipesLoading,
+      );
     }
     if (_controller.items.isEmpty) {
       return ListView(

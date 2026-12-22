@@ -9,6 +9,7 @@ import '../../features/auth/presentation/password_reset_otp_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/food_log/presentation/food_log_screen.dart';
 import '../../features/food_log/presentation/food_log_ingredient_picker.dart';
 import '../../features/food_log/presentation/food_log_meal_editor.dart';
@@ -25,11 +26,15 @@ import '../../features/recipes/presentation/pantry_recipe_suggestions_screen.dar
 import '../../features/recipes/presentation/recipes_screen.dart';
 import '../../features/recipes/presentation/recipe_detail_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
+import 'auth_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = ValueNotifier<int>(0);
 
   ref.onDispose(refreshNotifier.dispose);
+  ref.listen(showWelcomeProvider, (_, next) {
+    refreshNotifier.value++;
+  });
   ref.listen(authControllerProvider, (previous, next) {
     refreshNotifier.value++;
   });
@@ -60,7 +65,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = session?.isAuthenticated ?? false;
 
       if (isAuthenticated) {
+        if (session?.user?.emailVerificationRequired == true &&
+            !isPublicRecoveryRoute &&
+            location != '/forgot-password') {
+          return '/verify-email';
+        }
         if (location == '/splash' ||
+            location == '/welcome' ||
             location == '/login' ||
             location == '/register') {
           return '/home';
@@ -69,7 +80,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
+      if (location == '/splash' && session?.failure == null) {
+        final welcome = ref.read(showWelcomeProvider);
+        if (welcome.isLoading) return null;
+        return welcome.asData?.value == true ? '/welcome' : '/login';
+      }
+
       final isPublicAuthRoute =
+          location == '/welcome' ||
           location == '/login' ||
           location == '/register' ||
           location == '/forgot-password' ||
@@ -89,43 +107,49 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
+        path: '/welcome',
+        pageBuilder: (_, state) => AuthPage(state, const WelcomeScreen()),
+      ),
+      GoRoute(
         path: '/login',
-        builder: (context, state) {
-          final extra = state.extra;
-          return LoginScreen(
-            registrationSuccessEmail: extra is String ? extra : null,
-          );
-        },
+        pageBuilder: (_, state) =>
+            AuthPage(state, LoginScreen(initialEmail: _authEmail(state))),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (_, state) => AuthPage(
+          state,
+          RegisterScreen(initialEmail: _authEmail(state) ?? ''),
+        ),
       ),
       GoRoute(
         path: '/forgot-password',
-        builder: (context, state) => const ForgotPasswordScreen(),
+        pageBuilder: (_, state) => AuthPage(
+          state,
+          ForgotPasswordScreen(initialEmail: _authEmail(state) ?? ''),
+        ),
       ),
       GoRoute(
         path: '/reset-password/code',
-        builder: (context, state) {
-          final extra = state.extra;
-          return PasswordResetOtpScreen(email: extra is String ? extra : null);
-        },
+        pageBuilder: (_, state) =>
+            AuthPage(state, PasswordResetOtpScreen(email: _authEmail(state))),
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (context, state) =>
-            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+        pageBuilder: (_, state) => AuthPage(
+          state,
+          ResetPasswordScreen(token: state.uri.queryParameters['token']),
+        ),
       ),
       GoRoute(
         path: '/verify-email',
-        builder: (context, state) {
-          final extra = state.extra;
-          return VerifyEmailScreen(
-            email: extra is String ? extra : null,
+        pageBuilder: (_, state) => AuthPage(
+          state,
+          VerifyEmailScreen(
+            email: _authEmail(state),
             token: state.uri.queryParameters['token'],
-          );
-        },
+          ),
+        ),
       ),
       GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
       GoRoute(
@@ -230,3 +254,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+String? _authEmail(GoRouterState state) {
+  final extra = state.extra;
+  return extra is String ? extra : null;
+}

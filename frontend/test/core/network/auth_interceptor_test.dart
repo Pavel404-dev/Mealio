@@ -111,8 +111,12 @@ void main() {
       final dio = createAuthenticatedDio();
 
       for (final path in const [
+        '/auth/google/config',
+        '/auth/google/challenge',
+        '/auth/google',
         '/auth/login',
         '/auth/register',
+        '/auth/registration-requests',
         '/auth/refresh',
         '/auth/logout',
         '/auth/email-verification/request',
@@ -133,6 +137,9 @@ void main() {
           throwsA(isA<DioException>()),
         );
 
+        if (path.startsWith('/auth/google')) {
+          expect(appAdapter.requests.last.followRedirects, isFalse);
+        }
         expect(
           appAdapter.requests.last.headers.containsKey('Authorization'),
           isFalse,

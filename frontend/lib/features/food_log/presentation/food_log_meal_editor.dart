@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/loading_motion.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -366,12 +367,10 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
                     FilledButton(
                       key: const Key('food-log-meal-save'),
                       onPressed: _saving == null && !_picking ? _save : null,
-                      child: _saving == null
-                          ? Text(_retryOnly ? l10n.retry : l10n.saveChanges)
-                          : const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
+                      child: InlineAction(
+                        busy: _saving != null,
+                        label: _retryOnly ? l10n.retry : l10n.saveChanges,
+                      ),
                     ),
                   ],
                 ),

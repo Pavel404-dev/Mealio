@@ -51,23 +51,83 @@
   "@passwordMismatch": {
     "description": "passwordMismatch"
   },
-  "welcome": "Добро пожаловать в Mealio",
+  "loginPasswordHint": "Введите пароль",
+  "@loginPasswordHint": {
+    "description": "Onboarding: loginPasswordHint"
+  },
+  "registrationPasswordPlaceholder": "Придумайте пароль",
+  "@registrationPasswordPlaceholder": {
+    "description": "Onboarding: registrationPasswordPlaceholder"
+  },
+  "welcomeFirst": "Что приготовить",
+  "@welcomeFirst": {
+    "description": "Onboarding: welcomeFirst"
+  },
+  "welcomeSecond": "из того, что дома?",
+  "@welcomeSecond": {
+    "description": "Onboarding: welcomeSecond"
+  },
+  "welcomeIntro": "Соберите продукты в кладовой, подберите рецепт и сохраните план на день.",
+  "@welcomeIntro": {
+    "description": "Onboarding: welcomeIntro"
+  },
+  "welcome": "С возвращением",
   "@welcome": {
     "description": "welcome"
   },
-  "loginDescription": "Войдите, чтобы управлять запасами, рецептами и планами питания.",
+  "continueWithGoogle": "Продолжить с Google",
+  "@continueWithGoogle": {
+    "description": "Tarelino Google sign-in: continueWithGoogle"
+  },
+  "createWithEmail": "Создать аккаунт по почте",
+  "@createWithEmail": {
+    "description": "Tarelino Google sign-in: createWithEmail"
+  },
+  "orWithEmail": "или по почте",
+  "@orWithEmail": {
+    "description": "Tarelino Google sign-in: orWithEmail"
+  },
+  "googleLinkTitle": "Привязать Google",
+  "@googleLinkTitle": {
+    "description": "Tarelino Google sign-in: googleLinkTitle"
+  },
+  "googleLinkDescription": "У вас уже есть аккаунт с этой почтой. Введите пароль от Tarelino один раз, чтобы в дальнейшем входить через Google.",
+  "@googleLinkDescription": {
+    "description": "Tarelino Google sign-in: googleLinkDescription"
+  },
+  "googleLinkPassword": "Пароль от Tarelino",
+  "@googleLinkPassword": {
+    "description": "Tarelino Google sign-in: googleLinkPassword"
+  },
+  "googleLinkSubmit": "Привязать и войти",
+  "@googleLinkSubmit": {
+    "description": "Tarelino Google sign-in: googleLinkSubmit"
+  },
+  "googleLinkWrongPassword": "Проверьте пароль от Tarelino и попробуйте ещё раз.",
+  "@googleLinkWrongPassword": {
+    "description": "Tarelino Google sign-in: googleLinkWrongPassword"
+  },
+  "googleUnavailable": "Вход через Google недоступен. Попробуйте позже или войдите по почте.",
+  "@googleUnavailable": {
+    "description": "Tarelino Google sign-in: googleUnavailable"
+  },
+  "googleBlocked": "Для этого аккаунта вход через Google недоступен. Продолжите по почте.",
+  "@googleBlocked": {
+    "description": "Tarelino Google sign-in: googleBlocked"
+  },
+  "googleExpired": "Чтобы продолжить, выберите аккаунт Google ещё раз.",
+  "@googleExpired": {
+    "description": "Tarelino Google sign-in: googleExpired"
+  },
+  "loginDescription": "Войдите с почтой и паролем",
   "@loginDescription": {
     "description": "loginDescription"
-  },
-  "accountCreated": "Аккаунт создан. Теперь можно войти.",
-  "@accountCreated": {
-    "description": "accountCreated"
   },
   "email": "Email",
   "@email": {
     "description": "email"
   },
-  "emailHint": "you@example.com",
+  "emailHint": "name@example.com",
   "@emailHint": {
     "description": "emailHint"
   },
@@ -91,7 +151,7 @@
   "@login": {
     "description": "login"
   },
-  "newAccount": "Впервые в Mealio? Создайте аккаунт",
+  "newAccount": "Нет аккаунта? Создать",
   "@newAccount": {
     "description": "newAccount"
   },
@@ -99,15 +159,91 @@
   "@backToLogin": {
     "description": "backToLogin"
   },
-  "createAccountTitle": "Создайте аккаунт Mealio",
-  "@createAccountTitle": {
-    "description": "createAccountTitle"
+  "registrationSignIn": "Войти",
+  "@registrationSignIn": {"description": "Log in from the registration screen"},
+  "registrationEmail": "Электронная почта",
+  "@registrationEmail": {
+    "description": "registrationEmail"
   },
-  "createAccountDescription": "Создайте аккаунт, чтобы вести запасы и планировать питание.",
+  "registrationPasswordHint": "От {minimum} символов. Подойдёт фраза с пробелами.",
+  "@registrationPasswordHint": {
+    "description": "registrationPasswordHint",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "createAccountDescription": "Подтвердите почту, чтобы начать",
   "@createAccountDescription": {
     "description": "createAccountDescription"
   },
-  "fullName": "Полное имя (необязательно)",
+  "registrationSubmitting": "Создаём аккаунт…",
+  "@registrationSubmitting": {
+    "description": "registrationSubmitting"
+  },
+  "registrationUncertain": "Не удалось проверить, завершилась ли регистрация. Если письмо пришло, откройте ссылку из него.",
+  "@registrationUncertain": {
+    "description": "registrationUncertain"
+  },
+  "registrationContinue": "Продолжить регистрацию",
+  "@registrationContinue": {
+    "description": "registrationContinue"
+  },
+  "registrationEditEmail": "Изменить адрес",
+  "@registrationEditEmail": {
+    "description": "registrationEditEmail"
+  },
+  "authPasswordTooCommon": "Этот пароль слишком распространён. Попробуйте другую фразу.",
+  "@authPasswordTooCommon": {
+    "description": "authPasswordTooCommon"
+  },
+  "authRestoreFailed": "Не удалось восстановить вход. Проверьте подключение и повторите попытку.",
+  "@authRestoreFailed": {
+    "description": "A saved session could not be checked. The user can retry without re-entering credentials."
+  },
+  "authRetryAfter": "Попробуйте снова через {seconds} с.",
+  "@authRetryAfter": {
+    "description": "authRetryAfter",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "emailVerificationRequired": "Чтобы продолжить, подтвердите почту.",
+  "@emailVerificationRequired": {
+    "description": "emailVerificationRequired"
+  },
+  "createAccountTitle": "Создать аккаунт",
+  "@createAccountTitle": {
+    "description": "createAccountTitle"
+  },
+  "registrationPasswordProgress": "Минимум {minimum} символов · сейчас {count}",
+  "@registrationPasswordProgress": {
+    "description": "Registration form password length guidance",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registrationPasswordLengthOk": "Длина подходит · {count} из {maximum}",
+  "@registrationPasswordLengthOk": {
+    "description": "Registration form password length guidance",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "fullName": "Имя (необязательно)",
   "@fullName": {
     "description": "fullName"
   },
@@ -131,11 +267,11 @@
   "@createAccount": {
     "description": "createAccount"
   },
-  "existingAccount": "Уже есть аккаунт? Войдите",
+  "existingAccount": "Уже есть аккаунт?",
   "@existingAccount": {
     "description": "existingAccount"
   },
-  "resetInstructionsSent": "Если аккаунт с таким email существует, инструкции по сбросу пароля отправлены.",
+  "resetInstructionsSent": "Если у вас есть аккаунт, проверьте почту и папку «Спам». Откройте ссылку из последнего письма.",
   "@resetInstructionsSent": {
     "description": "resetInstructionsSent"
   },
@@ -143,7 +279,7 @@
   "@checkEmail": {
     "description": "checkEmail"
   },
-  "forgotPasswordDescription": "Введите email. Если аккаунт существует, Mealio отправит шестизначный код сброса пароля.",
+  "forgotPasswordDescription": "Укажите почту для восстановления доступа. Можно выбрать код или ссылку.",
   "@forgotPasswordDescription": {
     "description": "forgotPasswordDescription"
   },
@@ -155,7 +291,7 @@
   "@sendResetLink": {
     "description": "sendResetLink"
   },
-  "resetCodeSent": "Если аккаунт с таким email существует, код сброса пароля отправлен.",
+  "resetCodeSent": "Если у вас есть аккаунт, проверьте почту и папку «Спам». Используйте последний код.",
   "@resetCodeSent": {
     "description": "resetCodeSent"
   },
@@ -167,19 +303,27 @@
   "@back": {
     "description": "back"
   },
-  "resetWithCode": "Сбросить пароль по коду",
+  "resetWithCode": "Введите код",
   "@resetWithCode": {
     "description": "resetWithCode"
   },
-  "resetWithCodeDescription": "Введите шестизначный код из письма и выберите новый пароль.",
+  "resetWithCodeDescription": "Введите 6 цифр из последнего письма.",
   "@resetWithCodeDescription": {
     "description": "resetWithCodeDescription"
+  },
+  "resetCodeContinue": "Продолжить",
+  "@resetCodeContinue": {
+    "description": "resetCodeContinue"
+  },
+  "saveNewPassword": "Сохранить пароль",
+  "@saveNewPassword": {
+    "description": "saveNewPassword"
   },
   "emailAddress": "Адрес email",
   "@emailAddress": {
     "description": "emailAddress"
   },
-  "resetCodeLabel": "Шестизначный код сброса",
+  "resetCodeLabel": "Код из письма",
   "@resetCodeLabel": {
     "description": "resetCodeLabel"
   },
@@ -223,7 +367,7 @@
   "@resetComplete": {
     "description": "resetComplete"
   },
-  "resetCompleteDescription": "Пароль изменён. Войдите снова с новым паролем.",
+  "resetCompleteDescription": "Войдите с новым паролем. На других устройствах тоже потребуется войти заново.",
   "@resetCompleteDescription": {
     "description": "resetCompleteDescription"
   },
@@ -235,7 +379,7 @@
   "@newPasswordTitle": {
     "description": "newPasswordTitle"
   },
-  "newPasswordDescription": "Выберите новый пароль для аккаунта Mealio.",
+  "newPasswordDescription": "Выберите пароль, который вы ещё не использовали.",
   "@newPasswordDescription": {
     "description": "newPasswordDescription"
   },
@@ -243,23 +387,79 @@
   "@resetLinkUnavailable": {
     "description": "resetLinkUnavailable"
   },
-  "requestNewResetLink": "Запросить новую ссылку сброса",
+  "requestNewResetLink": "Запросить ссылку",
   "@requestNewResetLink": {
     "description": "requestNewResetLink"
   },
-  "verificationInstructionsSent": "Если подтверждение необходимо, инструкции отправлены.",
+  "mailCodeTitle": "Код из письма",
+  "@mailCodeTitle": {
+    "description": "Email verification screen: mailCodeTitle"
+  },
+  "resendMailCode": "Запросить код ещё раз",
+  "@resendMailCode": {
+    "description": "Email verification screen: resendMailCode"
+  },
+  "verifiedMemberDescription": "Адрес подтверждён. Можно вернуться к плану питания.",
+  "@verifiedMemberDescription": {
+    "description": "Email verification screen: verifiedMemberDescription"
+  },
+  "replaceExpiredLink": "Откройте последнюю ссылку, войдите для запроса новой или вернитесь к регистрации.",
+  "@replaceExpiredLink": {
+    "description": "Email verification screen: replaceExpiredLink"
+  },
+  "verificationExitAndEdit": "Выйти и сменить адрес",
+  "@verificationExitAndEdit": {
+    "description": "Email verification screen: verificationExitAndEdit"
+  },
+  "verificationExistingLogin": "Есть аккаунт? Войти",
+  "@verificationExistingLogin": {
+    "description": "Email verification screen: verificationExistingLogin"
+  },
+  "verificationAccountTitle": "Проверьте аккаунт",
+  "@verificationAccountTitle": {
+    "description": "Email verification for a different account."
+  },
+  "verificationAccountActive": "Эта почта уже подтверждена. Если ссылка пришла на другой адрес, выйдите и откройте её снова.",
+  "@verificationAccountActive": {
+    "description": "Email verification for a different account."
+  },
+  "verificationAccountPending": "Ссылка не подтвердила почту текущего аккаунта. Проверьте адрес и запросите новую ссылку.",
+  "@verificationAccountPending": {
+    "description": "Email verification for a different account."
+  },
+  "verificationAccountReturn": "К подтверждению почты",
+  "@verificationAccountReturn": {
+    "description": "Email verification for a different account."
+  },
+  "verificationReturning": "Есть аккаунт? Войдите или восстановите пароль. Нет письма? Проверьте «Спам».",
+  "@verificationReturning": {
+    "description": "Email verification screen: verificationReturning"
+  },
+  "verificationRequiredDescription": "Для продолжения подтвердите адрес по ссылке из последнего письма.",
+  "@verificationRequiredDescription": {
+    "description": "Email verification screen: verificationRequiredDescription"
+  },
+  "verificationStartAgain": "Вернуться к регистрации",
+  "@verificationStartAgain": {
+    "description": "Email verification screen: verificationStartAgain"
+  },
+  "verificationRestart": "Другой способ подтверждения",
+  "@verificationRestart": {
+    "description": "Email verification screen: verificationRestart"
+  },
+  "verificationInstructionsSent": "Запрос принят. Проверьте почту и папку «Спам».",
   "@verificationInstructionsSent": {
     "description": "verificationInstructionsSent"
   },
-  "verificationCodeSent": "Если подтверждение необходимо, код отправлен.",
+  "verificationCodeSent": "Код запрошен. Проверьте почту и папку «Спам».",
   "@verificationCodeSent": {
     "description": "verificationCodeSent"
   },
-  "emailNotVerified": "Ваш email ещё не подтверждён.",
+  "emailNotVerified": "Почта пока не подтверждена.",
   "@emailNotVerified": {
     "description": "emailNotVerified"
   },
-  "resendEmail": "Отправить письмо повторно",
+  "resendEmail": "Запросить новую ссылку",
   "@resendEmail": {
     "description": "resendEmail"
   },
@@ -267,11 +467,11 @@
   "@verifyWithCode": {
     "description": "verifyWithCode"
   },
-  "alreadyVerified": "Я подтвердил email",
+  "alreadyVerified": "Проверить статус",
   "@alreadyVerified": {
     "description": "alreadyVerified"
   },
-  "continueToMealio": "Перейти в Mealio",
+  "continueToMealio": "На главную",
   "@continueToMealio": {
     "description": "continueToMealio"
   },
@@ -279,11 +479,11 @@
   "@continueToLogin": {
     "description": "continueToLogin"
   },
-  "verifyEmail": "Подтвердите email",
+  "verifyEmail": "Подтвердить почту",
   "@verifyEmail": {
     "description": "verifyEmail"
   },
-  "verifyEmailDescription": "Проверьте почту и перейдите по ссылке, чтобы подтвердить email.",
+  "verifyEmailDescription": "Откройте ссылку из письма, затем войдите с почтой и паролем.",
   "@verifyEmailDescription": {
     "description": "verifyEmailDescription"
   },
@@ -291,19 +491,56 @@
   "@verificationEmail": {
     "description": "verificationEmail"
   },
-  "verificationInitialHint": "Первое письмо для подтверждения запрашивается при создании аккаунта. Повторная отправка нужна, только если вы хотите получить ещё одно письмо.",
+  "verificationPrompt": "Подтвердите почту",
+  "@verificationPrompt": {
+    "description": "Title before explicitly asking for a code."
+  },
+  "verificationCodeFirst": "Запросите код из шести цифр, чтобы подтвердить адрес.",
+  "@verificationCodeFirst": {
+    "description": "Instructions for code-only staging builds."
+  },
+  "alphaCodeEntry": "Введите шестизначный код из последнего письма от Tarelino.",
+  "@alphaCodeEntry": {
+    "description": "Where to find the latest verification or password reset code."
+  },
+  "alphaCodeRequested": "Код запрошен.",
+  "@alphaCodeRequested": {
+    "description": "Acknowledgment only, delivery is not guaranteed."
+  },
+  "alreadyHaveCode": "У меня уже есть код",
+  "@alreadyHaveCode": {
+    "description": "Open code input without sending a new code."
+  },
+  "registrationRetryCode": "Не удалось проверить, завершилась ли регистрация. Проверьте соединение и продолжите с тем же адресом.",
+  "@registrationRetryCode": {
+    "description": "Keep the address when a registration response was lost."
+  },
+  "resetCodePrompt": "Введите почту, чтобы получить код для смены пароля.",
+  "@resetCodePrompt": {
+    "description": "Code-only password reset instructions."
+  },
+  "verificationResendIn": "Повторный запрос через {seconds} с",
+  "@verificationResendIn": {
+    "description": "Countdown before another code can be requested.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationInitialHint": "Нет письма? Проверьте папку «Спам» или запросите новую ссылку.",
   "@verificationInitialHint": {
     "description": "verificationInitialHint"
   },
-  "verifyCodeDescription": "Запросите шестизначный код подтверждения и введите его ниже.",
+  "verifyCodeDescription": "Запросите код или введите шесть цифр из письма.",
   "@verifyCodeDescription": {
     "description": "verifyCodeDescription"
   },
-  "sendVerificationCode": "Отправить код подтверждения",
+  "sendVerificationCode": "Запросить код",
   "@sendVerificationCode": {
     "description": "sendVerificationCode"
   },
-  "verificationCodeLabel": "Шестизначный код подтверждения",
+  "verificationCodeLabel": "Шестизначный код",
   "@verificationCodeLabel": {
     "description": "verificationCodeLabel"
   },
@@ -311,35 +548,35 @@
   "@confirmCode": {
     "description": "confirmCode"
   },
-  "useVerificationLink": "Использовать ссылку подтверждения",
+  "useVerificationLink": "Вернуться к ссылке",
   "@useVerificationLink": {
     "description": "useVerificationLink"
   },
-  "verifyingEmail": "Подтверждаем email",
+  "verifyingEmail": "Проверяем адрес",
   "@verifyingEmail": {
     "description": "verifyingEmail"
   },
-  "verifyingEmailDescription": "Mealio проверяет вашу ссылку подтверждения.",
+  "verifyingEmailDescription": "Обычно это занимает несколько секунд.",
   "@verifyingEmailDescription": {
     "description": "verifyingEmailDescription"
   },
-  "verificationLinkUnavailable": "Ссылка подтверждения недоступна",
+  "verificationLinkUnavailable": "Ссылка недоступна",
   "@verificationLinkUnavailable": {
     "description": "verificationLinkUnavailable"
   },
-  "couldNotVerifyEmail": "Не удалось подтвердить email",
+  "couldNotVerifyEmail": "Не удалось подтвердить почту",
   "@couldNotVerifyEmail": {
     "description": "couldNotVerifyEmail"
   },
-  "emailVerified": "Email подтверждён",
+  "emailVerified": "Почта подтверждена",
   "@emailVerified": {
     "description": "emailVerified"
   },
-  "verificationSyncError": "Подтверждение принято, но Mealio не удалось обновить данные вашего аккаунта.",
+  "verificationSyncError": "Не удалось обновить профиль. Попробуйте ещё раз.",
   "@verificationSyncError": {
     "description": "verificationSyncError"
   },
-  "verificationSyncHint": "Email подтверждён на сервере. Обновите данные аккаунта перед продолжением.",
+  "verificationSyncHint": "Повторно вводить код или открывать ссылку не нужно.",
   "@verificationSyncHint": {
     "description": "verificationSyncHint"
   },
@@ -347,11 +584,11 @@
   "@refreshAccount": {
     "description": "refreshAccount"
   },
-  "emailVerifiedDescription": "Ваш email подтверждён. Можно продолжить пользоваться Mealio.",
+  "emailVerifiedDescription": "Теперь можно войти с почтой и паролем.",
   "@emailVerifiedDescription": {
     "description": "emailVerifiedDescription"
   },
-  "missingVerificationLink": "Откройте ссылку подтверждения из письма или вернитесь в Mealio и запросите новое письмо.",
+  "missingVerificationLink": "Откройте последнее письмо или войдите, чтобы запросить новую ссылку.",
   "@missingVerificationLink": {
     "description": "missingVerificationLink"
   },
@@ -662,7 +899,27 @@
   "@shoppingListOpenPlan": {
     "description": "shoppingListOpenPlan"
   },
-  "splashTagline": "Планируйте питание. Используйте запасы. Питайтесь лучше.",
+  "loadingContent": "Загрузка…",
+  "@loadingContent": {
+    "description": "Progress message for loadingContent"
+  },
+  "authSigningIn": "Входим…",
+  "@authSigningIn": {
+    "description": "Progress message for authSigningIn"
+  },
+  "authCheckingCode": "Проверяем код…",
+  "@authCheckingCode": {
+    "description": "Progress message for authCheckingCode"
+  },
+  "authSavingPassword": "Сохраняем пароль…",
+  "@authSavingPassword": {
+    "description": "Progress message for authSavingPassword"
+  },
+  "authCheckingStatus": "Проверяем статус…",
+  "@authCheckingStatus": {
+    "description": "Progress message for authCheckingStatus"
+  },
+  "splashTagline": "Открываем Tarelino…",
   "@splashTagline": {
     "description": "splashTagline"
   },
@@ -807,15 +1064,15 @@
   "@authValidation": {
     "description": "authValidation"
   },
-  "authDuplicateEmail": "Аккаунт с таким email уже существует.",
-  "@authDuplicateEmail": {
-    "description": "authDuplicateEmail"
-  },
   "authRegistrationValidation": "Проверьте данные регистрации.",
   "@authRegistrationValidation": {
     "description": "authRegistrationValidation"
   },
-  "authEmailVerificationInvalid": "Ссылка подтверждения недействительна или срок её действия истёк.",
+  "authRegistrationUpdateRequired": "Обновите Tarelino, чтобы создать аккаунт. Если у вас уже есть аккаунт, войдите.",
+  "@authRegistrationUpdateRequired": {
+    "description": "This build can no longer register new accounts."
+  },
+  "authEmailVerificationInvalid": "Ссылка недействительна или срок её действия истёк.",
   "@authEmailVerificationInvalid": {
     "description": "authEmailVerificationInvalid"
   },
@@ -827,7 +1084,7 @@
   "@authEmailVerificationOtpRequest": {
     "description": "authEmailVerificationOtpRequest"
   },
-  "authEmailVerificationOtpInvalid": "Код подтверждения недействителен или срок его действия истёк.",
+  "authEmailVerificationOtpInvalid": "Код не подошёл или устарел. Проверьте цифры или запросите новый код.",
   "@authEmailVerificationOtpInvalid": {
     "description": "authEmailVerificationOtpInvalid"
   },
