@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import 'auth_controller.dart';
+import 'google_sign_in.dart';
+import 'google_sign_in_button.dart';
 import 'tarelino_header.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -75,9 +77,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
+  bool _loginPending() =>
+      ref.read(authControllerProvider).asData?.value.isLoginInProgress == true;
+
   Future<void> _submit() async {
-    final session = ref.read(authControllerProvider).asData?.value;
-    if (session?.isLoginInProgress == true) return;
+    if (_loginPending() || ref.read(googleInProgressProvider)) {
+      return;
+    }
     if (!_formKey.currentState!.validate()) {
       _reveal(
         _validateEmail(_emailController.text) == null
@@ -105,14 +111,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authControllerProvider).asData?.value;
-    final busy = session?.isLoginInProgress ?? false;
+    final google = ref.watch(googleSignInEnabledProvider);
+    final googleBusy = ref.watch(googleInProgressProvider);
+    final busy = googleBusy || session?.isLoginInProgress == true;
     final media = MediaQuery.of(context);
     final available =
         media.size.height -
         media.viewPadding.vertical -
         media.viewInsets.bottom;
     final compact = available < 660;
-    final hero = (available - 435).clamp(138.0, 372.0);
+    final hero = (available - (google ? 501 : 435)).clamp(138.0, 372.0);
     final canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
     final theme = tarelinoAuthTheme(context);
     final l = context.l10n;
@@ -179,7 +187,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                                 ),
                               ),
-                              if (!compact) ...[
+                              if (google) ...[
+                                SizedBox(height: compact ? 14 : 22),
+                                GoogleSignInButton(emailBusy: _loginPending),
+                              ] else if (!compact) ...[
                                 const SizedBox(height: 7),
                                 Text(
                                   l.loginDescription,
@@ -191,7 +202,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                               ],
-                              SizedBox(height: compact ? 14 : 27),
+                              if (!google) SizedBox(height: compact ? 14 : 27),
                               _emailField(busy),
                               SizedBox(height: compact ? 12 : 16),
                               _passwordField(busy),
@@ -203,7 +214,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   buttonKey: const Key('login-button'),
                                   onPressed: busy ? null : _submit,
                                   busyLabel: l.authSigningIn,
-                                  busy: busy,
+                                  busy: busy && !googleBusy,
                                   progressKey: const Key(
                                     'login-loading-indicator',
                                   ),

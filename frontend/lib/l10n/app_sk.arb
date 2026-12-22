@@ -75,6 +75,50 @@
   "@welcome": {
     "description": "welcome"
   },
+  "continueWithGoogle": "Pokračovať cez Google",
+  "@continueWithGoogle": {
+    "description": "Tarelino Google sign-in: continueWithGoogle"
+  },
+  "createWithEmail": "Vytvoriť účet cez e-mail",
+  "@createWithEmail": {
+    "description": "Tarelino Google sign-in: createWithEmail"
+  },
+  "orWithEmail": "alebo cez e-mail",
+  "@orWithEmail": {
+    "description": "Tarelino Google sign-in: orWithEmail"
+  },
+  "googleLinkTitle": "Prepojiť účet Google",
+  "@googleLinkTitle": {
+    "description": "Tarelino Google sign-in: googleLinkTitle"
+  },
+  "googleLinkDescription": "Tento e-mail už používate v Tarelino. Zadajte raz heslo do Tarelino a nabudúce sa prihlásite cez Google.",
+  "@googleLinkDescription": {
+    "description": "Tarelino Google sign-in: googleLinkDescription"
+  },
+  "googleLinkPassword": "Heslo do Tarelino",
+  "@googleLinkPassword": {
+    "description": "Tarelino Google sign-in: googleLinkPassword"
+  },
+  "googleLinkSubmit": "Prepojiť a prihlásiť sa",
+  "@googleLinkSubmit": {
+    "description": "Tarelino Google sign-in: googleLinkSubmit"
+  },
+  "googleLinkWrongPassword": "Skontrolujte heslo do Tarelino a skúste to znova.",
+  "@googleLinkWrongPassword": {
+    "description": "Tarelino Google sign-in: googleLinkWrongPassword"
+  },
+  "googleUnavailable": "Prihlásenie cez Google je nedostupné. Skúste to neskôr alebo použite e-mail.",
+  "@googleUnavailable": {
+    "description": "Tarelino Google sign-in: googleUnavailable"
+  },
+  "googleBlocked": "Pre tento účet nie je prihlásenie cez Google dostupné. Pokračujte cez e-mail.",
+  "@googleBlocked": {
+    "description": "Tarelino Google sign-in: googleBlocked"
+  },
+  "googleExpired": "Ak chcete pokračovať, vyberte si účet Google znova.",
+  "@googleExpired": {
+    "description": "Tarelino Google sign-in: googleExpired"
+  },
   "loginDescription": "Prihláste sa e-mailom a heslom",
   "@loginDescription": {
     "description": "loginDescription"

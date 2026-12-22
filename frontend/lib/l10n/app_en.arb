@@ -75,6 +75,50 @@
   "@welcome": {
     "description": "welcome"
   },
+  "continueWithGoogle": "Continue with Google",
+  "@continueWithGoogle": {
+    "description": "Tarelino Google sign-in: continueWithGoogle"
+  },
+  "createWithEmail": "Sign up with email",
+  "@createWithEmail": {
+    "description": "Tarelino Google sign-in: createWithEmail"
+  },
+  "orWithEmail": "or use email",
+  "@orWithEmail": {
+    "description": "Tarelino Google sign-in: orWithEmail"
+  },
+  "googleLinkTitle": "Link your Google account",
+  "@googleLinkTitle": {
+    "description": "Tarelino Google sign-in: googleLinkTitle"
+  },
+  "googleLinkDescription": "You already use this email in Tarelino. Enter your Tarelino password once to sign in with Google from now on.",
+  "@googleLinkDescription": {
+    "description": "Tarelino Google sign-in: googleLinkDescription"
+  },
+  "googleLinkPassword": "Tarelino password",
+  "@googleLinkPassword": {
+    "description": "Tarelino Google sign-in: googleLinkPassword"
+  },
+  "googleLinkSubmit": "Link and sign in",
+  "@googleLinkSubmit": {
+    "description": "Tarelino Google sign-in: googleLinkSubmit"
+  },
+  "googleLinkWrongPassword": "Check your Tarelino password and try again.",
+  "@googleLinkWrongPassword": {
+    "description": "Tarelino Google sign-in: googleLinkWrongPassword"
+  },
+  "googleUnavailable": "Google sign-in is unavailable. Try again later or use email.",
+  "@googleUnavailable": {
+    "description": "Tarelino Google sign-in: googleUnavailable"
+  },
+  "googleBlocked": "Google sign-in is unavailable for this account. Continue with email.",
+  "@googleBlocked": {
+    "description": "Tarelino Google sign-in: googleBlocked"
+  },
+  "googleExpired": "Choose your Google account again to continue.",
+  "@googleExpired": {
+    "description": "Tarelino Google sign-in: googleExpired"
+  },
   "loginDescription": "Sign in with your email and password",
   "@loginDescription": {
     "description": "loginDescription"

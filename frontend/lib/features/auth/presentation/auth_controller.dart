@@ -66,7 +66,22 @@ class AuthController extends AsyncNotifier<AuthSession> {
     }
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({required String email, required String password}) =>
+      _login(
+        (repository) => repository.login(email: email, password: password),
+      );
+
+  Future<void> loginWithGoogle({required String idToken, String? password}) =>
+      _login(
+        (repository) =>
+            repository.loginWithGoogle(idToken: idToken, password: password),
+        reportToCaller: true,
+      );
+
+  Future<void> _login(
+    Future<AuthUser> Function(AuthRepository) authenticate, {
+    bool reportToCaller = false,
+  }) async {
     final currentSession = state.asData?.value;
     if (currentSession?.isAuthenticated == true ||
         currentSession?.isLoginInProgress == true) {
@@ -78,24 +93,26 @@ class AuthController extends AsyncNotifier<AuthSession> {
       AuthSession.unauthenticated(isLoginInProgress: true),
     );
     try {
-      final user = await ref
-          .read(authRepositoryProvider)
-          .login(email: email, password: password);
+      final user = await authenticate(ref.read(authRepositoryProvider));
       if (_canPublish(operation)) {
         state = AsyncData(AuthSession.authenticated(user));
       }
     } on SessionSuperseded {
       // A newer lifecycle operation owns state publication.
-    } on AuthFailure catch (failure) {
       if (_canPublish(operation)) {
-        state = AsyncData(AuthSession.unauthenticated(failure: failure));
+        state = const AsyncData(AuthSession.unauthenticated());
       }
-    } catch (_) {
-      if (_canPublish(operation)) {
-        state = AsyncData(
-          AuthSession.unauthenticated(failure: AuthFailure.unexpected()),
-        );
+    } catch (error) {
+      if (!_canPublish(operation)) return;
+      if (reportToCaller) {
+        state = const AsyncData(AuthSession.unauthenticated());
+        rethrow;
       }
+      state = AsyncData(
+        AuthSession.unauthenticated(
+          failure: error is AuthFailure ? error : AuthFailure.unexpected(),
+        ),
+      );
     }
   }
 

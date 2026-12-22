@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_user.dart';
+import 'google_auth_api.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(
@@ -374,20 +375,45 @@ class AuthRepository {
 
   int get sessionLifetime => _storage.sessionLifetime;
 
-  Future<AuthUser> login({
-    required String email,
-    required String password,
+  Future<String?> googleClientId() => GoogleAuthApi(_apiClient).clientId();
+
+  Future<String> googleChallenge() => GoogleAuthApi(_apiClient).challenge();
+
+  Future<AuthUser> loginWithGoogle({
+    required String idToken,
+    String? password,
   }) async {
+    // A request for password confirmation must leave the session and any
+    // pending email proof alone. Only start a lifetime for an issued pair.
+    final previous = sessionLifetime;
+    final pair = await GoogleAuthApi(_apiClient).exchange(idToken, password);
+    if (!_storage.ownsSession(previous)) {
+      await _revokePairBestEffort(pair);
+      throw const SessionSuperseded();
+    }
+    return _startSession(issued: pair);
+  }
+
+  Future<AuthUser> login({required String email, required String password}) =>
+      _startSession(
+        request: () => _requestTokenPair(email: email, password: password),
+      );
+
+  Future<AuthUser> _startSession({
+    Future<AuthTokenPair> Function()? request,
+    AuthTokenPair? issued,
+  }) async {
+    assert((request == null) != (issued == null));
     // End the previous lifetime synchronously, before login network I/O.
     abandonRegistration();
     final cleanup = _storage.deleteTokenPair();
     final lifetime = sessionLifetime;
-    AuthTokenPair? pair;
+    AuthTokenPair? pair = issued;
     var saved = false;
     try {
       await cleanup;
       _storage.checkSession(lifetime);
-      pair = await _requestTokenPair(email: email, password: password);
+      pair ??= await request!();
       saved = await _storage.writeTokenPairForSession(lifetime, pair);
       if (!saved) throw const SessionSuperseded();
       return await _getCurrentUser(lifetime);

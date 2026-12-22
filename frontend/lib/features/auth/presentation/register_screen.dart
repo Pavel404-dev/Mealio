@@ -7,6 +7,8 @@ import '../../../core/config/app_config.dart';
 import '../../../core/localization/l10n.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
+import 'google_sign_in.dart';
+import 'google_sign_in_button.dart';
 import 'new_password_guidance.dart';
 import 'retry_countdown.dart';
 import 'tarelino_header.dart';
@@ -111,7 +113,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || _retry.active || _updateRequired) return;
+    if (_isSubmitting ||
+        _retry.active ||
+        _updateRequired ||
+        ref.read(googleInProgressProvider)) {
+      return;
+    }
     if (!_formKey.currentState!.validate()) {
       setState(() {
         _checkEmail = true;
@@ -149,7 +156,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _goBack() {
-    if (_isSubmitting) {
+    if (_isSubmitting || ref.read(googleInProgressProvider)) {
       return;
     }
 
@@ -165,17 +172,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final available = media.size.height - media.viewPadding.vertical;
-    final heroHeight = (available - 448 - media.viewInsets.bottom * .69).clamp(
-      138.0,
-      372.0,
-    );
+    final google = ref.watch(googleSignInEnabledProvider);
+    final busy = _isSubmitting || ref.watch(googleInProgressProvider);
+    final heroHeight =
+        (available - (google ? 514 : 448) - media.viewInsets.bottom * .69)
+            .clamp(138.0, 372.0);
     final theme = tarelinoAuthTheme(context);
 
     final shy = _pw.hasFocus || !_obscurePassword;
     return Theme(
       data: theme,
       child: PopScope(
-        canPop: !_isSubmitting,
+        canPop: !busy,
         child: Scaffold(
           key: const Key('register-screen'),
           backgroundColor: sheet,
@@ -191,7 +199,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     TarelinoHeader(
                       height: heroHeight,
                       pose: shy ? MiloPose.shy : MiloPose.wave,
-                      goBack: _isSubmitting ? null : _goBack,
+                      goBack: busy ? null : _goBack,
                       backLabel: MaterialLocalizations.of(
                         context,
                       ).backButtonTooltip,
@@ -211,7 +219,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 media.size.width < 360 ? 18 : 26,
                                 12,
                               ),
-                              child: _fields(theme),
+                              child: _fields(theme, google: google, busy: busy),
                             ),
                           ),
                         ),
@@ -227,7 +235,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  Widget _fields(ThemeData theme) {
+  Widget _fields(ThemeData theme, {required bool google, required bool busy}) {
     final l = context.l10n;
     final uncertain = _failure?.type == AuthFailureType.connection;
     final common = _failure?.type == AuthFailureType.passwordTooCommon;
@@ -248,18 +256,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          l.createAccountDescription,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium!.copyWith(
-            fontSize: 15,
-            color: const Color(0xff53695f),
-            height: 1.4,
-            letterSpacing: -.2,
+        if (google) ...[
+          SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 14 : 22),
+          GoogleSignInButton(emailBusy: () => _isSubmitting),
+        ] else ...[
+          const SizedBox(height: 6),
+          Text(
+            l.createAccountDescription,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium!.copyWith(
+              fontSize: 15,
+              color: const Color(0xff53695f),
+              height: 1.4,
+              letterSpacing: -.2,
+            ),
           ),
-        ),
-        SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 16 : 27),
+          SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 16 : 27),
+        ],
         TextFormField(
           key: const Key('register-email-field'),
           controller: _emailController,
@@ -272,7 +285,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ? AutovalidateMode.always
               : AutovalidateMode.disabled,
           onChanged: _edited,
-          readOnly: _isSubmitting,
+          readOnly: busy,
           validator: _validateEmail,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
@@ -302,7 +315,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         TextFormField(
           key: const Key('register-password-field'),
           controller: _passwordController,
-          readOnly: _isSubmitting,
+          readOnly: busy,
           focusNode: _pw,
           autocorrect: false,
           enableSuggestions: false,
@@ -329,7 +342,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               tooltip: _obscurePassword
                   ? context.l10n.showPassword
                   : context.l10n.hidePassword,
-              onPressed: _isSubmitting
+              onPressed: busy
                   ? null
                   : () {
                       setState(() {
@@ -398,9 +411,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         AuthSubmit(
           buttonKey: const Key('register-button'),
           progressKey: const Key('register-loading-indicator'),
-          onPressed: _isSubmitting || _retry.active || _updateRequired
-              ? null
-              : _submit,
+          onPressed: busy || _retry.active || _updateRequired ? null : _submit,
           busy: _isSubmitting,
           busyLabel: l.registrationSubmitting,
           label: uncertain ? l.registrationContinue : l.createAccount,
@@ -408,7 +419,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         const SizedBox(height: 7),
         TextButton(
           key: const Key('register-login-button'),
-          onPressed: _isSubmitting
+          onPressed: busy
               ? null
               : () => context.go('/login', extra: _emailController.text.trim()),
           child: Text.rich(

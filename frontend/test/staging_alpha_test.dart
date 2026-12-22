@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:mealio/core/network/auth_interceptor.dart';
 import 'package:mealio/core/network/token_refresh_coordinator.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_failure.dart';
+import 'package:mealio/features/auth/presentation/google_sign_in.dart';
 
 import 'helpers/auth_test_fakes.dart';
 import 'helpers/locale_test_fakes.dart';
@@ -96,6 +98,39 @@ void main() {
     );
   }
 
+  test('Only a phone Alpha discovers Google and only on Android', () async {
+    const id = '123-synthetic.apps.googleusercontent.com';
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        adapter.requests.clear();
+        final container = ProviderContainer.test(
+          overrides: [authRepositoryProvider.overrideWithValue(repository())],
+        );
+        if (platform == TargetPlatform.android && phone) {
+          adapter.enqueue(
+            const FakeHttpResponse(
+              statusCode: 200,
+              body: {'web_client_id': id},
+            ),
+          );
+          expect(await container.read(googleClientIdProvider.future), id);
+          expect(adapter.requests.single.method, 'GET');
+          expect(adapter.requests.single.path, '/auth/google/config');
+          expect(
+            adapter.requests.single.headers.containsKey('Authorization'),
+            isFalse,
+          );
+        } else {
+          expect(await container.read(googleClientIdProvider.future), isNull);
+          expect(adapter.requests, isEmpty);
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+  });
+
   test('require build opt-in and exact HTTPS staging origin', () async {
     expect(AppConfig.stagingAlpha, alpha);
     expect(AppConfig.codeOnlyAlpha, phone);
@@ -145,6 +180,8 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(repository()),
+          // Keep the email contract tests independent of provider discovery.
+          googleClientIdProvider.overrideWith((ref) async => null),
           localeStorageProvider.overrideWithValue(MemoryLocaleStorage()),
         ],
         child: const MealioApp(),

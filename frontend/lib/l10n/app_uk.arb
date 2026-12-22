@@ -75,6 +75,50 @@
   "@welcome": {
     "description": "welcome"
   },
+  "continueWithGoogle": "Продовжити з Google",
+  "@continueWithGoogle": {
+    "description": "Tarelino Google sign-in: continueWithGoogle"
+  },
+  "createWithEmail": "Створити акаунт через пошту",
+  "@createWithEmail": {
+    "description": "Tarelino Google sign-in: createWithEmail"
+  },
+  "orWithEmail": "або через пошту",
+  "@orWithEmail": {
+    "description": "Tarelino Google sign-in: orWithEmail"
+  },
+  "googleLinkTitle": "Під’єднати Google",
+  "@googleLinkTitle": {
+    "description": "Tarelino Google sign-in: googleLinkTitle"
+  },
+  "googleLinkDescription": "У вас уже є акаунт із цією адресою. Введіть пароль від Tarelino один раз, щоб надалі входити через Google.",
+  "@googleLinkDescription": {
+    "description": "Tarelino Google sign-in: googleLinkDescription"
+  },
+  "googleLinkPassword": "Пароль від Tarelino",
+  "@googleLinkPassword": {
+    "description": "Tarelino Google sign-in: googleLinkPassword"
+  },
+  "googleLinkSubmit": "Під’єднати й увійти",
+  "@googleLinkSubmit": {
+    "description": "Tarelino Google sign-in: googleLinkSubmit"
+  },
+  "googleLinkWrongPassword": "Перевірте пароль від Tarelino та спробуйте ще раз.",
+  "@googleLinkWrongPassword": {
+    "description": "Tarelino Google sign-in: googleLinkWrongPassword"
+  },
+  "googleUnavailable": "Вхід через Google недоступний. Спробуйте пізніше або ввійдіть через пошту.",
+  "@googleUnavailable": {
+    "description": "Tarelino Google sign-in: googleUnavailable"
+  },
+  "googleBlocked": "Для цього акаунта вхід через Google недоступний. Продовжте через пошту.",
+  "@googleBlocked": {
+    "description": "Tarelino Google sign-in: googleBlocked"
+  },
+  "googleExpired": "Щоб продовжити, виберіть акаунт Google ще раз.",
+  "@googleExpired": {
+    "description": "Tarelino Google sign-in: googleExpired"
+  },
   "loginDescription": "Увійдіть за допомогою пошти й пароля",
   "@loginDescription": {
     "description": "loginDescription"

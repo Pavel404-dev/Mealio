@@ -32,7 +32,13 @@ class AuthInterceptor extends Interceptor {
 
   final void Function()? _onVerificationRequired;
 
+  static const Set<String> _googleAuthPaths = {
+    '/auth/google/config',
+    '/auth/google/challenge',
+    '/auth/google',
+  };
   static const Set<String> _publicAuthPaths = {
+    ..._googleAuthPaths,
     '/auth/login',
     '/auth/register',
     '/auth/registration-requests',
@@ -60,6 +66,10 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     if (_isPublicAuthRequest(options)) {
+      // Never forward the Google credential or linking password to a redirect.
+      if (_googleAuthPaths.any(options.uri.path.endsWith)) {
+        options.followRedirects = false;
+      }
       options.extra.remove(sessionLifetimeKey);
       handler.next(options);
       return;

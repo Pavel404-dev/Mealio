@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import 'auth_controller.dart';
+import 'google_sign_in.dart';
+import 'google_sign_in_button.dart';
 import 'tarelino_header.dart';
 
 const _welcomeSeenKey = 'tarelino_welcome_seen';
@@ -57,10 +59,10 @@ class WelcomeScreen extends ConsumerWidget {
     final theme = tarelinoAuthTheme(context);
     final m = MediaQuery.of(context);
     final compact = m.size.height < 670;
-    final hero = (m.size.height - m.viewPadding.vertical - 335).clamp(
-      170.0,
-      448.0,
-    );
+    final google = ref.watch(googleSignInEnabledProvider);
+    final busy = ref.watch(googleInProgressProvider);
+    final hero = (m.size.height - m.viewPadding.vertical - (google ? 405 : 335))
+        .clamp(170.0, 448.0);
     final titleStyle = theme.textTheme.headlineLarge!.copyWith(
       color: ink,
       fontWeight: FontWeight.w800,
@@ -69,89 +71,102 @@ class WelcomeScreen extends ConsumerWidget {
       letterSpacing: -1.35,
     );
     void open(String route) {
+      if (ref.read(googleInProgressProvider)) return;
       unawaited(_remember(ref));
       context.push(route);
     }
 
     return Theme(
       data: theme,
-      child: Scaffold(
-        backgroundColor: sheet,
-        key: const Key('welcome-screen'),
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              TarelinoHeader(
-                height: hero,
-                pose: MiloPose.welcome,
-                goBack: null,
-                hideBack: true,
-              ),
-              SafeArea(
-                top: false,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 490),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(22, compact ? 0 : 9, 22, 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text.rich(
-                            TextSpan(
-                              text: '${l.welcomeFirst}\n',
-                              children: [
-                                TextSpan(
-                                  text: l.welcomeSecond,
-                                  style: titleStyle.copyWith(color: spruce),
-                                ),
-                              ],
-                            ),
-                            textAlign: TextAlign.center,
-                            style: titleStyle,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(
-                            l.welcomeIntro,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyLarge!.copyWith(
-                              color: const Color(0xff49695c),
-                              height: 1.42,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: compact ? 22 : 32),
-                        Semantics(
-                          identifier: 'welcome-register-button',
-                          child: AuthSubmit(
-                            buttonKey: const Key('welcome-register-button'),
-                            label: l.createAccount,
-                            onPressed: () => open('/register'),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Semantics(
-                          identifier: 'welcome-login-button',
-                          child: TextButton(
-                            key: const Key('welcome-login-button'),
-                            onPressed: () => open('/login'),
-                            child: Text(
-                              l.verificationExistingLogin,
+      child: PopScope(
+        canPop: !busy,
+        child: Scaffold(
+          backgroundColor: sheet,
+          key: const Key('welcome-screen'),
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                TarelinoHeader(
+                  height: hero,
+                  pose: MiloPose.welcome,
+                  goBack: null,
+                  hideBack: true,
+                ),
+                SafeArea(
+                  top: false,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 490),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(22, compact ? 0 : 9, 22, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text.rich(
+                              TextSpan(
+                                text: '${l.welcomeFirst}\n',
+                                children: [
+                                  TextSpan(
+                                    text: l.welcomeSecond,
+                                    style: titleStyle.copyWith(color: spruce),
+                                  ),
+                                ],
+                              ),
                               textAlign: TextAlign.center,
+                              style: titleStyle,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(
+                              l.welcomeIntro,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyLarge!.copyWith(
+                                color: const Color(0xff49695c),
+                                height: 1.42,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: compact ? 22 : 32),
+                          Semantics(
+                            identifier: 'welcome-register-button',
+                            child: AuthSubmit(
+                              buttonKey: const Key('welcome-register-button'),
+                              label: google
+                                  ? l.createWithEmail
+                                  : l.createAccount,
+                              onPressed: busy ? null : () => open('/register'),
+                            ),
+                          ),
+                          if (google) ...[
+                            const SizedBox(height: 12),
+                            GoogleSignInButton(
+                              showEmailDivider: false,
+                              onStarted: () => unawaited(_remember(ref)),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Semantics(
+                            identifier: 'welcome-login-button',
+                            child: TextButton(
+                              key: const Key('welcome-login-button'),
+                              onPressed: busy ? null : () => open('/login'),
+                              child: Text(
+                                l.verificationExistingLogin,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
