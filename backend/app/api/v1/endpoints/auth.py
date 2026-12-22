@@ -1,4 +1,13 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Header,
+    HTTPException,
+    Response,
+    status,
+)
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -107,28 +116,50 @@ async def request_registration(
     )
 
 
-def require_legacy_registration() -> None:
-    if not get_settings().legacy_registration_enabled:
+def select_registration_protocol(
+    registration_protocol: str | None = Header(default=None),
+) -> bool:
+    # Alpha 8 may be installed before the sandbox is upgraded. Never retry
+    # credentials against another endpoint or downgrade an unknown protocol.
+    settings = get_settings()
+    if registration_protocol == "proof-v1" and settings.mailtrap_code_only_signup:
+        return True
+    if registration_protocol is not None or not settings.legacy_registration_enabled:
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
             detail="registration_client_update_required",
         )
+    return False
 
 
 @router.post(
     "/register",
-    dependencies=[Depends(require_legacy_registration)],
+    responses={
+        202: {"model": EmailVerificationRequestResponse, "headers": _PROOF_DESCRIPTION}
+    },
     response_model=UserRead,
     deprecated=True,
     status_code=status.HTTP_201_CREATED,
 )
 async def register_user(
     payload: UserRegister,
+    response: Response,
     background_tasks: BackgroundTasks,
+    use_proof: bool = Depends(select_registration_protocol),
     db: AsyncSession = Depends(get_db),
     client_ip: str = Depends(get_direct_client_ip),
     mailer: EmailVerificationMailer = Depends(get_email_verification_mailer),
 ):
+    if use_proof:
+        accepted = await request_registration(
+            payload, response, background_tasks, db, client_ip, mailer
+        )
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content=accepted.model_dump(mode="json"),
+            headers=dict(response.headers),
+        )
+
     await enforce_auth_abuse_limit(
         db=db,
         action=AuthAbuseAction.REGISTER,
@@ -227,6 +258,7 @@ async def request_email_verification(
 )
 async def confirm_email_verification(
     payload: EmailVerificationConfirm,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     client_ip: str = Depends(get_direct_client_ip),
 ) -> None:
@@ -237,7 +269,10 @@ async def confirm_email_verification(
     )
     service = AuthService(db)
 
-    await service.confirm_email_verification(payload)
+    if await service.confirm_email_verification(payload):
+        # A link has no email in its URL. Only discard the client's current
+        # proof if this link actually activated that registration.
+        response.headers["Registration-Consumed"] = "1"
 
 
 @router.post(

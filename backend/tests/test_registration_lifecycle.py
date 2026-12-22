@@ -208,9 +208,11 @@ async def test_existing_unverified_users_without_a_deadline_are_never_replaced(
     assert me.json()["id"] == created.json()["id"]
     assert me.json()["email_verification_required"] is enrolled
     assert HEADER not in me.headers
-    assert (
-        await client.post(f"{LINK}/confirm", json={"token": _link(mail)})
-    ).status_code == 204
+    legacy = await client.post(
+        f"{LINK}/confirm", json={"token": _link(mail), "registration_proof": "b" * 128}
+    )
+    assert legacy.status_code == 204
+    assert "Registration-Consumed" not in legacy.headers
 
 
 async def test_cold_login_recovers_proof_only_while_pending(client, db_session, mail):
@@ -224,6 +226,7 @@ async def test_cold_login_recovers_proof_only_while_pending(client, db_session, 
         f"{LINK}/confirm", json={"token": _link(mail), "registration_proof": proof}
     )
     assert confirmed.status_code == 204
+    assert confirmed.headers["Registration-Consumed"] == "1"
     active = await client.get(ME, headers=headers)
     assert active.json()["email_verified"] is True
     assert HEADER not in active.headers

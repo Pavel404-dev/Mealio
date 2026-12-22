@@ -350,7 +350,8 @@ class AuthService:
     async def confirm_email_verification(
         self,
         data: EmailVerificationConfirm,
-    ) -> None:
+    ) -> bool:
+        """Confirm a link and report whether it consumed a pending signup."""
         invalid_token_exception = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired email verification token.",
@@ -388,7 +389,9 @@ class AuthService:
             if consumed_user_id != user.id:
                 raise invalid_token_exception
 
+            consumed_registration = user.registration_secret is not None
             await self._activate(user, now)
+            return consumed_registration
 
     async def request_email_verification_otp(
         self,

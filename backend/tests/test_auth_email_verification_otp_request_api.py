@@ -65,17 +65,25 @@ async def _register_user(client: AsyncClient, *, email: str) -> dict:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("signup_url", [REGISTER_URL, REGISTRATION_REQUESTS_URL])
+@pytest.mark.parametrize(
+    ("signup_url", "headers"),
+    [
+        (REGISTER_URL, {}),
+        (REGISTRATION_REQUESTS_URL, {}),
+        (REGISTER_URL, {"Registration-Protocol": "proof-v1"}),
+    ],
+)
 async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
     client: AsyncClient,
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
     signup_url: str,
+    headers: dict[str, str],
 ) -> None:
     # Use the real dependency wiring and mail templates. Intercept only the
     # external HTTP call so even an accidental link delivery fails this test.
     settings = get_settings()
-    legacy = signup_url == REGISTER_URL
+    legacy = signup_url == REGISTER_URL and not headers
     monkeypatch.setattr(settings, "legacy_registration_enabled", legacy)
     monkeypatch.setattr(settings, "mailtrap_code_only_signup", True)
     monkeypatch.setattr(settings, "mailtrap_api_token", SecretStr("test-only"))
@@ -97,14 +105,19 @@ async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
     monkeypatch.setattr("app.integrations.mailtrap_api_mailer.httpx.post", intercept)
     email = "single-code@example.com"
     signup = {"email": email, "password": PASSWORD}
-    first = await client.post(signup_url, json=signup)
-    duplicate = await client.post(signup_url, json=signup)
+    first = await client.post(signup_url, headers=headers, json=signup)
+    duplicate = await client.post(signup_url, headers=headers, json=signup)
     if legacy:
         assert first.status_code == 201
         assert first.json()["email_verified"] is False
         assert duplicate.status_code == 409
     else:
         assert first.status_code == duplicate.status_code == 202
+        assert first.headers["Cache-Control"] == "no-store"
+        assert (
+            first.headers["Registration-Proof"]
+            != duplicate.headers["Registration-Proof"]
+        )
         assert (
             first.json()
             == duplicate.json()

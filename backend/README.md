@@ -54,12 +54,20 @@ together with a Flutter client that understands the registration proof. The
 migration leaves established accounts untouched, including unverified accounts
 and users who have changed their email. Never infer an abandoned signup from a
 missing verification timestamp. The default `LEGACY_REGISTRATION_ENABLED=false`
-returns HTTP 410 on `POST /api/v1/auth/register`. Older clients need an update
+returns HTTP 410 on unversioned `POST /api/v1/auth/register`. Older clients need an update
 to sign up. Enabling the compatibility switch restores the old 201/409 distinction
 and creates accounts exempt from verification. Keep it disabled for external
 traffic. Existing accounts retain their previous access. Downgrade is blocked once
 any accounts are enrolled in the verification policy.
 
+- Alpha 8 can be installed before updating the Mailtrap Sandbox. It sends
+  `Registration-Protocol: proof-v1` on a single `POST /api/v1/auth/register`.
+  The pre-upgrade server ignores the header and returns 201/409. With
+  `MAILTRAP_CODE_ONLY_SIGNUP=true`, the upgraded server delegates to the same
+  rate-limited 202 flow as `/registration-requests`, even with legacy registration
+  disabled. Other protocols or a marked request outside the sandbox return 410.
+  Do not enable legacy registration to support this build. Public builds use
+  `/registration-requests` directly.
 - A valid `POST /api/v1/auth/registration-requests` returns the same HTTP 202
   response for a new, pending or existing address. It creates no session.
   Every 202 has a fresh opaque `Registration-Proof` response header and
@@ -77,6 +85,9 @@ any accounts are enrolled in the verification policy.
   requires the proof as well as a matching, unused email credential to activate.
   An invalid proof does not consume a code attempt or invalidate a valid link.
   After restarting or changing devices, sign in with the original credentials.
+  A successful verification link returns `Registration-Consumed: 1` only if
+  the supplied proof was used for activation. A link for an established
+  account must not clear an unrelated registration on the phone.
   An authenticated `GET /api/v1/auth/me` provides a fresh proof while pending.
 - `REGISTRATION_EXPIRE_HOURS` defaults to 24 (range 1–168). Codes and links
   cannot outlive this deadline. After expiry, the old credentials and sessions

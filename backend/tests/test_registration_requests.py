@@ -210,3 +210,24 @@ async def test_new_and_legacy_signup_share_limits_and_retirement_is_explicit(
         assert retired.status_code == 410
         assert retired.json() == {"detail": "registration_client_update_required"}
     assert mail.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("sandbox", "legacy", "headers"),
+    [
+        (True, False, {}),
+        (True, True, {"Registration-Protocol": "unknown"}),
+        (False, False, {"Registration-Protocol": "proof-v1"}),
+        (False, True, {"Registration-Protocol": "proof-v1"}),
+    ],
+)
+async def test_transition_build_never_downgrades_or_enables_public_signup(
+    client, db_session, mail, monkeypatch, sandbox, legacy, headers
+):
+    monkeypatch.setattr(get_settings(), "mailtrap_code_only_signup", sandbox)
+    monkeypatch.setattr(get_settings(), "legacy_registration_enabled", legacy)
+    response = await client.post(f"{AUTH}/register", headers=headers, json=PAYLOAD)
+    assert response.status_code == 410
+    assert response.json() == {"detail": "registration_client_update_required"}
+    assert await db_session.scalar(select(User.id)) is None
+    mail.assert_not_called()

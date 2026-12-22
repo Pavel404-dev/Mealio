@@ -182,7 +182,10 @@ pepper. Retain the sender and `EMAIL_VERIFICATION_URL_BASE` for the shared
 mailer configuration and existing clients that explicitly request a link.
 The switch affects every client of this staging service.
 
-1. Use a phone build that calls `POST /api/v1/auth/registration-requests`.
+1. Install Alpha 8 before the API rollout. It sends `Registration-Protocol: proof-v1`
+   on `POST /api/v1/auth/register`. Before rollout expect 201/409 on a new/repeated
+   address. After rollout expect the same contract as a phone build using
+   `POST /api/v1/auth/registration-requests`. Keep legacy registration disabled.
    Register a fresh synthetic address. A new signup and a duplicate both
    return 202 without issuing a link or sending email. The legacy route
    used through Alpha 7 returns 410 by default. If explicitly enabled for internal
