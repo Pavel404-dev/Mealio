@@ -17,6 +17,8 @@ extension LocalizedAuthFailure on AuthFailure {
     AuthFailureType.validation => l10n.authValidation,
     AuthFailureType.passwordTooCommon => l10n.authPasswordTooCommon,
     AuthFailureType.registrationValidation => l10n.authRegistrationValidation,
+    AuthFailureType.registrationUpdateRequired =>
+      l10n.authRegistrationUpdateRequired,
     AuthFailureType.emailVerificationInvalid =>
       l10n.authEmailVerificationInvalid,
     AuthFailureType.emailVerificationRequest =>

@@ -3,6 +3,7 @@ enum AuthFailureType {
   validation,
   passwordTooCommon,
   registrationValidation,
+  registrationUpdateRequired,
   emailVerificationInvalid,
   emailVerificationRequest,
   emailVerificationOtpRequest,
@@ -52,6 +53,14 @@ class AuthFailure implements Exception {
     return const AuthFailure(
       type: AuthFailureType.registrationValidation,
       message: 'Please check the registration details.',
+    );
+  }
+
+  factory AuthFailure.registrationUpdateRequired() {
+    return const AuthFailure(
+      type: AuthFailureType.registrationUpdateRequired,
+      message:
+          'Update Tarelino to create an account. If you already have one, sign in.',
     );
   }
 

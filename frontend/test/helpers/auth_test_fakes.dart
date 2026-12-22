@@ -344,7 +344,7 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<AuthUser> getCurrentUser() {
+  Future<AuthUser> getCurrentUser({String? expectedUserId}) {
     currentUserCalls++;
     return currentUserHandler?.call() ?? Future<AuthUser>.value(testAuthUser);
   }
@@ -390,7 +390,10 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> confirmEmailVerification({required String token}) {
+  Future<void> confirmEmailVerification({
+    required String token,
+    String? email,
+  }) {
     confirmEmailVerificationCalls++;
     lastVerificationToken = token;
     return confirmEmailVerificationHandler?.call(token: token) ??

@@ -365,7 +365,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     try {
       await ref
           .read(authRepositoryProvider)
-          .confirmEmailVerification(token: token);
+          .confirmEmailVerification(token: token, email: widget.email);
 
       if (!mounted) {
         return;
@@ -680,6 +680,13 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     );
   }
 
+  void _returnToRegistration(String? email) {
+    if (_leaving) return;
+    _leaving = true;
+    ref.read(authRepositoryProvider).abandonRegistration();
+    context.go('/register', extra: email);
+  }
+
   Widget _address(
     String email, {
     required Key key,
@@ -722,9 +729,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
             IconButton(
               key: const Key('verify-email-edit-button'),
               tooltip: context.l10n.registrationEditEmail,
-              onPressed: busy
-                  ? null
-                  : () => context.go('/register', extra: email),
+              onPressed: busy ? null : () => _returnToRegistration(email),
               icon: const Icon(Icons.edit_outlined, size: 20),
             ),
         ],
@@ -1104,6 +1109,10 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
             onPressed: busy ? null : _leaveCodeEntry,
             child: Text(l.useVerificationLink, textAlign: TextAlign.center),
           ),
+        if (!isAuthenticated &&
+            _otpConfirmationFailure?.type ==
+                AuthFailureType.emailVerificationOtpInvalid)
+          _restartRegistration(context, busy: busy),
       ],
     );
   }
@@ -1312,14 +1321,15 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     );
   }
 
-  Widget _restartRegistration(BuildContext context) => TextButton(
-    key: const Key('verify-email-restart-registration'),
-    onPressed: () => context.go('/register', extra: widget.email),
-    child: Text(
-      context.l10n.verificationStartAgain,
-      textAlign: TextAlign.center,
-    ),
-  );
+  Widget _restartRegistration(BuildContext context, {bool busy = false}) =>
+      TextButton(
+        key: const Key('verify-email-restart-registration'),
+        onPressed: busy ? null : () => _returnToRegistration(widget.email),
+        child: Text(
+          context.l10n.verificationStartAgain,
+          textAlign: TextAlign.center,
+        ),
+      );
 
   Widget _buildConfirmationError(
     BuildContext context, {

@@ -104,7 +104,9 @@ class AuthController extends AsyncNotifier<AuthSession> {
     if (owner == null) return null;
     final operation = ++_operation;
     try {
-      final user = await ref.read(authRepositoryProvider).getCurrentUser();
+      final user = await ref
+          .read(authRepositoryProvider)
+          .getCurrentUser(expectedUserId: owner.id);
       if (!_canPublish(operation)) return null;
       if (user.id != owner.id) throw AuthFailure.unexpected();
       state = AsyncData(AuthSession.authenticated(user));

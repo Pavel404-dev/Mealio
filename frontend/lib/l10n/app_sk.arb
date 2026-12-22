@@ -1020,6 +1020,10 @@
   "@authRegistrationValidation": {
     "description": "authRegistrationValidation"
   },
+  "authRegistrationUpdateRequired": "Ak si chcete vytvoriť účet, aktualizujte Tarelino. Ak už účet máte, prihláste sa.",
+  "@authRegistrationUpdateRequired": {
+    "description": "This build can no longer register new accounts."
+  },
   "authEmailVerificationInvalid": "Odkaz je neplatný alebo jeho platnosť vypršala.",
   "@authEmailVerificationInvalid": {
     "description": "authEmailVerificationInvalid"

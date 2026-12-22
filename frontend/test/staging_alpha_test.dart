@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,10 @@ void main() {
             ? '/auth/register'
             : '/auth/registration-requests',
       );
+      expect(
+        adapter.requests.last.headers['Registration-Protocol'],
+        alpha && origin == _staging ? 'proof-v1' : null,
+      );
     }
     expect(adapter.requests, hasLength(3));
   });
@@ -191,13 +196,52 @@ void main() {
     expect(adapter.requests, hasLength(2));
   });
 
+  Future<void> submitRegistration(WidgetTester tester) async {
+    await openApp(tester);
+    await _tap(tester, 'open-register-button');
+    await tester.enterText(_key('register-email-field'), 'Alpha@example.com');
+    await tester.enterText(_key('register-password-field'), _password);
+    await _tap(tester, 'register-button');
+  }
+
+  testWidgets(
+    'a retired registration client offers sign-in without a fallback request',
+    (tester) async {
+      adapter.enqueue(
+        const FakeHttpResponse(
+          statusCode: 410,
+          body: {'detail': 'registration_client_update_required'},
+        ),
+      );
+      await submitRegistration(tester);
+      expect(find.textContaining('Update Tarelino'), findsOneWidget);
+      expect(_key('verify-email-screen'), findsNothing);
+      await tester.enterText(
+        _key('register-password-field'),
+        'Another synthetic password',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ButtonStyleButton>(_key('register-button')).onPressed,
+        isNull,
+      );
+      await _tap(tester, 'register-login-button');
+      expect(_input(tester, 'login-email-field'), 'Alpha@example.com');
+      expect(adapter.requests, hasLength(1));
+    },
+  );
+
   Future<void> signUp(
     WidgetTester tester, {
     int status = alpha ? 201 : 202,
+    String? proof,
   }) async {
     adapter.enqueue(
       FakeHttpResponse(
         statusCode: status,
+        headers: {
+          if (proof != null) 'Registration-Proof': [proof],
+        },
         body: switch (status) {
           201 => _account,
           202 => {'message': 'Registration request received.'},
@@ -205,11 +249,7 @@ void main() {
         },
       ),
     );
-    await openApp(tester);
-    await _tap(tester, 'open-register-button');
-    await tester.enterText(_key('register-email-field'), 'Alpha@example.com');
-    await tester.enterText(_key('register-password-field'), _password);
-    await _tap(tester, 'register-button');
+    await submitRegistration(tester);
     expect(_key('verify-email-screen'), findsOneWidget);
     expect(find.text('alpha@example.com'), findsOneWidget);
     expect(_key('home-screen'), findsNothing);
@@ -239,6 +279,146 @@ void main() {
       expect(storage.writeCount + storage.refreshWriteCount, 0);
     });
   }
+
+  testWidgets(
+    'a lost response waits for manual retry and the returned proof is used once requested',
+    (tester) async {
+      adapter.enqueue(
+        const FakeHttpResponse.error(DioExceptionType.receiveTimeout),
+      );
+      await submitRegistration(tester);
+      expect(_key('register-error-message'), findsOneWidget);
+      expect(_input(tester, 'register-password-field'), _password);
+      expect(adapter.requests, hasLength(1));
+      final proof = 'be09' * 32;
+      adapter.enqueue(
+        FakeHttpResponse(
+          statusCode: 202,
+          body: const {'message': 'Accepted'},
+          headers: {
+            'Registration-Proof': [proof],
+          },
+        ),
+      );
+      await _tap(tester, 'register-button');
+      expect(adapter.requests, hasLength(2));
+      expect(adapter.requests.last.data, adapter.requests.first.data);
+      for (final request in adapter.requests) {
+        expect(
+          request.path,
+          alpha ? '/auth/register' : '/auth/registration-requests',
+        );
+        expect(
+          request.headers['Registration-Protocol'],
+          alpha ? 'proof-v1' : null,
+        );
+        expect(request.headers.containsKey('Authorization'), isFalse);
+      }
+      expect(_key('verify-email-screen'), findsOneWidget);
+      if (!phone) await _tap(tester, 'verify-email-use-code-button');
+      adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+      await _tap(tester, 'verify-email-otp-request-button');
+      expect(adapter.requests.last.data, {
+        'email': 'alpha@example.com',
+        'registration_proof': proof,
+      });
+      expect(
+        adapter.requests.last.headers.containsKey('Registration-Protocol'),
+        isFalse,
+      );
+      expect(adapter.requests, hasLength(3));
+    },
+  );
+
+  if (!alpha) {
+    testWidgets(
+      'a guest can start over after an expired code without reusing the proof',
+      (tester) async {
+        final proof = 'deaf' * 32;
+        await signUp(tester, proof: proof);
+        if (!phone) await _tap(tester, 'verify-email-use-code-button');
+        adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+        await _tap(tester, 'verify-email-otp-request-button');
+        const email = 'alpha@example.com';
+        expect(adapter.requests.last.data, {
+          'email': email,
+          'registration_proof': proof,
+        });
+        await tester.enterText(_key('verify-email-otp-field'), '001234');
+        adapter.enqueue(const FakeHttpResponse(statusCode: 400, body: {}));
+        await _tap(tester, 'verify-email-otp-confirm-button');
+        expect(adapter.requests.last.data, {
+          'email': email,
+          'code': '001234',
+          'registration_proof': proof,
+        });
+        await _tap(tester, 'verify-email-restart-registration');
+        expect(_input(tester, 'register-email-field'), email);
+        expect(_input(tester, 'register-password-field'), isEmpty);
+        expect(adapter.requests, hasLength(3));
+        await tester.enterText(_key('register-password-field'), _password);
+        adapter.enqueue(
+          const FakeHttpResponse(
+            statusCode: 202,
+            body: {'message': 'Accepted'},
+          ),
+        );
+        await _tap(tester, 'register-button');
+        if (!phone) await _tap(tester, 'verify-email-use-code-button');
+        adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+        await _tap(tester, 'verify-email-otp-request-button');
+        expect(adapter.requests.last.data, {'email': email});
+        expect(adapter.requests, hasLength(5));
+      },
+    );
+  }
+
+  testWidgets(
+    'restored profile supplies a proof only to public verification calls',
+    (tester) async {
+      final proof = 'abcd' * 32;
+      adapter.enqueue(
+        FakeHttpResponse(
+          statusCode: 200,
+          headers: {
+            'Registration-Proof': [proof],
+          },
+          body: {..._account, 'email_verification_required': true},
+        ),
+      );
+      await openApp(tester, signedIn: true);
+      expect(adapter.requests.single.path, '/auth/me');
+      if (!phone) await _tap(tester, 'verify-email-use-code-button');
+      adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+      await _tap(tester, 'verify-email-otp-request-button');
+      await tester.enterText(_key('verify-email-otp-field'), '001234');
+      adapter
+        ..enqueue(const FakeHttpResponse(statusCode: 204, body: null))
+        ..enqueue(
+          FakeHttpResponse(
+            statusCode: 200,
+            body: {..._account, 'email_verified': true},
+          ),
+        );
+      await _tap(tester, 'verify-email-otp-confirm-button');
+      expect(adapter.requests.map((r) => r.path), [
+        '/auth/me',
+        '/auth/email-verification/otp/request',
+        '/auth/email-verification/otp/confirm',
+        '/auth/me',
+      ]);
+      for (final request in adapter.requests) {
+        final profile = request.path == '/auth/me';
+        expect(request.headers.containsKey('Authorization'), profile);
+        expect(request.uri.toString(), isNot(contains(proof)));
+        if (!profile) {
+          expect((request.data as Map)['registration_proof'], proof);
+        }
+      }
+      expect(_key('verify-email-success-continue-button'), findsOneWidget);
+      expect(_key('verify-email-otp-field'), findsNothing);
+    },
+  );
 
   if (!phone) return;
 
@@ -417,6 +597,40 @@ void main() {
   });
 
   if (!alpha) return;
+
+  test(
+    'the sandbox requires a single valid proof on a negotiated 202 without retry',
+    () async {
+      final client = repository();
+      final proof = '0f' * 64;
+      for (final values in <List<String>?>[
+        null,
+        ['A' * 128],
+        [proof, proof],
+        ['ab'],
+      ]) {
+        final before = adapter.requests.length;
+        adapter.enqueue(
+          FakeHttpResponse(
+            statusCode: 202,
+            headers: {'Registration-Proof': ?values},
+            body: const {'message': 'Accepted'},
+          ),
+        );
+        await expectLater(
+          client.register(email: 'alpha@example.com', password: _password),
+          throwsA(isA<AuthFailure>()),
+        );
+        expect(adapter.requests, hasLength(before + 1));
+        expect(adapter.requests.last.path, '/auth/register');
+        expect(
+          adapter.requests.last.headers['Registration-Protocol'],
+          'proof-v1',
+        );
+      }
+      expect(storage.writeCount + storage.refreshWriteCount, 0);
+    },
+  );
 
   testWidgets(
     'legacy success without Retry-After debounces resends for one minute',

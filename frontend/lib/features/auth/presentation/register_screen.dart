@@ -112,8 +112,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
   }
 
+  bool get _updateRequired =>
+      _failure?.type == AuthFailureType.registrationUpdateRequired;
+
   void _edited(String _) {
-    if (_failure != null && !_retry.active) {
+    if (_failure != null && !_retry.active && !_updateRequired) {
       setState(() => _failure = null);
     }
   }
@@ -131,7 +134,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || _retry.active) return;
+    if (_isSubmitting || _retry.active || _updateRequired) return;
     if (!_formKey.currentState!.validate()) {
       setState(() {
         _checkEmail = true;
@@ -487,7 +490,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         AuthSubmit(
           buttonKey: const Key('register-button'),
           progressKey: const Key('register-loading-indicator'),
-          onPressed: _isSubmitting || _retry.active ? null : _submit,
+          onPressed: _isSubmitting || _retry.active || _updateRequired
+              ? null
+              : _submit,
           busy: _isSubmitting,
           busyLabel: l.registrationSubmitting,
           label: uncertain ? l.registrationContinue : l.createAccount,

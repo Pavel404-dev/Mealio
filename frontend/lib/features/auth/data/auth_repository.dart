@@ -26,6 +26,33 @@ class AuthRepository {
   final ApiClient _apiClient;
   final SecureStorageService _storage;
 
+  // Only the latest registration or profile read can supply a proof. Keep it
+  // out of AuthUser, router state, persistent storage and diagnostic strings.
+  _RegistrationProof? _registration;
+  int _proofRevision = 0;
+
+  void abandonRegistration() {
+    _proofRevision++;
+    _registration = null;
+  }
+
+  _RegistrationProof? _proofFor(String? email) {
+    final proof = _registration;
+    if (proof == null) return null;
+    if (!_storage.ownsSession(proof.lifetime)) {
+      abandonRegistration();
+      return null;
+    }
+    // A verification link received outside the app has no email in its URL.
+    if (email != null && proof.email != email.trim().toLowerCase()) return null;
+    return proof;
+  }
+
+  void _confirmed(_RegistrationProof? proof) {
+    // A delayed 204 for a previous attempt must not discard the new one.
+    if (proof != null && identical(_registration, proof)) abandonRegistration();
+  }
+
   bool get _stagingAlpha =>
       AppConfig.stagingAlpha &&
       _apiClient.baseUrl == const AppConfig().apiBaseUrl;
@@ -37,12 +64,19 @@ class AuthRepository {
   }) async {
     final normalizedFullName = fullName?.trim();
     final alpha = _stagingAlpha;
+    final address = email.trim().toLowerCase();
+    abandonRegistration();
+    final revision = _proofRevision;
+    final lifetime = sessionLifetime;
 
     try {
       final response = await _apiClient.post<Object?>(
         alpha ? '/auth/register' : '/auth/registration-requests',
+        // The sandbox can switch contracts without replaying credentials.
+        // Older staging servers ignore this opt-in and still return 201/409.
+        headers: alpha ? const {'Registration-Protocol': 'proof-v1'} : null,
         data: {
-          'email': email.trim().toLowerCase(),
+          'email': address,
           'full_name': normalizedFullName == null || normalizedFullName.isEmpty
               ? null
               : normalizedFullName,
@@ -50,10 +84,7 @@ class AuthRepository {
         },
       );
 
-      if (alpha) {
-        if (response.statusCode != 201) {
-          throw const FormatException('Unexpected registration status');
-        }
+      if (alpha && response.statusCode == 201) {
         // Validate and discard the legacy profile. Only login creates a session.
         AuthUser.fromJson(response.data);
         return;
@@ -66,6 +97,17 @@ class AuthRepository {
           body['message'] is! String ||
           (body['message'] as String).trim().isEmpty) {
         throw const FormatException('Unexpected registration response');
+      }
+      final proof = _RegistrationProof.read(
+        response.headers,
+        address,
+        lifetime,
+      );
+      if (alpha && proof == null) {
+        throw const FormatException('Missing or invalid registration proof');
+      }
+      if (_proofRevision == revision && _storage.ownsSession(lifetime)) {
+        _registration = proof;
       }
     } on DioException catch (error) {
       // The staging API still returns 409 on a duplicate. Give the same
@@ -83,7 +125,11 @@ class AuthRepository {
     try {
       final response = await _apiClient.post<Object?>(
         '/auth/email-verification/request',
-        data: {'email': email.trim().toLowerCase()},
+        data: {
+          'email': email.trim().toLowerCase(),
+          if (_proofFor(email) case final proof?)
+            'registration_proof': proof.value,
+        },
       );
 
       if (response.statusCode != 202) {
@@ -103,17 +149,30 @@ class AuthRepository {
     }
   }
 
-  Future<void> confirmEmailVerification({required String token}) async {
+  Future<void> confirmEmailVerification({
+    required String token,
+    String? email,
+  }) async {
     try {
+      final proof = _proofFor(email);
       final response = await _apiClient.post<Object?>(
         '/auth/email-verification/confirm',
-        data: {'token': token},
+        data: {
+          'token': token,
+          if (proof != null) 'registration_proof': proof.value,
+        },
       );
 
       if (response.statusCode != 204) {
         throw const FormatException(
           'Unexpected email verification confirmation status code',
         );
+      }
+      // The token may confirm a different, pre-existing account. Only the
+      // server can associate an addressless link with the current attempt.
+      if (email != null ||
+          response.headers['registration-consumed']?.singleOrNull == '1') {
+        _confirmed(proof);
       }
     } on DioException catch (error) {
       throw _mapDioException(
@@ -132,7 +191,11 @@ class AuthRepository {
     try {
       final response = await _apiClient.post<Object?>(
         '/auth/email-verification/otp/request',
-        data: {'email': email.trim().toLowerCase()},
+        data: {
+          'email': email.trim().toLowerCase(),
+          if (_proofFor(email) case final proof?)
+            'registration_proof': proof.value,
+        },
       );
 
       if (response.statusCode != 202) {
@@ -160,9 +223,14 @@ class AuthRepository {
     required String code,
   }) async {
     try {
+      final proof = _proofFor(email);
       final response = await _apiClient.post<Object?>(
         '/auth/email-verification/otp/confirm',
-        data: {'email': email.trim().toLowerCase(), 'code': code},
+        data: {
+          'email': email.trim().toLowerCase(),
+          'code': code,
+          if (proof != null) 'registration_proof': proof.value,
+        },
       );
 
       if (response.statusCode != 204) {
@@ -170,6 +238,7 @@ class AuthRepository {
           'Unexpected email verification OTP confirmation status code',
         );
       }
+      _confirmed(proof);
     } on DioException catch (error) {
       throw _mapDioException(
         error,
@@ -211,6 +280,9 @@ class AuthRepository {
     required String newPassword,
   }) async {
     try {
+      // Reset links carry no trusted address. Never send a registration proof
+      // to the reset API. On success discard only the original local attempt.
+      final proof = _proofFor(null);
       final response = await _apiClient.post<Object?>(
         '/auth/password-reset/confirm',
         data: {'token': token, 'new_password': newPassword},
@@ -221,6 +293,7 @@ class AuthRepository {
           'Unexpected password reset confirmation status code',
         );
       }
+      _confirmed(proof);
     } on DioException catch (error) {
       throw _mapDioException(
         error,
@@ -263,6 +336,7 @@ class AuthRepository {
     required String newPassword,
   }) async {
     try {
+      final proof = _proofFor(email);
       final response = await _apiClient.post<Object?>(
         '/auth/password-reset/otp/confirm',
         data: {
@@ -277,6 +351,7 @@ class AuthRepository {
           'Unexpected password reset OTP confirmation status code',
         );
       }
+      _confirmed(proof);
     } on DioException catch (error) {
       throw _mapDioException(
         error,
@@ -296,6 +371,7 @@ class AuthRepository {
     required String password,
   }) async {
     // End the previous lifetime synchronously, before login network I/O.
+    abandonRegistration();
     final cleanup = _storage.deleteTokenPair();
     final lifetime = sessionLifetime;
     AuthTokenPair? pair;
@@ -317,11 +393,16 @@ class AuthRepository {
     }
   }
 
-  Future<AuthUser> getCurrentUser() => _getCurrentUser(sessionLifetime);
+  Future<AuthUser> getCurrentUser({String? expectedUserId}) =>
+      _getCurrentUser(sessionLifetime, expectedUserId: expectedUserId);
 
-  Future<AuthUser> _getCurrentUser(int lifetime) async {
+  Future<AuthUser> _getCurrentUser(
+    int lifetime, {
+    String? expectedUserId,
+  }) async {
     try {
       _storage.checkSession(lifetime);
+      final revision = ++_proofRevision;
       final response = await _apiClient.get<Object?>(
         '/auth/me',
         sessionLifetime: lifetime,
@@ -329,10 +410,23 @@ class AuthRepository {
       _storage.checkSession(lifetime);
       // Client-side routing only. The older staging API does not enforce
       // this restriction server-side.
-      return AuthUser.fromJson(
+      final user = AuthUser.fromJson(
         response.data,
         requireVerifiedEmail: _stagingAlpha,
       );
+      if (expectedUserId != null && user.id != expectedUserId) {
+        throw const FormatException('Unexpected profile owner');
+      }
+      if (revision == _proofRevision) {
+        _registration = user.emailVerified
+            ? null
+            : _RegistrationProof.read(
+                response.headers,
+                user.email.toLowerCase(),
+                lifetime,
+              );
+      }
+      return user;
     } on SessionSuperseded {
       rethrow;
     } on DioException catch (error) {
@@ -400,6 +494,7 @@ class AuthRepository {
   }
 
   Future<void> logout() async {
+    abandonRegistration();
     String? refreshToken;
     Object? cleanupError;
 
@@ -459,6 +554,14 @@ class AuthRepository {
     required _AuthRequestKind requestKind,
   }) {
     final statusCode = error.response?.statusCode;
+
+    if (requestKind == _AuthRequestKind.registration && statusCode == 410) {
+      if (error.response?.data case {
+        'detail': 'registration_client_update_required',
+      }) {
+        return AuthFailure.registrationUpdateRequired();
+      }
+    }
 
     if (requestKind == _AuthRequestKind.login) {
       if (statusCode == 401) {
@@ -597,6 +700,24 @@ class AuthRepository {
     } catch (_) {
       // Keep the original authentication failure as the visible error.
     }
+  }
+}
+
+class _RegistrationProof {
+  const _RegistrationProof(this.email, this.lifetime, this.value);
+
+  final String email;
+  final int lifetime;
+  final String value;
+
+  static _RegistrationProof? read(Headers headers, String email, int lifetime) {
+    final values = headers['registration-proof'];
+    if (values == null || values.length != 1) return null;
+    final value = values.single;
+    if (value.length != 128 || !RegExp(r'^[0-9a-f]{128}$').hasMatch(value)) {
+      return null;
+    }
+    return _RegistrationProof(email, lifetime, value);
   }
 }
 

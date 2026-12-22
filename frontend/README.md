@@ -158,8 +158,10 @@ Typing an email address on Login only edits the form. It does not check the acco
 Authentication details:
 
 - The form collects an email address and one 15–128 character password. It preserves spaces in the password. Sign-in remains compatible with existing passwords.
-- `POST /auth/registration-requests` accepts a valid request with HTTP 202. It returns neither the profile nor tokens. A new signup and a duplicate address share the same response. Never fall back to the deprecated endpoint.
-- After an uncertain response, the user can retry with the same input. A duplicate request keeps the original password and link. It sends no extra email. To correct a typo, return to registration and submit the corrected address as a separate signup.
+- `POST /auth/registration-requests` returns the same generic 202 for a new signup and a duplicate address. The updated API includes an opaque `Registration-Proof` header on both responses. It provides no login session or information about account ownership. The standard client still accepts a 202 without the header from an earlier API.
+- The client keeps the proof in memory for the current address and session only. It sends `registration_proof` in the body of the four public email verification requests when available. Keep proofs out of URLs, logs, analytics and persistent storage. For links without an address, only a 204 with `Registration-Consumed: 1` clears the matching attempt.
+- After a lost response, retry with the original email and password. Retrying an active signup with those credentials recovers a proof without another email. After an app restart, sign in with those credentials to receive a fresh proof from `GET /auth/me`. For an expired signup, return to registration and submit again. To correct a typo, edit the address and start a separate signup.
+- Password reset requests never include a registration proof. Successful reset by code discards the proof for the matching address. A reset link carries no trusted address, so success discards the attempt active when reset began. Sign in again to continue verification.
 - Standard builds offer a link first. Internal phone builds use the code flow below. Opening the code screen, restoring a session or reconnecting never requests another message. Email delivery depends on the provider.
 - `GET /auth/me` supplies both `email_verified` and `email_verification_required`. Only the latter restricts access. Existing users retain their previous access. A protected request that receives 403 with `email_verification_required` takes the user to verification without replaying the operation.
 - Deploy the [matching API and migration](../backend/README.md#registration-rollout) before enabling this client. The old backend lacks the new endpoint.
@@ -211,12 +213,14 @@ Default builds use `com.mealio.app` and preserve emulator support. Debug builds
 can reach the local HTTP API used by Maestro. Release builds require HTTPS.
 The standard client requires the registration API and migration described above.
 
-The separate internal phone Alpha (`com.mealio.app.tarelinoalpha`) targets the
-older staging API while it still accepts `POST /auth/register`. It maps both
-201 and 409 to the same next screen. This UI cannot hide the distinction on the
-wire or enforce server-side access. Use test accounts only. Once the staging
-server retires this endpoint, replace the legacy client configuration before
-testing registration. Never retry a failed request against a different API.
+The internal phone Alpha (`com.mealio.app.tarelinoalpha`) can use a transitional
+build while the staging API changes. Only `TARELINO_STAGING_ALPHA` at the exact
+HTTPS staging origin below sends `Registration-Protocol: proof-v1` on
+`POST /auth/register`. Use test accounts only.
+
+- Older staging servers ignore the header. The app maps both 201 and 409 to the same verification screen. The two statuses remain distinguishable on the network.
+- The updated sandbox can return the generic 202 on that same endpoint. This response requires a single `Registration-Proof` header containing 128 lowercase hexadecimal characters. Missing or invalid proofs stop the flow.
+- A 410 with `registration_client_update_required` asks the user to update the app and keeps sign-in available. The client never retries registration against another endpoint.
 
 ```bash
 flutter build apk --release --target-platform android-arm64,android-arm \
@@ -224,9 +228,10 @@ flutter build apk --release --target-platform android-arm64,android-arm \
   --dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app
 ```
 
-After the new API is available on staging, replace the legacy flag above
+After the new API is available on staging, replace the transitional flag above
 with `--dart-define=TARELINO_PHONE_ALPHA=true`. This preserves the same Android
-application ID and selects the standard `/auth/registration-requests` contract.
+application ID and selects the standard `/auth/registration-requests` contract
+without sending the transition header.
 The two flags are mutually exclusive. Verify against the matching API before
 retiring the old build. Changing the package name would install a second app.
 

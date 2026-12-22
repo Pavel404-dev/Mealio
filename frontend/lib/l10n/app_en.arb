@@ -1020,6 +1020,10 @@
   "@authRegistrationValidation": {
     "description": "authRegistrationValidation"
   },
+  "authRegistrationUpdateRequired": "Update Tarelino to create an account. If you already have one, sign in.",
+  "@authRegistrationUpdateRequired": {
+    "description": "This build can no longer register new accounts."
+  },
   "authEmailVerificationInvalid": "This verification link is invalid or has expired.",
   "@authEmailVerificationInvalid": {
     "description": "authEmailVerificationInvalid"
