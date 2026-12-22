@@ -70,6 +70,16 @@ jobs:
         working-directory: frontend
         run: flutter test --no-pub
 
+      # Both variants exercise fake transports only. No account or mail is created.
+      - name: Test phone verification on both registration contracts
+        working-directory: frontend
+        run: |
+          for mode in TARELINO_STAGING_ALPHA TARELINO_PHONE_ALPHA; do
+            flutter test --no-pub --dart-define="${mode}=true" \
+              --dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app \
+              test/staging_alpha_test.dart
+          done
+
       - name: Confirm frontend lockfile is unchanged
         if: always()
         working-directory: frontend
