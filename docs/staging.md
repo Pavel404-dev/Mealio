@@ -257,6 +257,48 @@ To end the pilot, stop the pilot service or restore the isolated Sandbox
 configuration and its database with the live flag off. Do not expose password
 recovery for real user data to Sandbox operators. No migration is required.
 
+### Optional Google sign-in for Android Alpha
+
+This pilot uses Android Credential Manager and the same API sessions as
+password login. It needs no Firebase project or OAuth client secret.
+
+1. In Google Auth Platform, configure the app name and support contacts.
+   For an external app in testing, add the actual Google test accounts. Keep
+   the existing server pilot recipient list. A Gmail plus alias is a separate
+   local profile and may differ from the address that Google returns.
+2. In that same Google Cloud project, create an Android OAuth client for
+   `com.mealio.app.tarelinoalpha` with the SHA-1 of the APK signing certificate.
+   Run `apksigner verify --print-certs path/to/alpha.apk` locally. Use a
+   separate client for a different package or signing key. Create a Web
+   application client for the API audience. This native ID token flow does
+   not use a redirect URI.
+3. Deploy with Alembic revision `72e8fb14c001`. Configure only the staging
+   backend with the two public IDs in `GOOGLE_WEB_CLIENT_ID` and
+   `GOOGLE_ANDROID_CLIENT_ID`. Leave them empty to keep email-only access.
+   The public `GET /api/v1/auth/google/config` returns a null web client ID
+   if either ID is missing, malformed, mismatched by project or the live mail
+   pilot is off. A non-null ID confirms local configuration only.
+4. Reopen the Alpha app. A tap requests a five-minute challenge and opens the
+   Google account picker. The API accepts only a Google-signed token for the
+   configured web audience and Android presenter, with a matching nonce and
+   a verified Gmail or hosted Workspace address on the pilot list. Allow
+   HTTPS access to Google's public JWKS endpoint. Never log the credential,
+   nonce, password, addresses or session tokens.
+5. Check cancellation, then use an existing verified test address. The first
+   link requires the current Tarelino password. Check a wrong password, then
+   the correct one, and confirm the original diary is intact. Log out and
+   repeat Google sign-in without a password. Pending email registrations must
+   first complete their email verification. With a fresh permitted test
+   account, Google sign-in creates a verified profile. Password recovery can
+   set its first usable local password. An address or provider mismatch cannot
+   replace a binding.
+
+A successful exchange consumes the challenge, links the provider if needed
+and creates the session in one transaction. Login rate limits apply. To turn
+off Google access, clear the two client IDs and redeploy. Retain the tables.
+Downgrade is blocked while Google links exist. This switch stops new Google
+logins and does not revoke existing sessions.
+
 ## Local tooling, plan, and apply — user actions for later
 
 Use Node.js 22 or newer for the pinned SDK. Install Railway CLI 5.42.1 or

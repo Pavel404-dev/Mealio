@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
@@ -70,6 +71,10 @@ class Settings(BaseSettings):
     mailtrap_live_recipients: SecretStr | None = None
     mailtrap_live_default_locale: Literal["ru", "uk", "en", "sk"] = "ru"
 
+    # Both public OAuth client IDs are required for the Android mail pilot.
+    google_web_client_id: str | None = None
+    google_android_client_id: str | None = None
+
     openai_api_key: SecretStr | None = None
     openai_model: str = Field(
         default="gpt-5.6-luna",
@@ -103,6 +108,22 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             raise ValueError("AUTH_ABUSE_PEPPER must not be blank")
         return value
+
+    @property
+    def google_clients(self) -> tuple[str, str] | None:
+        # A partial or mismatched OAuth setup must leave password login usable.
+        web, android = self.google_web_client_id, self.google_android_client_id
+        if not self.mailtrap_live_otp_enabled or not web or not android:
+            return None
+        pattern = r"[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com"
+        if (
+            web == android
+            or not re.fullmatch(pattern, web)
+            or not re.fullmatch(pattern, android)
+            or web.partition("-")[0] != android.partition("-")[0]
+        ):
+            return None
+        return web, android
 
     @property
     def live_otp_recipients(self) -> frozenset[str]:

@@ -114,6 +114,7 @@ async def enforce_auth_abuse_limit(
     client_ip: str,
     email: str | None = None,
     user_id: uuid.UUID | None = None,
+    login_dimension: AuthAbuseDimension | None = None,
 ) -> None:
     identifiers = {
         AuthAbuseDimension.IP: client_ip,
@@ -123,7 +124,21 @@ async def enforce_auth_abuse_limit(
     if user_id is not None:
         identifiers[AuthAbuseDimension.USER] = str(user_id)
 
-    service = AuthAbuseProtectionService(db)
+    settings = get_settings()
+    if login_dimension is not None:
+        # Google login charges the IP before verification, then the trusted
+        # email separately. Both share the existing password-login budgets.
+        assert action is AuthAbuseAction.LOGIN
+        settings = settings.model_copy(
+            update={
+                "auth_abuse_policies": [
+                    p
+                    for p in settings.auth_abuse_policies
+                    if p.action is action and p.dimension is login_dimension
+                ]
+            }
+        )
+    service = AuthAbuseProtectionService(db, settings=settings)
     try:
         await service.enforce(
             action=action,

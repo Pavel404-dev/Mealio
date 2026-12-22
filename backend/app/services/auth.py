@@ -254,8 +254,6 @@ class AuthService:
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-        settings = get_settings()
-
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
@@ -272,18 +270,23 @@ class AuthService:
             if not is_password_valid or user.registration_expired(datetime.now(UTC)):
                 raise invalid_credentials_exception
 
-            refresh_token = generate_refresh_token()
-            refresh_token_hash = hash_refresh_token(refresh_token)
-            refresh_token_lifetime = timedelta(days=settings.refresh_token_expire_days)
-            expires_at = datetime.now(UTC) + refresh_token_lifetime
-            user_id = user.id
-            access_token = create_access_token(subject=str(user_id))
+            return self.issue_session(user)
 
-            self.sessions_repository.add(
-                user_id=user_id,
-                refresh_token_hash=refresh_token_hash,
-                expires_at=expires_at,
-            )
+    def issue_session(self, user: User) -> TokenPairResponse:
+        """Stage a session in the caller's authentication transaction."""
+        settings = get_settings()
+        refresh_token = generate_refresh_token()
+        refresh_token_hash = hash_refresh_token(refresh_token)
+        refresh_token_lifetime = timedelta(days=settings.refresh_token_expire_days)
+        expires_at = datetime.now(UTC) + refresh_token_lifetime
+        user_id = user.id
+        access_token = create_access_token(subject=str(user_id))
+
+        self.sessions_repository.add(
+            user_id=user_id,
+            refresh_token_hash=refresh_token_hash,
+            expires_at=expires_at,
+        )
 
         return TokenPairResponse(
             access_token=access_token,

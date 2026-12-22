@@ -21,7 +21,7 @@ from app.api.deps import (
     get_password_reset_mailer,
     get_password_reset_otp_mailer,
 )
-from app.core.auth_abuse import AuthAbuseAction
+from app.core.auth_abuse import AuthAbuseAction, AuthAbuseDimension
 from app.core.config import get_settings
 from app.core.security import generate_registration_proof
 from app.db.session import get_db
@@ -48,6 +48,9 @@ from app.schemas.auth import (
     PasswordResetOtpRequest,
     PasswordResetRequest,
     PasswordResetRequestResponse,
+    GoogleChallengeResponse,
+    GoogleClientConfig,
+    GoogleSignInRequest,
     RefreshTokenRequest,
     TokenPairResponse,
     UserLogin,
@@ -55,6 +58,11 @@ from app.schemas.auth import (
 )
 from app.schemas.user import CurrentUserRead, UserRead, UserUpdate
 from app.services.auth import AuthService
+from app.services.google_auth import (
+    GoogleAuthService,
+    require_google_clients,
+    verified_identity,
+)
 from app.services.users import UsersService
 
 
@@ -199,6 +207,63 @@ async def login_user(
     service = AuthService(db)
 
     return await service.login_user(payload)
+
+
+@router.get("/google/config")
+async def google_config(response: Response) -> GoogleClientConfig:
+    response.headers["Cache-Control"] = "no-store"
+    clients = get_settings().google_clients
+    return GoogleClientConfig(web_client_id=clients[0] if clients else None)
+
+
+async def _limit_google_ip(
+    db: AsyncSession = Depends(get_db),
+    client_ip: str = Depends(get_direct_client_ip),
+) -> str:
+    require_google_clients()
+    await enforce_auth_abuse_limit(
+        db=db,
+        action=AuthAbuseAction.LOGIN,
+        client_ip=client_ip,
+        login_dimension=AuthAbuseDimension.IP,
+    )
+    return client_ip
+
+
+@router.post("/google/challenge", dependencies=[Depends(_limit_google_ip)])
+async def google_challenge(
+    response: Response, db: AsyncSession = Depends(get_db)
+) -> GoogleChallengeResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return GoogleChallengeResponse(nonce=await GoogleAuthService(db).challenge())
+
+
+@router.post(
+    "/google",
+    responses={
+        401: {"description": "invalid_google_token or invalid_credentials"},
+        403: {"description": "google_account_unavailable"},
+        409: {"description": "google_password_required"},
+        429: {"description": "Sign-in rate limit exceeded"},
+        503: {"description": "google_unavailable"},
+    },
+)
+async def google_sign_in(
+    payload: GoogleSignInRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    client_ip: str = Depends(_limit_google_ip),
+) -> TokenPairResponse:
+    identity = await verified_identity(payload)
+    await enforce_auth_abuse_limit(
+        db=db,
+        action=AuthAbuseAction.LOGIN,
+        client_ip=client_ip,
+        email=identity.email,
+        login_dimension=AuthAbuseDimension.EMAIL,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return await GoogleAuthService(db).sign_in(identity, payload)
 
 
 @router.post(
