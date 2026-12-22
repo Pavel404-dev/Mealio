@@ -401,7 +401,10 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<int?> requestEmailVerificationOtp({required String email}) async {
+  Future<int?> requestEmailVerificationOtp({
+    required String email,
+    String? languageCode,
+  }) async {
     requestEmailVerificationOtpCalls++;
     lastVerificationOtpRequestEmail = email;
     await requestEmailVerificationOtpHandler?.call(email: email);
@@ -444,7 +447,10 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> requestPasswordResetOtp({required String email}) {
+  Future<void> requestPasswordResetOtp({
+    required String email,
+    String? languageCode,
+  }) {
     requestPasswordResetOtpCalls++;
     lastPasswordResetOtpRequestEmail = email;
     return requestPasswordResetOtpHandler?.call(email: email) ??

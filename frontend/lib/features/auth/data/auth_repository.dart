@@ -187,10 +187,14 @@ class AuthRepository {
   }
 
   /// Returns an optional resend delay. A 202 does not prove delivery.
-  Future<int?> requestEmailVerificationOtp({required String email}) async {
+  Future<int?> requestEmailVerificationOtp({
+    required String email,
+    String? languageCode,
+  }) async {
     try {
       final response = await _apiClient.post<Object?>(
         '/auth/email-verification/otp/request',
+        headers: {'Accept-Language': ?languageCode},
         data: {
           'email': email.trim().toLowerCase(),
           if (_proofFor(email) case final proof?)
@@ -306,10 +310,14 @@ class AuthRepository {
     }
   }
 
-  Future<void> requestPasswordResetOtp({required String email}) async {
+  Future<void> requestPasswordResetOtp({
+    required String email,
+    String? languageCode,
+  }) async {
     try {
       final response = await _apiClient.post<Object?>(
         '/auth/password-reset/otp/request',
+        headers: {'Accept-Language': ?languageCode},
         data: {'email': email.trim().toLowerCase()},
       );
 

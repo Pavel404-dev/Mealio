@@ -244,7 +244,10 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     try {
       final retryAfter = await ref
           .read(authRepositoryProvider)
-          .requestEmailVerificationOtp(email: email);
+          .requestEmailVerificationOtp(
+            email: email,
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
 
       if (!mounted) {
         return;

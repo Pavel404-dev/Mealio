@@ -180,7 +180,10 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
     try {
       await ref
           .read(authRepositoryProvider)
-          .requestPasswordResetOtp(email: email);
+          .requestPasswordResetOtp(
+            email: email,
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
 
       if (!mounted) {
         return;

@@ -451,9 +451,9 @@
   "@verificationCodeFirst": {
     "description": "Instructions for code-only staging builds."
   },
-  "alphaCodeEntry": "Введите шесть цифр из последнего письма с кодом в Mailtrap.",
+  "alphaCodeEntry": "Введите шестизначный код из последнего письма от Tarelino.",
   "@alphaCodeEntry": {
-    "description": "Where to find a code in the internal sandbox."
+    "description": "Where to find the latest verification or password reset code."
   },
   "alphaCodeRequested": "Код запрошен.",
   "@alphaCodeRequested": {

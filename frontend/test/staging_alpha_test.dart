@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealio/app/app.dart';
 import 'package:mealio/core/config/app_config.dart';
+import 'package:mealio/core/localization/locale_controller.dart';
 import 'package:mealio/core/network/api_client.dart';
 import 'package:mealio/core/network/auth_interceptor.dart';
 import 'package:mealio/core/network/token_refresh_coordinator.dart';
@@ -13,6 +14,7 @@ import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_failure.dart';
 
 import 'helpers/auth_test_fakes.dart';
+import 'helpers/locale_test_fakes.dart';
 
 const _staging = 'https://backend-staging-362e.up.railway.app';
 const _account = {
@@ -141,7 +143,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repository())],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repository()),
+          localeStorageProvider.overrideWithValue(MemoryLocaleStorage()),
+        ],
         child: const MealioApp(),
       ),
     );
@@ -151,6 +156,11 @@ void main() {
   testWidgets('recovery always offers a code and hides links in phone builds', (
     tester,
   ) async {
+    tester.platformDispatcher.localesTestValue = [
+      const Locale('de'),
+      const Locale('uk', 'UA'),
+    ];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await openApp(tester);
     await tester.enterText(_key('login-email-field'), 'alpha@example.com');
     await _tap(tester, 'forgot-password-button');
@@ -164,6 +174,8 @@ void main() {
     await _tap(tester, 'forgot-password-submit-button');
     expect(_key('password-reset-otp-code-field'), findsOneWidget);
     expect(adapter.requests.single.path, '/auth/password-reset/otp/request');
+    expect(adapter.requests.single.headers['Accept-Language'], 'uk');
+    expect(find.textContaining('Mailtrap'), findsNothing);
     if (!phone) return;
     const resend = 'password-reset-otp-resend-button';
     const input = 'password-reset-otp-code-field';
@@ -187,7 +199,10 @@ void main() {
         },
       ),
     );
+    await _tap(tester, 'language-button');
+    await _tap(tester, 'language-option-sk');
     await _tap(tester, resend);
+    expect(adapter.requests.last.headers['Accept-Language'], 'sk');
     expect(_input(tester, input), '001235');
     expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
     await tester.pump(const Duration(seconds: 19));
@@ -279,6 +294,41 @@ void main() {
       expect(storage.writeCount + storage.refreshWriteCount, 0);
     });
   }
+
+  testWidgets(
+    'verification uses the selected language without losing the registration proof',
+    (tester) async {
+      final proof = 'be09' * 32;
+      await signUp(tester, status: 202, proof: proof);
+      expect(
+        adapter.requests.single.headers.containsKey('Accept-Language'),
+        isFalse,
+      );
+      await _tap(tester, 'language-button');
+      await _tap(tester, 'language-option-ru');
+      if (!phone) await _tap(tester, 'verify-email-use-code-button');
+      adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+      await _tap(tester, 'verify-email-otp-request-button');
+      expect(adapter.requests.last.headers['Accept-Language'], 'ru');
+      expect(adapter.requests.last.data, {
+        'email': 'alpha@example.com',
+        'registration_proof': proof,
+      });
+      expect(find.textContaining('Mailtrap'), findsNothing);
+      await tester.enterText(_key('verify-email-otp-field'), '001234');
+      adapter.enqueue(const FakeHttpResponse(statusCode: 400, body: {}));
+      await _tap(tester, 'verify-email-otp-confirm-button');
+      expect(
+        adapter.requests.last.path,
+        '/auth/email-verification/otp/confirm',
+      );
+      expect(
+        adapter.requests.last.headers.containsKey('Accept-Language'),
+        isFalse,
+      );
+      expect(adapter.requests, hasLength(3));
+    },
+  );
 
   testWidgets(
     'a lost response waits for manual retry and the returned proof is used once requested',

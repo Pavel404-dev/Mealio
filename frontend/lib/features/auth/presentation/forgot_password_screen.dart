@@ -72,7 +72,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       final email = _emailController.text.trim().toLowerCase();
       await ref
           .read(authRepositoryProvider)
-          .requestPasswordResetOtp(email: email);
+          .requestPasswordResetOtp(
+            email: email,
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
 
       if (!mounted) {
         return;
