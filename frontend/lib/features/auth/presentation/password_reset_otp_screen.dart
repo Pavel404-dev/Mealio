@@ -18,7 +18,19 @@ import 'tarelino_header.dart';
 // code can still be confirmed while sending another one is rate limited.
 final resetRequestDelayProvider = Provider.autoDispose
     .family<RetryCountdown, String>((ref, email) {
-      final delay = RetryCountdown()..addListener(ref.notifyListeners);
+      final delay = RetryCountdown();
+      // A temporary edit can leave this address without a listener. Keep
+      // only active delays alive, never the entered code or the password.
+      VoidCallback? release;
+      delay.addListener(() {
+        if (delay.active) {
+          release ??= ref.keepAlive().close;
+        } else {
+          release?.call();
+          release = null;
+        }
+        ref.notifyListeners();
+      });
       ref.onDispose(delay.dispose);
       return delay;
     });

@@ -161,6 +161,37 @@ void main() {
   );
 
   testWidgets(
+    'A temporary address edit cannot restart or erase the reset delay',
+    (tester) async {
+      useLargeTestSurface(tester);
+      final repository = FakeAuthRepository(
+        requestPasswordResetOtpHandler: ({required email}) async =>
+            throw AuthFailure.rateLimited(retryAfterSeconds: 10),
+      );
+      await tester.pumpWidget(createApp(repository));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byKey(const Key('login-screen')));
+      GoRouter.of(context).go('/forgot-password', extra: 'test@example.com');
+      await tester.pumpAndSettle();
+      final request = find.byKey(const Key('forgot-password-submit-button'));
+      final email = find.byKey(const Key('forgot-password-email-field'));
+      await tester.tap(request);
+      await tester.pumpAndSettle();
+      await tester.enterText(email, 'other@example.com');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(request).onPressed, isNotNull);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.enterText(email, ' TEST@example.com ');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(request).onPressed, isNull);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(request).onPressed, isNotNull);
+      expect(repository.requestPasswordResetOtpCalls, 1);
+    },
+  );
+
+  testWidgets(
     'OTP confirmation waits for Retry-After and keeps code and password',
     (tester) async {
       var limited = true;
