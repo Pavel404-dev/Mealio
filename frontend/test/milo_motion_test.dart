@@ -13,12 +13,14 @@ Widget _scene({
   MiloPose pose = MiloPose.wave,
   bool visible = true,
   bool reduce = false,
+  double density = 3,
+  double height = 330,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: MediaQuery(
     data: MediaQueryData(
       size: const Size(390, 844),
-      devicePixelRatio: 3,
+      devicePixelRatio: density,
       disableAnimations: reduce,
     ),
     child: TickerMode(
@@ -26,7 +28,7 @@ Widget _scene({
       child: Center(
         child: SizedBox(
           width: 390,
-          height: 330,
+          height: height,
           child: MiloScene(pose: pose, top: 65),
         ),
       ),
@@ -45,7 +47,7 @@ void main() {
     calls.clear();
     messenger.setMockMethodCallHandler(_channel, (call) async {
       calls.add(call);
-      return call.method == 'create' ? 23 : null;
+      return call.method == 'create' ? 22 + commands('create').length : null;
     });
   });
   tearDown(() => messenger.setMockMethodCallHandler(_channel, null));
@@ -57,8 +59,8 @@ void main() {
     await t.pump();
     expect(commands('create').single.arguments, {
       'pose': 'wave',
-      'width': 800,
-      'height': 640,
+      'width': 1110,
+      'height': 888,
     });
     expect(t.widget<Texture>(find.byType(Texture)).textureId, 23);
     final finger = await t.startGesture(t.getCenter(_actor));
@@ -83,6 +85,89 @@ void main() {
     expect(commands('pose').last.arguments, {'id': 23, 'pose': 'shy'});
     expect(commands('act').last.arguments['action'], 'wink');
     expect(commands('create'), hasLength(1));
+    await t.pumpWidget(_empty);
+    expect(commands('dispose').single.arguments, {'id': 23});
+  });
+
+  testWidgets('The physical artwork determines the bounded 5:4 buffer', (
+    t,
+  ) async {
+    for (final (density, height, expectedWidth) in [
+      (1.0, 330.0, 480),
+      (2.0, 330.0, 740),
+      (2.0, 465.0, 1070), // The clipped camera frame is wider than the screen.
+      (4.0, 465.0, 1280),
+    ]) {
+      await t.pumpWidget(_scene(density: density, height: height));
+      await t.pump();
+      final args = commands('create').last.arguments;
+      expect(args['width'], expectedWidth);
+      expect(args['height'], expectedWidth * 4 ~/ 5);
+      await t.pumpWidget(_empty);
+    }
+    expect(commands('create'), hasLength(4));
+    expect(commands('dispose'), hasLength(4));
+  });
+
+  testWidgets('Keyboard resizing and brief growth reuse the live texture', (
+    t,
+  ) async {
+    await t.pumpWidget(_scene());
+    await t.pump();
+    await t.pumpWidget(_scene(height: 154));
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpWidget(_scene(height: 465));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(_scene());
+    await t.pump(const Duration(seconds: 1));
+    expect(commands('create'), hasLength(1));
+    expect(commands('dispose'), isEmpty);
+    await t.pumpWidget(_empty);
+  });
+
+  testWidgets('A denser display swaps buffers only once and keeps the pose', (
+    t,
+  ) async {
+    await t.pumpWidget(_scene(density: 2));
+    await t.pump();
+    await t.pumpWidget(_scene());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(_scene(density: 4, pose: MiloPose.shy));
+    expect(t.widget<Texture>(find.byType(Texture)).textureId, 23);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(commands('create'), hasLength(2));
+    expect(commands('create').last.arguments, {
+      'pose': 'shy',
+      'width': 1280,
+      'height': 1024,
+    });
+    expect(t.widget<Texture>(find.byType(Texture)).textureId, 24);
+    expect(commands('dispose').single.arguments, {'id': 23});
+    await t.pumpWidget(_empty);
+    expect(commands('dispose').last.arguments, {'id': 24});
+  });
+
+  testWidgets('A failed upgrade leaves the original renderer interactive', (
+    t,
+  ) async {
+    await t.pumpWidget(_scene(density: 2));
+    await t.pump();
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      calls.add(call);
+      if (call.method == 'create') {
+        throw PlatformException(code: 'unavailable');
+      }
+      return null;
+    });
+    await t.pumpWidget(_scene());
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(_actor);
+    await t.pump(const Duration(seconds: 1));
+    expect(commands('create'), hasLength(2));
+    expect(commands('act').single.arguments['id'], 23);
+    expect(commands('dispose'), isEmpty);
     await t.pumpWidget(_empty);
     expect(commands('dispose').single.arguments, {'id': 23});
   });

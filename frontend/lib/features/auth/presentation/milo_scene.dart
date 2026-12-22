@@ -53,7 +53,8 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
   );
   int? _texture;
   int _gesture = 0;
-  bool _requested = false;
+  int _requestedWidth = 0;
+  Timer? _resize;
   bool _loading = false;
   bool _active = false;
   bool _reduce = false;
@@ -81,21 +82,31 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
       _pendingAction = null;
       _burst.value = 1;
     }
-    if (_active &&
-        !_requested &&
-        !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.android) {
-      _requested = true;
-      _loading = true;
-      // The camera is 5:4. Limit fill rate and buffer memory on very high density screens.
-      final width =
-          (MediaQuery.sizeOf(context).width *
-                  MediaQuery.devicePixelRatioOf(context))
-              .clamp(480, 800)
-              .toInt() ~/
-          5 *
-          5;
+  }
+
+  void _fitTexture(double physicalWidth) {
+    _resize?.cancel();
+    if (!_active ||
+        _loading ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+
+    // Sample the actual 5:4 camera frame, including the part outside the clip.
+    // Leave room for subpixel motion but bound fill rate and MSAA memory.
+    final pixels = (physicalWidth * 1.18).clamp(480.0, 1280.0);
+    final width = (pixels / 5).ceil() * 5;
+    if (_requestedWidth == 0) {
       unawaited(_open(width));
+    } else if (_texture != null &&
+        physicalWidth > _requestedWidth &&
+        width > _requestedWidth) {
+      // Reuse the full frame while the keyboard shrinks the header. Only grow
+      // after a larger layout or a change of display density has settled.
+      _resize = Timer(const Duration(milliseconds: 320), () {
+        if (_active && _texture != null) unawaited(_open(width));
+      });
     }
   }
 
@@ -104,6 +115,8 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
   }
 
   Future<void> _open(int width) async {
+    _requestedWidth = width;
+    _loading = true;
     final initial = widget.pose;
     if (_live.isEmpty) _channel.setMethodCallHandler(_lost);
     int? id;
@@ -126,6 +139,14 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
     if (!mounted) {
       await _invoke('dispose', {'id': id});
       return;
+    }
+    final previous = _texture;
+    if (previous != null && previous != id) {
+      _live.remove(previous);
+      // Keep the old surface until Flutter has painted the new producer.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_invoke('dispose', {'id': previous}));
+      });
     }
     _live[id] = () {
       if (!mounted) return;
@@ -173,6 +194,7 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _resize?.cancel();
     _returnGaze?.cancel();
     _restore?.cancel();
     _live.remove(_texture);
@@ -237,6 +259,9 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
       final inset = 6 + 9 * ((h - 115) / 75).clamp(0.0, 1.0);
       final artHeight = math.min(h - inset, size.width * .93);
       final art = Size(artHeight * 1.25, artHeight);
+      final density = MediaQuery.devicePixelRatioOf(context);
+      double snap(double value) => (value * density).round() / density;
+      _fitTexture(art.width * density);
       final poster =
           _fallback ??
           (_loading &&
@@ -265,7 +290,8 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
             _fruit('blueberries', .9, .605, h * .12, .32, h),
           ],
           Positioned(
-            bottom: inset,
+            left: snap((size.width - art.width) / 2),
+            top: snap(size.height - inset - art.height),
             width: art.width,
             height: art.height,
             child: Semantics(
