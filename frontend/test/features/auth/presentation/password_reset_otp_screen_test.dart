@@ -180,6 +180,53 @@ void main() {
     expect(repository.confirmPasswordResetOtpCalls, 0);
   });
 
+  testWidgets('OTP password counter uses Unicode scalars and keeps spaces', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository(restoreHandler: () async => null);
+    await openLoggedOutOtpReset(tester, repository);
+    await goToPassword(tester, '001234');
+
+    final guidance = find.byKey(const Key('password-length-guidance'));
+    expect(find.text('Use 15–128 characters.'), findsOneWidget);
+    for (final entry in {
+      'a' * 13 + '🌿': 'At least 15 characters · 14 entered',
+      'a' * 13 + '🌿 ': 'Length OK · 15 of 128',
+      ' ' * 15: '15 / 128 · Password cannot contain only whitespace.',
+      '🌿' * 128: 'Length OK · 128 of 128',
+      'x' * 129: '129 / 128 · Password must be 128 characters or fewer.',
+      '': 'Use 15–128 characters.',
+    }.entries) {
+      await tester.enterText(passwordField, entry.key);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(guidance).data, entry.value);
+      expect(
+        tester.widget<TextFormField>(passwordField).controller!.text,
+        entry.key,
+      );
+    }
+    expect(repository.confirmPasswordResetOtpCalls, 0);
+  });
+
+  testWidgets('OTP password errors clear as the input is corrected', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository(restoreHandler: () async => null);
+    await openLoggedOutOtpReset(tester, repository);
+    await enterValidReset(tester, password: 'short');
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    expect(find.text('5 / 128'), findsOneWidget);
+    await tester.enterText(passwordField, 'a' * 14);
+    await tester.pumpAndSettle();
+    expect(find.text('14 / 128'), findsOneWidget);
+    await tester.enterText(passwordField, 'a' * 15);
+    await tester.pumpAndSettle();
+    expect(find.text('Password must be at least 15 characters.'), findsNothing);
+    expect(find.text('Length OK · 15 of 128'), findsOneWidget);
+    expect(repository.confirmPasswordResetOtpCalls, 0);
+  });
+
   testWidgets('OTP reset rejects whitespace-only and oversized passwords', (
     tester,
   ) async {

@@ -266,7 +266,7 @@ void main() {
     );
     await submitRegistration(tester);
     expect(_key('verify-email-screen'), findsOneWidget);
-    expect(find.text('alpha@example.com'), findsOneWidget);
+    expect(find.bySemanticsLabel('alpha@example.com'), findsOneWidget);
     expect(_key('home-screen'), findsNothing);
   }
 
@@ -471,6 +471,28 @@ void main() {
   );
 
   if (!phone) return;
+
+  for (final recover in [true, false]) {
+    testWidgets('OTP offers an existing account path, recovery=$recover', (
+      tester,
+    ) async {
+      await signUp(tester, status: 202, proof: 'bead' * 32);
+      adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+      await _tap(tester, 'verify-email-otp-request-button');
+      await _tap(
+        tester,
+        recover ? 'verify-email-otp-recover' : 'verify-email-otp-login',
+      );
+      expect(
+        _input(
+          tester,
+          recover ? 'forgot-password-email-field' : 'login-email-field',
+        ),
+        'alpha@example.com',
+      );
+      expect(adapter.requests, hasLength(2));
+    });
+  }
 
   testWidgets(
     'one request opens a focused field and confirms once without login',

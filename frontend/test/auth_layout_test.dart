@@ -219,9 +219,9 @@ void main() {
     for (final entry in {
       'a' * 13 + '🌿': l.registrationPasswordProgress(15, 14),
       'a' * 13 + '🌿 ': l.registrationPasswordLengthOk(15, 128),
-      ' ' * 15: l.registrationPasswordProgress(15, 15),
+      ' ' * 15: '15 / 128 · ${l.passwordWhitespace}',
       'b' * 128: l.registrationPasswordLengthOk(128, 128),
-      'b' * 129: l.registrationPasswordProgress(15, 129),
+      'b' * 129: '129 / 128 · ${l.passwordMaximum(128)}',
     }.entries) {
       await tester.enterText(field('password'), entry.key);
       await settleTransition(tester);

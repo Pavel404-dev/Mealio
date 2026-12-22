@@ -8,6 +8,7 @@ import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
+import 'auth_email_summary.dart';
 import 'email_code_field.dart';
 import 'recovery_page.dart';
 import 'retry_countdown.dart';
@@ -335,21 +336,9 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
       onBack: _goBack,
       backKey: const Key('password-reset-otp-back-button'),
       children: [
-        Row(
-          children: [
-            const Icon(Icons.mail_outline_rounded, color: spruce, size: 19),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                email,
-                key: const Key('password-reset-otp-address'),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+        AuthEmailSummary(
+          email: email,
+          addressKey: const Key('password-reset-otp-address'),
         ),
         const SizedBox(height: 16),
         EmailCodeField(

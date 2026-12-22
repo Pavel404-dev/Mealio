@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
+import 'new_password_guidance.dart';
 import 'tarelino_header.dart';
 
 /// A password reset may open directly from an email, outside the login route.
@@ -189,16 +190,6 @@ class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
   bool _hidePassword = true;
   bool _hideConfirmation = true;
 
-  String? _validatePassword(String? value) {
-    final l = context.l10n;
-    if (value == null || value.isEmpty) return l.passwordRequired;
-    if (value.trim().isEmpty) return l.passwordWhitespace;
-    final length = value.runes.length;
-    if (length < 15) return l.passwordMinimum(15);
-    if (length > 128) return l.passwordMaximum(128);
-    return null;
-  }
-
   String? _validateConfirmation(String? value) {
     if (value == null || value.isEmpty) {
       return context.l10n.passwordConfirmRequired;
@@ -221,7 +212,16 @@ class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
           child: TextFormField(
             key: confirmation ? widget.confirmationKey : widget.passwordKey,
             controller: confirmation ? widget.confirmation : widget.password,
-            validator: confirmation ? _validateConfirmation : _validatePassword,
+            validator: confirmation
+                ? _validateConfirmation
+                : (value) => validateNewPassword(context, value),
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+            errorBuilder: confirmation
+                ? null
+                : (context, error) => NewPasswordError(
+                    error,
+                    widget.password.text.runes.length,
+                  ),
             enabled: !widget.busy,
             obscureText: hidden,
             onChanged: (_) => widget.onEdited?.call(),
@@ -239,7 +239,12 @@ class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
               hintText: confirmation
                   ? l.confirmPassword
                   : l.registrationPasswordPlaceholder,
-              helperText: confirmation ? null : l.passwordHint,
+              helper: confirmation
+                  ? null
+                  : NewPasswordGuidance(
+                      widget.password,
+                      emptyHint: l.passwordHint,
+                    ),
               prefixIcon: Icon(
                 confirmation
                     ? Icons.lock_reset_rounded

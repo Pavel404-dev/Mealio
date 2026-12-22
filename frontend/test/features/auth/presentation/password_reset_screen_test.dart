@@ -266,6 +266,25 @@ void main() {
     expect(repository.confirmPasswordResetCalls, 0);
   });
 
+  testWidgets('reset link counts only the new password on controller updates', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository(restoreHandler: () async => null);
+    await openLoggedOutReset(tester, repository, token: 'valid-token');
+    final field = find.byKey(const Key('reset-password-field'));
+    final password = tester.widget<TextFormField>(field).controller!;
+    password.text = 'a' * 14 + '🌿';
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('reset-password-confirm-field')),
+      'abc',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Length OK · 15 of 128'), findsOneWidget);
+    expect(find.byKey(const Key('password-length-guidance')), findsOneWidget);
+    expect(repository.confirmPasswordResetCalls, 0);
+  });
+
   testWidgets('reset validates password policy and confirmation locally', (
     tester,
   ) async {

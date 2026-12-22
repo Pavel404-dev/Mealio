@@ -412,7 +412,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('verify-email-screen')), findsOneWidget);
-      expect(find.text('normalized@example.com'), findsOneWidget);
+      expect(find.bySemanticsLabel('normalized@example.com'), findsOneWidget);
       expect(repository.lastRegisterEmail, 'normalized@example.com');
       expect(repository.loginCalls, 0);
       expect(repository.requestEmailVerificationCalls, 0);

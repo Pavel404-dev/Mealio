@@ -85,7 +85,7 @@ void main() {
         email: 'registered@example.com',
       );
 
-      expect(find.text('registered@example.com'), findsOneWidget);
+      expect(find.bySemanticsLabel('registered@example.com'), findsOneWidget);
       expect(
         find.byKey(const Key('verify-email-resend-button')),
         findsOneWidget,
@@ -495,7 +495,7 @@ void main() {
       email: '  REGISTERED@EXAMPLE.COM  ',
     );
 
-    expect(find.text('registered@example.com'), findsOneWidget);
+    expect(find.bySemanticsLabel('registered@example.com'), findsOneWidget);
     expect(repository.requestEmailVerificationOtpCalls, 0);
     expect(repository.confirmEmailVerificationOtpCalls, 0);
 

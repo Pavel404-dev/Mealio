@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/localization/l10n.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
+import 'new_password_guidance.dart';
 import 'retry_countdown.dart';
 import 'tarelino_header.dart';
 
@@ -21,8 +22,6 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  static const int _minimumPasswordLength = 15;
-  static const int _maximumPasswordLength = 128;
 
   final _formKey = GlobalKey<FormState>();
   final _noticeKey = GlobalKey();
@@ -76,28 +75,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     if (!_emailPattern.hasMatch(email)) {
       return context.l10n.emailInvalid;
-    }
-
-    return null;
-  }
-
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return context.l10n.passwordRequired;
-    }
-
-    if (value.trim().isEmpty) {
-      return context.l10n.passwordWhitespace;
-    }
-
-    final length = value.runes.length;
-
-    if (length < _minimumPasswordLength) {
-      return context.l10n.passwordMinimum(_minimumPasswordLength);
-    }
-
-    if (length > _maximumPasswordLength) {
-      return context.l10n.passwordMaximum(_maximumPasswordLength);
     }
 
     return null;
@@ -182,75 +159,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     context.go('/login');
-  }
-
-  Widget _passwordGuidance(ThemeData theme) {
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _passwordController,
-      builder: (context, value, _) {
-        final l = context.l10n;
-        final count = value.text.runes.length;
-        final valid = _validatePassword(value.text) == null;
-        final hint = count == 0
-            ? l.registrationPasswordHint(_minimumPasswordLength)
-            : valid
-            ? l.registrationPasswordLengthOk(count, _maximumPasswordLength)
-            : l.registrationPasswordProgress(_minimumPasswordLength, count);
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (count == 0)
-              const Padding(
-                padding: EdgeInsets.only(right: 6, top: 2),
-                child: Icon(
-                  Icons.info_outline_rounded,
-                  size: 15,
-                  color: Color(0xff5d766d),
-                ),
-              ),
-            if (count > 0) ...[
-              Padding(
-                padding: const EdgeInsets.only(right: 7, top: 2),
-                child: SizedBox.square(
-                  dimension: 14,
-                  child: valid
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: spruce,
-                          size: 14,
-                        )
-                      : TweenAnimationBuilder<double>(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 170),
-                          tween: Tween(
-                            begin: 0,
-                            end: (count / _minimumPasswordLength).clamp(0, 1.0),
-                          ),
-                          builder: (context, progress, child) =>
-                              CircularProgressIndicator(
-                                value: progress,
-                                strokeWidth: 2,
-                                backgroundColor: const Color(0xffdce7df),
-                                color: spruce,
-                              ),
-                        ),
-                ),
-              ),
-            ],
-            Expanded(
-              child: Text(
-                hint,
-                key: const Key('password-length-guidance'),
-                style: theme.inputDecorationTheme.helperStyle?.copyWith(
-                  color: valid ? spruce : null,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override
@@ -407,7 +315,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           forceErrorText: common ? l.authPasswordTooCommon : null,
           onChanged: _edited,
 
-          validator: _validatePassword,
+          validator: (value) => validateNewPassword(context, value),
           obscureText: _obscurePassword,
           textInputAction: TextInputAction.done,
           onFieldSubmitted: (_) => _submit(),
@@ -415,7 +323,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           decoration: InputDecoration(
             labelText: l.password,
             hintText: l.registrationPasswordPlaceholder,
-            helper: _passwordGuidance(theme),
+            helper: NewPasswordGuidance(_passwordController),
             prefixIcon: AuthIcon(Icons.lock_outline_rounded, _pw),
             suffixIcon: IconButton(
               tooltip: _obscurePassword

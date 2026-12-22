@@ -11,6 +11,7 @@ import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_user.dart';
 import 'auth_controller.dart';
+import 'auth_email_summary.dart';
 import 'email_code_field.dart';
 import 'retry_countdown.dart';
 import 'tarelino_header.dart';
@@ -696,47 +697,21 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     required bool isAuthenticated,
     required bool busy,
   }) {
-    final guest = !isAuthenticated;
-    final pill = Container(
-      padding: EdgeInsets.fromLTRB(
-        14,
-        guest ? 4 : 15,
-        guest ? 4 : 14,
-        guest ? 4 : 15,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xffdce7df)),
-        borderRadius: BorderRadius.circular(17),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.mail_outline_rounded, color: spruce, size: 21),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              email,
-              key: key,
-              textAlign: TextAlign.center,
-              textDirection: TextDirection.ltr,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-                color: ink,
-                letterSpacing: -.3,
-              ),
-            ),
-          ),
-          if (guest)
-            IconButton(
+    final pill = AuthEmailSummary(
+      email: email,
+      addressKey: key,
+      editButton: isAuthenticated
+          ? null
+          : IconButton(
               key: const Key('verify-email-edit-button'),
               tooltip: context.l10n.registrationEditEmail,
               onPressed: busy ? null : () => _returnToRegistration(email),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(48),
+                foregroundColor: spruce,
+              ),
               icon: const Icon(Icons.edit_outlined, size: 20),
             ),
-        ],
-      ),
     );
     if (!_gated) return pill;
     return Column(
@@ -1112,6 +1087,26 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
             onPressed: busy ? null : _leaveCodeEntry,
             child: Text(l.useVerificationLink, textAlign: TextAlign.center),
           ),
+        if (!isAuthenticated && AppConfig.codeOnlyAlpha && _requestedCode)
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(
+                key: const Key('verify-email-otp-login'),
+                onPressed: busy
+                    ? null
+                    : () => _continue(isAuthenticated: false),
+                child: Text(l.registrationSignIn, textAlign: TextAlign.center),
+              ),
+              TextButton(
+                key: const Key('verify-email-otp-recover'),
+                onPressed: busy
+                    ? null
+                    : () => context.push('/forgot-password', extra: email),
+                child: Text(l.forgotPassword, textAlign: TextAlign.center),
+              ),
+            ],
+          ),
         if (!isAuthenticated &&
             _otpConfirmationFailure?.type ==
                 AuthFailureType.emailVerificationOtpInvalid)
@@ -1247,11 +1242,9 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
           : l.verificationAccountPending,
       allowLogout: true,
       children: [
-        _buildInfoMessage(
-          context,
-          key: const Key('verify-email-account-address'),
-          icon: Icons.alternate_email_rounded,
-          message: user.email,
+        AuthEmailSummary(
+          email: user.email,
+          addressKey: const Key('verify-email-account-address'),
         ),
         const SizedBox(height: 24),
         AuthSubmit(
@@ -1281,11 +1274,9 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
           : context.l10n.emailVerifiedDescription,
       children: [
         if (email != null) ...[
-          _buildInfoMessage(
-            context,
-            key: const Key('verify-email-verified-address'),
-            icon: Icons.alternate_email_rounded,
-            message: email,
+          AuthEmailSummary(
+            email: email,
+            addressKey: const Key('verify-email-verified-address'),
           ),
           const SizedBox(height: 24),
         ],
