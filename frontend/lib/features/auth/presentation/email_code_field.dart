@@ -48,6 +48,10 @@ class _EmailCodeFieldState extends State<EmailCodeField> {
       baseOffset: start,
       extentOffset: start < controller.text.length ? start + 1 : start,
     );
+    // The cell border already indicates a tap. Leave long-press paste intact.
+    widget.focusNode.context
+        ?.findAncestorStateOfType<EditableTextState>()
+        ?.hideToolbar();
   }
 
   // Pasting a complete replacement must never mix it with an earlier attempt.

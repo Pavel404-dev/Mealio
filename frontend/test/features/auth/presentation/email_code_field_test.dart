@@ -123,6 +123,10 @@ void main() {
           controller.selection,
           const TextSelection(baseOffset: 2, extentOffset: 3),
         );
+        final editor = tester.state<EditableTextState>(
+          find.byType(EditableText),
+        );
+        expect(editor.selectionOverlay?.handlesAreVisible, isNot(isTrue));
         await insert(tester, '9');
         expect(controller.text, '019345');
       });
