@@ -114,7 +114,9 @@ void main() {
       expect(Localizations.localeOf(context), Locale(language));
       expect(_key('language-button'), findsOneWidget);
       expect(_key('milo-mail'), findsOneWidget);
-      expect(find.text(_address), findsOneWidget);
+      expect(find.bySemanticsLabel(_address), findsOneWidget);
+      expect(find.text(_address.split('@').first), findsOneWidget);
+      expect(find.text('@example.com'), findsOneWidget);
       await _reach(tester, 'verify-email-resend-button');
       await _tap(tester, 'verify-email-use-code-button');
       expect(_key('milo-code'), findsOneWidget);
@@ -171,7 +173,9 @@ void main() {
       await _tap(tester, 'verify-email-use-link-button');
       expect(field, findsNothing);
       expect(_key('milo-mail'), findsOneWidget);
-      expect(find.text(_address), findsOneWidget);
+      expect(find.bySemanticsLabel(_address), findsOneWidget);
+      expect(find.text(_address.split('@').first), findsOneWidget);
+      expect(find.text('@example.com'), findsOneWidget);
       await _tap(tester, 'verify-email-use-code-button');
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(_key('verify-email-otp-request-success'), findsNothing);

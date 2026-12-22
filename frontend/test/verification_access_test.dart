@@ -491,8 +491,8 @@ void main() {
       await tester.pumpAndSettle();
       pending.complete();
       await tester.pumpAndSettle();
-      expect(find.text('updated@example.com'), findsOneWidget);
-      expect(find.text(testAuthUser.email), findsNothing);
+      expect(find.bySemanticsLabel('updated@example.com'), findsOneWidget);
+      expect(find.bySemanticsLabel(testAuthUser.email), findsNothing);
       expect(byId('milo-success'), findsNothing);
       expect(repo.currentUserCalls, 1);
       await tapId(tester, 'verify-email-use-code-button');

@@ -64,7 +64,9 @@ void main() {
         await reach('forgot-password-submit-button');
         await reach('forgot-password-link-button');
         await mount(const PasswordResetOtpScreen(email: email), lang);
-        expect(find.text(email), findsOneWidget);
+        expect(find.bySemanticsLabel(email), findsOneWidget);
+        expect(find.text(email.split('@').first), findsOneWidget);
+        expect(find.text('@example.com'), findsOneWidget);
         await reach('password-reset-otp-code-field');
         expect(
           find.byKey(const Key('password-reset-otp-password-field')),
