@@ -65,7 +65,7 @@ any accounts are enrolled in the verification policy.
   The pre-upgrade server ignores the header and returns 201/409. With
   `MAILTRAP_CODE_ONLY_SIGNUP=true`, the upgraded server delegates to the same
   rate-limited 202 flow as `/registration-requests`, even with legacy registration
-  disabled. Other protocols or a marked request outside the sandbox return 410.
+  disabled. Other protocols or a marked request outside code-only mode return 410.
   Do not enable legacy registration to support this build. Public builds use
   `/registration-requests` directly.
 - A valid `POST /api/v1/auth/registration-requests` returns the same HTTP 202
@@ -99,6 +99,11 @@ any accounts are enrolled in the verification policy.
   both signup routes skip automatic mail and link creation. The client requests
   a code explicitly through `POST /api/v1/auth/email-verification/otp/request`.
   This setting does not enable legacy signup or change verification requirements.
+- The [transactional mail pilot](../docs/staging.md#transactional-mail-pilot)
+  is disabled by default. It restricts signups and OTP requests to specific
+  test addresses and disables link issuance and redemption. Both OTP request
+  routes accept an optional `Accept-Language` header for the live email only.
+  Monitor `reset_code_dispatch_failed` for reset delivery errors.
 - `GET /api/v1/auth/me` includes `email_verification_required`. While true,
   product endpoints and profile updates return HTTP 403 with that detail.
   Session management, verification, recovery and public catalog reads remain

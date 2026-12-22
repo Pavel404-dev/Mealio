@@ -177,7 +177,7 @@ without upgrading solely for SMTP access. See
 ### Phone Alpha registration
 
 The staging service sets `MAILTRAP_CODE_ONLY_SIGNUP=true`. The backend default
-is `false`. This switch requires Mailtrap Sandbox API credentials and an OTP
+is `false`. In Sandbox this switch requires Mailtrap Sandbox API credentials and an OTP
 pepper. Retain the sender and `EMAIL_VERIFICATION_URL_BASE` for the shared
 mailer configuration and existing clients that explicitly request a link.
 The switch affects every client of this staging service.
@@ -216,6 +216,46 @@ for the verification policy migration and client upgrade.
 Leave token lifetimes, OTP limits, JWT algorithm, and auth-abuse policies at their
 checked-in defaults unless a separate task requires changing them. Optional
 variables may be omitted entirely instead of being set to empty numeric values.
+
+### Transactional mail pilot
+
+The default is `MAILTRAP_LIVE_OTP_ENABLED=false`. Staging the other live
+variables alone does not enable delivery. Reserve the pilot for controlled,
+disposable test identities. Use an isolated test database and fresh signing
+and OTP secrets. Never carry accounts or sessions between a shared sandbox
+and real user testing. Alpha 8 targets a fixed staging API origin. A different
+origin requires a matching build.
+
+1. Verify the sending domain, sender details and compliance in Mailtrap.
+   Create a separate send-only credential for the transactional stream of
+   `tarelino.app`. Disable provider tracking for authentication emails.
+2. In the **backend** service, store the raw token without a Bearer prefix in
+   `MAILTRAP_LIVE_API_TOKEN` and one to five exact test inboxes separated by
+   commas in `MAILTRAP_LIVE_RECIPIENTS`. Keep both private. Protect the token
+   as a sealed variable. Never put these values in Git, a mobile build, logs
+   or screenshots. Leave all Sandbox credentials unchanged.
+3. Use `MAILTRAP_CODE_ONLY_SIGNUP=true`, `LEGACY_REGISTRATION_ENABLED=false`
+   and a configured `EMAIL_OTP_PEPPER`. Only enable `MAILTRAP_LIVE_OTP_ENABLED`
+   in the planned test window. This switches the whole service, including
+   recovery. Email changes are disabled to keep test accounts reachable.
+   End previous test traffic before switching and verify that
+   no old process can still issue codes. Sandbox credentials are optional in
+   this mode. Invalid pilot settings prevent startup.
+4. Register via the Alpha 8 protocol and explicitly request a code. Verify
+   one message from **Tarelino** at `noreply@tarelino.app` in the intended
+   inbox. Check text fallback, expiry, spam placement, sender authentication,
+   code entry and login. Repeat with password reset. The app can request
+   `en`, `ru`, `uk` or `sk` via `Accept-Language`. Alpha 8 omits the header
+   and uses `MAILTRAP_LIVE_DEFAULT_LOCALE` (default `ru`).
+5. Check negative cases using a controlled address outside the list and both
+   link request routes. These keep neutral responses without issuing mail.
+   The pilot also rejects previous links and separates sandbox and pilot
+   codes. Delivery failures never fall back to another provider. A 202
+   response does not imply provider acceptance or inbox delivery.
+
+To end the pilot, stop the pilot service or restore the isolated Sandbox
+configuration and its database with the live flag off. Do not expose password
+recovery for real user data to Sandbox operators. No migration is required.
 
 ## Local tooling, plan, and apply — user actions for later
 

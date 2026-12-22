@@ -1,7 +1,8 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -15,7 +16,11 @@ from app.integrations.email_verification_mailer import EmailVerificationMailer
 from app.integrations.email_verification_otp_mailer import (
     EmailVerificationOtpMailer,
 )
-from app.integrations.mailtrap_api_mailer import MailtrapApiMailer
+from app.integrations.mailtrap_api_mailer import (
+    MailtrapApiMailer,
+    MailtrapLiveOtpMailer,
+)
+from app.integrations.tarelino_mail import mail_locale
 from app.integrations.meal_plan_generation import MealPlanGenerationProvider
 from app.integrations.openai_meal_plan_generation import OpenAIMealPlanProvider
 from app.integrations.openai_recipe_generation import OpenAIRecipeGenerationProvider
@@ -179,8 +184,10 @@ def get_meal_plan_generation_provider() -> MealPlanGenerationProvider:
     )
 
 
-def get_email_verification_mailer() -> EmailVerificationMailer:
+def get_email_verification_mailer() -> EmailVerificationMailer | None:
     settings = get_settings()
+    if settings.mailtrap_live_otp_enabled:
+        return None
 
     detail = "Email verification delivery is not configured"
     mailtrap_config = _get_mailtrap_api_config(settings, detail=detail)
@@ -250,8 +257,22 @@ def get_email_verification_mailer() -> EmailVerificationMailer:
         ) from exc
 
 
-def get_email_verification_otp_mailer() -> EmailVerificationOtpMailer:
+def _live_otp_mailer(settings: Settings, language: str | None) -> MailtrapLiveOtpMailer:
+    if not settings.mailtrap_live_api_token or not settings.live_otp_recipients:
+        raise HTTPException(status_code=503, detail="Code delivery is not configured")
+    return MailtrapLiveOtpMailer(
+        token=settings.mailtrap_live_api_token,
+        recipients=settings.live_otp_recipients,
+        locale=mail_locale(language, settings.mailtrap_live_default_locale),
+    )
+
+
+def get_email_verification_otp_mailer(
+    accept_language: Annotated[str | None, Header()] = None,
+) -> EmailVerificationOtpMailer:
     settings = get_settings()
+    if settings.mailtrap_live_otp_enabled:
+        return _live_otp_mailer(settings, accept_language)
 
     detail = "Email verification code delivery is not configured"
     mailtrap_config = _get_mailtrap_api_config(settings, detail=detail)
@@ -301,8 +322,10 @@ def get_email_verification_otp_mailer() -> EmailVerificationOtpMailer:
     )
 
 
-def get_password_reset_mailer() -> PasswordResetMailer:
+def get_password_reset_mailer() -> PasswordResetMailer | None:
     settings = get_settings()
+    if settings.mailtrap_live_otp_enabled:
+        return None
 
     detail = "Password reset delivery is not configured"
     mailtrap_config = _get_mailtrap_api_config(settings, detail=detail)
@@ -372,8 +395,12 @@ def get_password_reset_mailer() -> PasswordResetMailer:
         ) from exc
 
 
-def get_password_reset_otp_mailer() -> PasswordResetOtpMailer:
+def get_password_reset_otp_mailer(
+    accept_language: Annotated[str | None, Header()] = None,
+) -> PasswordResetOtpMailer:
     settings = get_settings()
+    if settings.mailtrap_live_otp_enabled:
+        return _live_otp_mailer(settings, accept_language)
 
     detail = "Password reset code delivery is not configured"
     mailtrap_config = _get_mailtrap_api_config(settings, detail=detail)

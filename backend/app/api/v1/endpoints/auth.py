@@ -26,7 +26,11 @@ from app.core.config import get_settings
 from app.core.security import generate_registration_proof
 from app.db.session import get_db
 from app.integrations.email_verification_mailer import EmailVerificationMailer
-from app.integrations.verification_dispatch import dispatch_link, dispatch_code
+from app.integrations.verification_dispatch import (
+    dispatch_link,
+    dispatch_code,
+    dispatch_reset_code,
+)
 from app.integrations.email_verification_otp_mailer import (
     EmailVerificationOtpMailer,
 )
@@ -67,6 +71,8 @@ _PROOF_DESCRIPTION = {
     }
 }
 
+_PILOT_LINK_MESSAGE = "Open Tarelino and request a six-digit code instead."
+_PILOT_CODE_MESSAGE = "If eligible, check your inbox for a six-digit code."
 _EMAIL_VERIFICATION_REQUEST_MESSAGE = (
     "If verification is needed for that email, "
     "verification instructions have been sent."
@@ -94,7 +100,7 @@ async def request_registration(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     client_ip: str = Depends(get_direct_client_ip),
-    mailer: EmailVerificationMailer = Depends(get_email_verification_mailer),
+    mailer: EmailVerificationMailer | None = Depends(get_email_verification_mailer),
 ) -> EmailVerificationRequestResponse:
     await enforce_auth_abuse_limit(
         db=db,
@@ -105,7 +111,7 @@ async def request_registration(
     delivery, proof = await AuthService(db).request_registration(payload)
     response.headers[_PROOF_HEADER] = proof.get_secret_value()
     response.headers["Cache-Control"] = "no-store"
-    if delivery is not None:
+    if delivery is not None and mailer is not None:
         background_tasks.add_task(dispatch_link, mailer, delivery)
     return EmailVerificationRequestResponse(
         message=(
@@ -148,7 +154,7 @@ async def register_user(
     use_proof: bool = Depends(select_registration_protocol),
     db: AsyncSession = Depends(get_db),
     client_ip: str = Depends(get_direct_client_ip),
-    mailer: EmailVerificationMailer = Depends(get_email_verification_mailer),
+    mailer: EmailVerificationMailer | None = Depends(get_email_verification_mailer),
 ):
     if use_proof:
         accepted = await request_registration(
@@ -169,7 +175,7 @@ async def register_user(
     service = AuthService(db)
     result = await service.register_user(payload)
 
-    if result.delivery is not None:
+    if result.delivery is not None and mailer is not None:
         background_tasks.add_task(dispatch_link, mailer, result.delivery)
 
     return result.user
@@ -232,7 +238,7 @@ async def request_email_verification(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     client_ip: str = Depends(get_direct_client_ip),
-    mailer: EmailVerificationMailer = Depends(get_email_verification_mailer),
+    mailer: EmailVerificationMailer | None = Depends(get_email_verification_mailer),
 ) -> EmailVerificationRequestResponse:
     await enforce_auth_abuse_limit(
         db=db,
@@ -243,11 +249,13 @@ async def request_email_verification(
     service = AuthService(db)
     delivery = await service.request_email_verification(payload)
 
-    if delivery is not None:
+    if delivery is not None and mailer is not None:
         background_tasks.add_task(dispatch_link, mailer, delivery)
 
     return EmailVerificationRequestResponse(
-        message=_EMAIL_VERIFICATION_REQUEST_MESSAGE,
+        message=_PILOT_LINK_MESSAGE
+        if get_settings().mailtrap_live_otp_enabled
+        else _EMAIL_VERIFICATION_REQUEST_MESSAGE,
     )
 
 
@@ -315,7 +323,9 @@ async def request_email_verification_otp(
         get_settings().email_otp_resend_cooldown_seconds
     )
     return EmailVerificationRequestResponse(
-        message=_EMAIL_VERIFICATION_OTP_REQUEST_MESSAGE,
+        message=_PILOT_CODE_MESSAGE
+        if get_settings().mailtrap_live_otp_enabled
+        else _EMAIL_VERIFICATION_OTP_REQUEST_MESSAGE,
     )
 
 
@@ -349,7 +359,7 @@ async def request_password_reset(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     client_ip: str = Depends(get_direct_client_ip),
-    mailer: PasswordResetMailer = Depends(get_password_reset_mailer),
+    mailer: PasswordResetMailer | None = Depends(get_password_reset_mailer),
 ) -> PasswordResetRequestResponse:
     await enforce_auth_abuse_limit(
         db=db,
@@ -360,7 +370,7 @@ async def request_password_reset(
     service = AuthService(db)
     delivery = await service.request_password_reset(payload)
 
-    if delivery is not None:
+    if delivery is not None and mailer is not None:
         background_tasks.add_task(
             mailer.send_password_reset,
             recipient_email=delivery.recipient_email,
@@ -368,7 +378,9 @@ async def request_password_reset(
         )
 
     return PasswordResetRequestResponse(
-        message=_PASSWORD_RESET_REQUEST_MESSAGE,
+        message=_PILOT_LINK_MESSAGE
+        if get_settings().mailtrap_live_otp_enabled
+        else _PASSWORD_RESET_REQUEST_MESSAGE,
     )
 
 
@@ -394,15 +406,12 @@ async def request_password_reset_otp(
     delivery = await service.request_password_reset_otp(payload)
 
     if delivery is not None:
-        background_tasks.add_task(
-            mailer.send_password_reset_otp,
-            recipient_email=delivery.recipient_email,
-            reset_code=delivery.code,
-            expires_at=delivery.expires_at,
-        )
+        background_tasks.add_task(dispatch_reset_code, mailer, delivery)
 
     return PasswordResetRequestResponse(
-        message=_PASSWORD_RESET_OTP_REQUEST_MESSAGE,
+        message=_PILOT_CODE_MESSAGE
+        if get_settings().mailtrap_live_otp_enabled
+        else _PASSWORD_RESET_OTP_REQUEST_MESSAGE,
     )
 
 

@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.email_otp_challenge import EmailOtpPurpose
 from app.repositories.email_otp_challenges import EmailOtpChallengesRepository
 from app.repositories.email_verification_tokens import (
@@ -82,6 +83,12 @@ class UsersService:
                 email_changed = normalized_email != user.email.strip().lower()
 
                 if email_changed:
+                    # The pilot can only verify preselected, fixed test identities.
+                    if get_settings().mailtrap_live_otp_enabled:
+                        raise HTTPException(
+                            status_code=status.HTTP_403_FORBIDDEN,
+                            detail="email_change_unavailable",
+                        )
                     existing_user = await self.repository.get_by_email(normalized_email)
 
                     if existing_user is not None and existing_user.id != user.id:

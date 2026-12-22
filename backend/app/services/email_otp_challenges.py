@@ -64,6 +64,12 @@ class EmailOtpChallengeService:
     def ensure_configured(self) -> None:
         self._get_pepper()
 
+    def _digest_purpose(self, purpose: EmailOtpPurpose) -> str:
+        # A code seen in the sandbox must not work after switching to live mail.
+        if self.settings.mailtrap_live_otp_enabled:
+            return f"live:{purpose.value}"
+        return purpose.value
+
     def _is_same_delivery_window(
         self,
         *,
@@ -106,6 +112,8 @@ class EmailOtpChallengeService:
 
         pepper = self._get_pepper()
         normalized_email = _normalize_email(target_email)
+        if not self.settings.otp_recipient_allowed(normalized_email):
+            raise EmailOtpDeliveryLimitError
         now = datetime.now(UTC)
         latest = await self.repository.get_latest_for_update(
             user_id=user_id,
@@ -142,7 +150,7 @@ class EmailOtpChallengeService:
         code_digest = hash_email_otp_code(
             code=code,
             otp_pepper=pepper,
-            purpose=purpose.value,
+            purpose=self._digest_purpose(purpose),
             user_id=str(user_id),
             target_email=normalized_email,
         )
@@ -198,6 +206,8 @@ class EmailOtpChallengeService:
 
         pepper = self._get_pepper()
         normalized_email = _normalize_email(target_email)
+        if not self.settings.otp_recipient_allowed(normalized_email):
+            return False
         now = datetime.now(UTC)
 
         challenge = await self.repository.get_latest_for_update(
@@ -220,7 +230,7 @@ class EmailOtpChallengeService:
             code=raw_code,
             expected_digest=challenge.code_digest,
             otp_pepper=pepper,
-            purpose=purpose.value,
+            purpose=self._digest_purpose(purpose),
             user_id=str(user_id),
             target_email=normalized_email,
         )

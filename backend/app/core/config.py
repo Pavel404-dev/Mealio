@@ -1,9 +1,16 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from openai.types.shared import ReasoningEffort
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    EmailStr,
+    Field,
+    SecretStr,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.auth_abuse import (
@@ -58,6 +65,10 @@ class Settings(BaseSettings):
     mailtrap_api_token: SecretStr | None = None
     mailtrap_sandbox_id: int | None = Field(default=None, ge=1)
     mailtrap_code_only_signup: bool = False
+    mailtrap_live_otp_enabled: bool = False
+    mailtrap_live_api_token: SecretStr | None = None
+    mailtrap_live_recipients: SecretStr | None = None
+    mailtrap_live_default_locale: Literal["ru", "uk", "en", "sk"] = "ru"
 
     openai_api_key: SecretStr | None = None
     openai_model: str = Field(
@@ -93,9 +104,56 @@ class Settings(BaseSettings):
             raise ValueError("AUTH_ABUSE_PEPPER must not be blank")
         return value
 
+    @property
+    def live_otp_recipients(self) -> frozenset[str]:
+        if self.mailtrap_live_recipients is None:
+            return frozenset()
+        raw = self.mailtrap_live_recipients.get_secret_value()
+        return frozenset(item.strip().lower() for item in raw.split(","))
+
+    def otp_recipient_allowed(self, email: str) -> bool:
+        return not self.mailtrap_live_otp_enabled or email in self.live_otp_recipients
+
     @model_validator(mode="after")
-    def validate_security_secrets_and_auth_abuse_policies(self) -> Self:
-        if self.mailtrap_code_only_signup and (
+    def validate_mail_delivery(self) -> Self:
+        if self.mailtrap_live_otp_enabled:
+            if (
+                not self.mailtrap_code_only_signup
+                or self.legacy_registration_enabled
+                or self.email_otp_pepper is None
+            ):
+                raise ValueError(
+                    "Live mail requires code-only signup, OTP and no legacy signup"
+                )
+            token = self.mailtrap_live_api_token
+            key = token.get_secret_value() if token else ""
+            if (
+                not key
+                or not key.isascii()
+                or not key.isprintable()
+                or " " in key
+                or key == self.jwt_secret_key.strip()
+                or any(
+                    key == secret.get_secret_value().strip()
+                    for secret in (
+                        self.mailtrap_api_token,
+                        self.email_otp_pepper,
+                        self.auth_abuse_pepper,
+                        self.openai_api_key,
+                        self.openai_meal_plan_api_key,
+                    )
+                    if secret is not None
+                )
+            ):
+                raise ValueError("Live mail requires a separate Mailtrap token")
+            recipients = self.live_otp_recipients
+            email = TypeAdapter(EmailStr)
+            if not 1 <= len(recipients) <= 5 or any(
+                not item.isascii() or "*" in item or email.validate_python(item) != item
+                for item in recipients
+            ):
+                raise ValueError("Live mail requires one to five exact test addresses")
+        elif self.mailtrap_code_only_signup and (
             self.mailtrap_sandbox_id is None
             or self.mailtrap_api_token is None
             or not self.mailtrap_api_token.get_secret_value().strip()
@@ -104,6 +162,10 @@ class Settings(BaseSettings):
             raise ValueError(
                 "MAILTRAP_CODE_ONLY_SIGNUP requires Mailtrap Sandbox and email OTP"
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_security_secrets_and_auth_abuse_policies(self) -> Self:
         if (
             self.email_otp_pepper is not None
             and self.email_otp_pepper.get_secret_value() == self.jwt_secret_key
