@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +8,7 @@ import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
+import 'email_code_field.dart';
 import 'recovery_page.dart';
 import 'retry_countdown.dart';
 import 'tarelino_header.dart';
@@ -349,52 +349,27 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
           ],
         ),
         const SizedBox(height: 16),
-        Semantics(
+        EmailCodeField(
+          fieldKey: const Key('password-reset-otp-code-field'),
           label: l.resetCodeLabel,
-          child: TextFormField(
-            key: const Key('password-reset-otp-code-field'),
-            controller: _otpController,
-            focusNode: _otpFocusNode,
-            validator: _validateOtp,
-            enabled: !_operationInProgress,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _continue(),
-            autofillHints: const [AutofillHints.oneTimeCode],
-            enableSuggestions: false,
-            autocorrect: false,
-            enableIMEPersonalizedLearning: false,
-            maxLength: 6,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 8,
-            ),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
-              LengthLimitingTextInputFormatter(6),
-            ],
-            onChanged: (_) {
-              if (_confirmationFailure != null ||
-                  _requestFailure != null ||
-                  _showRequestMessage) {
-                setState(() {
-                  _confirmationFailure = _requestFailure = null;
-                  _showRequestMessage = false;
-                });
-              }
-            },
-            decoration: InputDecoration(
-              hintText: '······',
-              hintStyle: const TextStyle(
-                fontSize: 20,
-                letterSpacing: 8,
-                color: Color(0xff869e96),
-              ),
-              counterText: '',
-            ),
-          ),
+          controller: _otpController,
+          focusNode: _otpFocusNode,
+          validator: _validateOtp,
+          busy: _operationInProgress,
+          invalid:
+              _confirmationFailure?.type ==
+              AuthFailureType.passwordResetOtpInvalid,
+          onSubmitted: (_) => _continue(),
+          onChanged: (_) {
+            if (_confirmationFailure != null ||
+                _requestFailure != null ||
+                _showRequestMessage) {
+              setState(() {
+                _confirmationFailure = _requestFailure = null;
+                _showRequestMessage = false;
+              });
+            }
+          },
         ),
         if (_confirmationFailure != null) ...[
           const SizedBox(height: 12),

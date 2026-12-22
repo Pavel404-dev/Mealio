@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +11,7 @@ import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_user.dart';
 import 'auth_controller.dart';
+import 'email_code_field.dart';
 import 'retry_countdown.dart';
 import 'tarelino_header.dart';
 
@@ -1108,59 +1108,21 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     );
   }
 
-  // A single editable field keeps paste, accessibility, and leading zeroes intact.
-  Widget _codeField(String email, bool busy) {
-    final l = context.l10n;
-    final scale = MediaQuery.textScalerOf(context).scale(26) / 26;
-    return Semantics(
-      label: l.verificationCodeLabel,
-      child: TextField(
-        key: const Key('verify-email-otp-field'),
-        controller: _otpController,
-        focusNode: _otpFocusNode,
-        readOnly: busy,
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-        style: TextStyle(
-          fontSize: 26,
-          fontWeight: FontWeight.w700,
-          letterSpacing: scale > 1.3 ? 5 : 13,
-          fontFeatures: const [FontFeature.tabularFigures()],
-          color: ink,
-        ),
-        keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.done,
-        autofillHints: const [AutofillHints.oneTimeCode],
-        enableSuggestions: false,
-        autocorrect: false,
-        enableIMEPersonalizedLearning: false,
-        maxLength: 6,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(6),
-        ],
-        onChanged: (_) => setState(() {
-          _otpConfirmationFailure = null;
-          _otpRequestFailure = null;
-        }),
-        onSubmitted: (_) => unawaited(_confirmOtp(email)),
-        decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 16,
-          ),
-          hintText: '······',
-          counterText: '',
-          hintStyle: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: const Color(0xff78988b),
-            fontSize: 26,
-            letterSpacing: scale > 1.3 ? 8 : 17,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _codeField(String email, bool busy) => EmailCodeField(
+    fieldKey: const Key('verify-email-otp-field'),
+    label: context.l10n.verificationCodeLabel,
+    controller: _otpController,
+    focusNode: _otpFocusNode,
+    busy: busy,
+    invalid:
+        _otpConfirmationFailure?.type ==
+        AuthFailureType.emailVerificationOtpInvalid,
+    onChanged: (_) => setState(() {
+      _otpConfirmationFailure = null;
+      _otpRequestFailure = null;
+    }),
+    onSubmitted: (_) => unawaited(_confirmOtp(email)),
+  );
 
   Widget _buildConfirmation(
     BuildContext context, {
