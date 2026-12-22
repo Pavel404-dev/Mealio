@@ -117,7 +117,7 @@ class _EmailCodeFieldState extends State<EmailCodeField> {
     bool active(int index) {
       if (!widget.focusNode.hasFocus || widget.busy) return false;
       if (selection.isCollapsed) {
-        return value.text.length < _length && selection.extentOffset == index;
+        return selection.extentOffset == index;
       }
       return index >= selection.start && index < selection.end;
     }

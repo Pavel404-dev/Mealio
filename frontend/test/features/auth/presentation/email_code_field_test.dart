@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealio/features/auth/presentation/email_code_field.dart';
 
@@ -141,6 +142,25 @@ void main() {
       });
     });
   }
+
+  testWidgets('a full code still shows keyboard navigation', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.enterText(field, '012345');
+    await tester.pumpAndSettle();
+    Decoration? style(int index) =>
+        tester.widget<AnimatedContainer>(cell(index)).decoration;
+    final filled = style(5);
+    expect(style(4), filled);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(controller.selection, const TextSelection.collapsed(offset: 5));
+    expect(style(5), isNot(filled));
+    expect(style(4), filled);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(style(5), filled);
+    expect(controller.text, '012345');
+  });
 
   testWidgets(
     'compact layout supports semantics, reduced motion and scaled errors',
