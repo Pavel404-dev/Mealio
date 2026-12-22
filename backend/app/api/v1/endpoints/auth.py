@@ -81,11 +81,12 @@ async def register_user(
     service = AuthService(db)
     result = await service.register_user(payload)
 
-    background_tasks.add_task(
-        mailer.send_email_verification,
-        recipient_email=result.delivery.recipient_email,
-        verification_token=result.delivery.verification_token,
-    )
+    if result.delivery is not None:
+        background_tasks.add_task(
+            mailer.send_email_verification,
+            recipient_email=result.delivery.recipient_email,
+            verification_token=result.delivery.verification_token,
+        )
 
     return result.user
 

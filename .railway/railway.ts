@@ -34,6 +34,7 @@ export default defineRailway((ctx) => {
       AUTH_ABUSE_PEPPER: ctx.shared.AUTH_ABUSE_PEPPER,
       MAILTRAP_API_TOKEN: ctx.shared.MAILTRAP_API_TOKEN,
       MAILTRAP_SANDBOX_ID: ctx.shared.MAILTRAP_SANDBOX_ID,
+      MAILTRAP_CODE_ONLY_SIGNUP: "true",
       SMTP_FROM_EMAIL: ctx.shared.SMTP_FROM_EMAIL,
       EMAIL_VERIFICATION_URL_BASE:
         ctx.shared.EMAIL_VERIFICATION_URL_BASE,

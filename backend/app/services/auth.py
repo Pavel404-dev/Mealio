@@ -59,7 +59,7 @@ class EmailVerificationDelivery:
 @dataclass(frozen=True, slots=True)
 class RegistrationResult:
     user: User
-    delivery: EmailVerificationDelivery
+    delivery: EmailVerificationDelivery | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +121,9 @@ class AuthService:
         )
 
     async def register_user(self, data: UserRegister) -> RegistrationResult:
+        code_only = get_settings().mailtrap_code_only_signup
+        if code_only:
+            self._ensure_email_otp_configured()
         plain_password = data.password.get_secret_value()
         password_hash = await run_in_threadpool(
             hash_password,
@@ -142,10 +145,14 @@ class AuthService:
                     full_name=data.full_name,
                     password_hash=password_hash,
                 )
-                delivery = self._add_email_verification_token(
-                    user=user,
-                    now=datetime.now(UTC),
-                )
+                # The phone Alpha requests its code explicitly after signup.
+                # Do not mint an unused link or start a second delivery here.
+                delivery = None
+                if not code_only:
+                    delivery = self._add_email_verification_token(
+                        user=user,
+                        now=datetime.now(UTC),
+                    )
         except DuplicateResourceError as exc:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,

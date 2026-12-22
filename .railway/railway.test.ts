@@ -63,6 +63,7 @@ test("staging evaluates offline to the intended project graph", async () => {
             type: "sharedReference",
             name: "MAILTRAP_SANDBOX_ID",
           },
+          MAILTRAP_CODE_ONLY_SIGNUP: { type: "literal", value: "true" },
           SMTP_FROM_EMAIL: {
             type: "sharedReference",
             name: "SMTP_FROM_EMAIL",
