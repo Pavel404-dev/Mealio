@@ -102,7 +102,12 @@ class RefreshTokenRequest(BaseModel):
     )
 
 
-class EmailVerificationRequest(BaseModel):
+class _RegistrationProof(BaseModel):
+    # Not an access token. Never sent to a mailbox or placed in a URL.
+    registration_proof: SecretStr | None = Field(default=None, max_length=128)
+
+
+class EmailVerificationRequest(_RegistrationProof):
     email: EmailStr
 
     model_config = ConfigDict(
@@ -115,7 +120,7 @@ class EmailVerificationRequest(BaseModel):
         return _normalize_email(value)
 
 
-class EmailVerificationOtpRequest(BaseModel):
+class EmailVerificationOtpRequest(_RegistrationProof):
     email: EmailStr
 
     model_config = ConfigDict(
@@ -128,7 +133,7 @@ class EmailVerificationOtpRequest(BaseModel):
         return _normalize_email(value)
 
 
-class EmailVerificationOtpConfirm(BaseModel):
+class EmailVerificationOtpConfirm(_RegistrationProof):
     email: EmailStr
     code: SecretStr = Field(
         json_schema_extra={
@@ -159,7 +164,7 @@ class EmailVerificationOtpConfirm(BaseModel):
         return value
 
 
-class EmailVerificationConfirm(BaseModel):
+class EmailVerificationConfirm(_RegistrationProof):
     token: SecretStr = Field(
         min_length=1,
         max_length=512,

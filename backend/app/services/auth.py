@@ -1,3 +1,4 @@
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -12,11 +13,13 @@ from app.core.security import (
     generate_email_verification_token,
     generate_password_reset_token,
     generate_refresh_token,
+    generate_registration_proof,
     hash_email_verification_token,
     hash_password,
     hash_password_reset_token,
     hash_refresh_token,
     verify_password,
+    verify_registration_proof,
 )
 from app.models.email_otp_challenge import EmailOtpPurpose
 from app.models.user import User
@@ -108,6 +111,8 @@ class AuthService:
             hours=settings.email_verification_token_expire_hours
         )
 
+        if user.registration_expires_at is not None:
+            expires_at = min(expires_at, user.registration_expires_at)
         self.email_verification_repository.add(
             user_id=user.id,
             email=user.email,
@@ -131,9 +136,48 @@ class AuthService:
 
     async def request_registration(
         self, data: UserRegister
-    ) -> EmailVerificationDelivery | None:
+    ) -> tuple[EmailVerificationDelivery | None, SecretStr]:
         result = await self._create_registration(data, require_verified_email=True)
-        return result.delivery if result else None
+        proof = generate_registration_proof(
+            result.user.registration_secret if result else None
+        )
+        return (result.delivery if result else None), SecretStr(proof)
+
+    @staticmethod
+    def _begin_attempt(user: User, now: datetime) -> None:
+        user.registration_expires_at = now + timedelta(
+            hours=get_settings().registration_expire_hours
+        )
+        user.registration_secret = secrets.token_bytes(32)
+
+    @staticmethod
+    def _can_verify(user: User, proof: SecretStr | None) -> bool:
+        if user.email_verified_at is not None:
+            return False
+        if user.registration_expires_at is None:
+            # Previously established accounts and email changes keep their contract.
+            return True
+        return (
+            not user.registration_expired(datetime.now(UTC))
+            and user.registration_secret is not None
+            and proof is not None
+            and verify_registration_proof(
+                user.registration_secret, proof.get_secret_value()
+            )
+        )
+
+    async def _activate(self, user: User, now: datetime) -> None:
+        user.registration_secret = None
+        user.registration_expires_at = None
+        self.repository.set_email_verified_at(user=user, verified_at=now)
+        await self.email_verification_repository.revoke_unused_for_user(
+            user_id=user.id, revoked_at=now
+        )
+        await self.email_otp_service.revoke_unused_for_target_in_transaction(
+            user_id=user.id,
+            purpose=EmailOtpPurpose.EMAIL_VERIFICATION,
+            target_email=user.email,
+        )
 
     async def _create_registration(
         self, data: UserRegister, *, require_verified_email: bool
@@ -141,31 +185,59 @@ class AuthService:
         code_only = get_settings().mailtrap_code_only_signup
         if code_only:
             self._ensure_email_otp_configured()
-        # Do the same expensive work before checking either address. A retry
-        # must not change a password, invalidate a link, or queue more mail.
-        password_hash = await run_in_threadpool(
-            hash_password, data.password.get_secret_value()
-        )
         email = str(data.email)
+        password = data.password.get_secret_value()
         async with self.db.begin():
-            if await self.repository.get_by_email(email) is not None:
+            user = await self.repository.get_by_email_for_update(email)
+            # Do one password hash or verification on every ordinary path.
+            # ON CONFLICT handles concurrent first submissions in PostgreSQL.
+            password_hash = None
+            if user is None:
+                password_hash = await run_in_threadpool(hash_password, password)
+                try:
+                    user = await self.repository.add_registered(
+                        email=email,
+                        full_name=data.full_name,
+                        password_hash=password_hash,
+                        require_verified_email=require_verified_email,
+                    )
+                except DuplicateResourceError:
+                    user = await self.repository.get_by_email_for_update(email)
+                    if user is None:
+                        return None
+                else:
+                    return self._start_registration(user, code_only)
+
+            if not require_verified_email or user.registration_expires_at is None:
+                if password_hash is None:
+                    await run_in_threadpool(hash_password, password)
                 return None
-            try:
-                user = await self.repository.add_registered(
-                    email=email,
-                    full_name=data.full_name,
-                    password_hash=password_hash,
-                    require_verified_email=require_verified_email,
-                )
-            except DuplicateResourceError:
+
+            if not user.registration_expired(datetime.now(UTC)):
+                # Retrying with the original credentials recovers a lost reply.
+                # It never extends the deadline, changes the password or sends mail.
+                if await run_in_threadpool(
+                    verify_password, password, user.password_hash
+                ):
+                    return RegistrationResult(user=user, delivery=None)
                 return None
-            # The phone Alpha requests its code explicitly after signup.
-            # Do not mint an unused link or start a second delivery here.
-            delivery = None
-            if not code_only:
-                delivery = self._add_email_verification_token(
-                    user=user, now=datetime.now(UTC)
-                )
+
+            if password_hash is None:
+                password_hash = await run_in_threadpool(hash_password, password)
+            await self.repository.restart_pending_registration(
+                user, password_hash=password_hash, full_name=data.full_name
+            )
+            return self._start_registration(user, code_only)
+
+    def _start_registration(self, user: User, code_only: bool) -> RegistrationResult:
+        now = datetime.now(UTC)
+        if user.require_verified_email:
+            self._begin_attempt(user, now)
+        delivery = (
+            None
+            if code_only
+            else self._add_email_verification_token(user=user, now=now)
+        )
         return RegistrationResult(user=user, delivery=delivery)
 
     async def login_user(
@@ -192,7 +264,7 @@ class AuthService:
                 user.password_hash,
             )
 
-            if not is_password_valid:
+            if not is_password_valid or user.registration_expired(datetime.now(UTC)):
                 raise invalid_credentials_exception
 
             refresh_token = generate_refresh_token()
@@ -263,7 +335,7 @@ class AuthService:
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
-            if user is None or user.email_verified_at is not None:
+            if user is None or not self._can_verify(user, data.registration_proof):
                 return None
 
             now = datetime.now(UTC)
@@ -303,7 +375,7 @@ class AuthService:
             if (
                 user is None
                 or user.email.strip().lower() != target_email.strip().lower()
-                or user.email_verified_at is not None
+                or not self._can_verify(user, data.registration_proof)
             ):
                 raise invalid_token_exception
 
@@ -316,14 +388,7 @@ class AuthService:
             if consumed_user_id != user.id:
                 raise invalid_token_exception
 
-            self.repository.set_email_verified_at(
-                user=user,
-                verified_at=now,
-            )
-            await self.email_verification_repository.revoke_unused_for_user(
-                user_id=user.id,
-                revoked_at=now,
-            )
+            await self._activate(user, now)
 
     async def request_email_verification_otp(
         self,
@@ -334,7 +399,7 @@ class AuthService:
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
-            if user is None or user.email_verified_at is not None:
+            if user is None or not self._can_verify(user, data.registration_proof):
                 return None
 
             try:
@@ -342,6 +407,7 @@ class AuthService:
                     user_id=user.id,
                     purpose=EmailOtpPurpose.EMAIL_VERIFICATION,
                     target_email=user.email,
+                    deadline=user.registration_expires_at,
                 )
             except (EmailOtpResendCooldownError, EmailOtpDeliveryLimitError):
                 return None
@@ -356,7 +422,7 @@ class AuthService:
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
-            if user is not None and user.email_verified_at is None:
+            if user is not None and self._can_verify(user, data.registration_proof):
                 confirmed = (
                     await self.email_otp_service.verify_and_consume_in_transaction(
                         user_id=user.id,
@@ -367,17 +433,7 @@ class AuthService:
                 )
 
                 if confirmed:
-                    self.repository.set_email_verified_at(
-                        user=user,
-                        verified_at=datetime.now(UTC),
-                    )
-                    await (
-                        self.email_otp_service.revoke_unused_for_target_in_transaction(
-                            user_id=user.id,
-                            purpose=EmailOtpPurpose.EMAIL_VERIFICATION,
-                            target_email=user.email,
-                        )
-                    )
+                    await self._activate(user, datetime.now(UTC))
 
         if not confirmed:
             raise HTTPException(
@@ -394,7 +450,7 @@ class AuthService:
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
-            if user is None:
+            if user is None or user.registration_expired(datetime.now(UTC)):
                 return None
 
             now = datetime.now(UTC)
@@ -409,6 +465,8 @@ class AuthService:
                 minutes=settings.password_reset_token_expire_minutes
             )
 
+            if user.registration_expires_at is not None:
+                expires_at = min(expires_at, user.registration_expires_at)
             self.password_reset_repository.add(
                 user_id=user.id,
                 token_hash=reset_token_hash,
@@ -431,7 +489,7 @@ class AuthService:
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
-            if user is None:
+            if user is None or user.registration_expired(datetime.now(UTC)):
                 return None
 
             try:
@@ -439,6 +497,7 @@ class AuthService:
                     user_id=user.id,
                     purpose=EmailOtpPurpose.PASSWORD_RESET,
                     target_email=user.email,
+                    deadline=user.registration_expires_at,
                 )
             except (EmailOtpResendCooldownError, EmailOtpDeliveryLimitError):
                 return None
@@ -468,7 +527,7 @@ class AuthService:
 
             user = await self.repository.get_by_id_for_update(user_id)
 
-            if user is None:
+            if user is None or user.registration_expired(datetime.now(UTC)):
                 raise invalid_reset_token_exception
 
             now = datetime.now(UTC)
@@ -480,33 +539,35 @@ class AuthService:
             if consumed_user_id != user.id:
                 raise invalid_reset_token_exception
 
-            if await run_in_threadpool(
-                verify_password, new_password, user.password_hash
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="New password must be different from the current password.",
-                )
+            await self._reset_password(user, new_password)
 
-            password_hash = await run_in_threadpool(
-                hash_password,
-                new_password,
+    async def _reset_password(self, user: User, new_password: str) -> None:
+        if await run_in_threadpool(verify_password, new_password, user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="New password must be different from the current password.",
             )
-
-            self.repository.set_password_hash(
-                user=user,
-                password_hash=password_hash,
+        password_hash = await run_in_threadpool(hash_password, new_password)
+        now = datetime.now(UTC)
+        if user.registration_expires_at is not None:
+            # The mailbox owner can recover a pending signup without inheriting
+            # credentials, name, or sessions from the person who first submitted it.
+            # A reset is not an email-verification event.
+            await self.repository.restart_pending_registration(
+                user, password_hash=password_hash, full_name=None
             )
-            # Access JWTs are stateless and remain valid until their normal exp.
-            # Revoking every refresh session prevents extending any pre-reset session.
-            await self.sessions_repository.revoke_all_for_user(
-                user_id=user.id,
-                revoked_at=datetime.now(UTC),
-            )
-            await self.email_otp_service.revoke_unused_for_user_in_transaction(
-                user_id=user.id,
-                purpose=EmailOtpPurpose.PASSWORD_RESET,
-            )
+            self._begin_attempt(user, now)
+            return
+        self.repository.set_password_hash(user=user, password_hash=password_hash)
+        await self.sessions_repository.revoke_all_for_user(
+            user_id=user.id, revoked_at=now
+        )
+        await self.email_otp_service.revoke_unused_for_user_in_transaction(
+            user_id=user.id, purpose=EmailOtpPurpose.PASSWORD_RESET
+        )
+        await self.password_reset_repository.revoke_unused_for_user(
+            user_id=user.id, revoked_at=now
+        )
 
     async def confirm_password_reset_otp(
         self,
@@ -518,7 +579,7 @@ class AuthService:
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
-            if user is not None:
+            if user is not None and not user.registration_expired(datetime.now(UTC)):
                 confirmed = (
                     await self.email_otp_service.verify_and_consume_in_transaction(
                         user_id=user.id,
@@ -529,35 +590,8 @@ class AuthService:
                 )
 
                 if confirmed:
-                    new_password = data.new_password.get_secret_value()
-                    if await run_in_threadpool(
-                        verify_password, new_password, user.password_hash
-                    ):
-                        raise HTTPException(
-                            status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="New password must be different from the current password.",
-                        )
-
-                    now = datetime.now(UTC)
-                    password_hash = await run_in_threadpool(
-                        hash_password,
-                        new_password,
-                    )
-                    self.repository.set_password_hash(
-                        user=user,
-                        password_hash=password_hash,
-                    )
-                    await self.sessions_repository.revoke_all_for_user(
-                        user_id=user.id,
-                        revoked_at=now,
-                    )
-                    await self.email_otp_service.revoke_unused_for_user_in_transaction(
-                        user_id=user.id,
-                        purpose=EmailOtpPurpose.PASSWORD_RESET,
-                    )
-                    await self.password_reset_repository.revoke_unused_for_user(
-                        user_id=user.id,
-                        revoked_at=now,
+                    await self._reset_password(
+                        user, data.new_password.get_secret_value()
                     )
 
         if not confirmed:

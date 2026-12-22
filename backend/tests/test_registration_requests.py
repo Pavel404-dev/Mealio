@@ -39,6 +39,8 @@ def mail(client):
 def assert_private(response: httpx.Response) -> None:
     assert response.status_code == 202
     assert response.json() == ACCEPTED
+    assert response.headers["cache-control"] == "no-store"
+    assert len(response.headers["registration-proof"]) == 128
     assert "location" not in response.headers
     assert "set-cookie" not in response.headers
 
@@ -70,7 +72,9 @@ async def test_retry_after_lost_response_reuses_only_pending_account_and_link(
     assert mail.call_count == 1
     issued = proof(mail)
     # Fresh request/session, after the first HTTP response was discarded.
-    assert_private(await client.post(SIGNUP, json=PAYLOAD))
+    retry = await client.post(SIGNUP, json=PAYLOAD)
+    assert_private(retry)
+    issued["registration_proof"] = retry.headers["Registration-Proof"]
     assert await db_session.scalar(select(func.count()).select_from(User)) == 1
     assert (
         await db_session.scalar(
@@ -112,6 +116,7 @@ async def test_simultaneous_submissions_race_at_insert_but_issue_one_link(
     assert_private(first)
     assert_private(second)
     assert first.content == second.content
+    assert first.headers["Registration-Proof"] != second.headers["Registration-Proof"]
     assert mail.call_count == 1
     user = (await db_session.scalars(select(User))).one()
     assert user.email_verification_required
@@ -125,16 +130,20 @@ async def test_failed_provider_manual_resend_expiry_and_new_link(
     client, db_session, mail, caplog
 ):
     mail.side_effect = RuntimeError(f"synthetic provider error for {ADDRESS}")
-    assert_private(await client.post(SIGNUP, json=PAYLOAD))
+    signup = await client.post(SIGNUP, json=PAYLOAD)
+    assert_private(signup)
+    attempt = {"registration_proof": signup.headers["Registration-Proof"]}
     assert "verification_link_dispatch_failed" in caplog.text
     assert ADDRESS not in caplog.text
-    original = proof(mail)
+    original = {**proof(mail), **attempt}
     assert original["token"] not in caplog.text
     mail.side_effect = None
     assert_private(await client.post(SIGNUP, json=PAYLOAD))
     assert mail.call_count == 1
-    assert (await client.post(RESEND, json={"email": ADDRESS})).status_code == 202
-    expired = proof(mail)
+    assert (
+        await client.post(RESEND, json={"email": ADDRESS, **attempt})
+    ).status_code == 202
+    expired = {**proof(mail), **attempt}
     assert (await client.post(CONFIRM, json=original)).status_code == 400
     await db_session.execute(
         update(EmailVerificationToken).values(
@@ -143,22 +152,32 @@ async def test_failed_provider_manual_resend_expiry_and_new_link(
     )
     await db_session.commit()
     assert (await client.post(CONFIRM, json=expired)).status_code == 400
-    assert (await client.post(RESEND, json={"email": ADDRESS})).status_code == 202
+    assert (
+        await client.post(RESEND, json={"email": ADDRESS, **attempt})
+    ).status_code == 202
     assert mail.call_count == 3
-    assert (await client.post(CONFIRM, json=proof(mail))).status_code == 204
+    assert (
+        await client.post(CONFIRM, json={**proof(mail), **attempt})
+    ).status_code == 204
 
 
 async def test_two_attempts_with_corrected_address_never_share_confirmation(
     client, db_session, mail
 ):
     typo = "typo-case@example.com"
-    assert_private(await client.post(SIGNUP, json={**PAYLOAD, "email": typo}))
-    old = proof(mail)
-    assert_private(await client.post(SIGNUP, json=PAYLOAD))
+    incorrect = await client.post(SIGNUP, json={**PAYLOAD, "email": typo})
+    assert_private(incorrect)
+    old = {**proof(mail), "registration_proof": incorrect.headers["Registration-Proof"]}
+    corrected = await client.post(SIGNUP, json=PAYLOAD)
+    assert_private(corrected)
     assert (await client.post(CONFIRM, json=old)).status_code == 204
     user = await db_session.scalar(select(User).where(User.email == ADDRESS))
     assert user.email_verification_required
-    assert (await client.post(CONFIRM, json=proof(mail))).status_code == 204
+    current = {
+        **proof(mail),
+        "registration_proof": corrected.headers["Registration-Proof"],
+    }
+    assert (await client.post(CONFIRM, json=current)).status_code == 204
 
 
 async def test_signup_failure_rolls_back_user_and_does_not_deliver(

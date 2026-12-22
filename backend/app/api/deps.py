@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
@@ -447,7 +448,7 @@ async def get_current_user(
     repository = UsersRepository(db)
     user = await repository.get_by_id(user_id)
 
-    if user is None:
+    if user is None or user.registration_expired(datetime.now(UTC)):
         raise credentials_exception
 
     return user

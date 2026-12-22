@@ -90,6 +90,7 @@ class EmailOtpChallengeService:
                 user_id=user_id,
                 purpose=purpose,
                 target_email=target_email,
+                deadline=user.registration_expires_at,
             )
 
     async def issue_challenge_in_transaction(
@@ -98,6 +99,7 @@ class EmailOtpChallengeService:
         user_id: uuid.UUID,
         purpose: EmailOtpPurpose,
         target_email: str,
+        deadline: datetime | None = None,
     ) -> EmailOtpDelivery:
         if not self.db.in_transaction():
             raise RuntimeError("Email OTP issuance requires an active transaction")
@@ -111,6 +113,8 @@ class EmailOtpChallengeService:
             target_email=normalized_email,
         )
 
+        if deadline is not None and deadline <= datetime.now(UTC):
+            raise EmailOtpDeliveryLimitError
         send_count = 1
         if latest is not None and self._is_same_delivery_window(
             latest=latest,
@@ -143,6 +147,8 @@ class EmailOtpChallengeService:
             target_email=normalized_email,
         )
         expires_at = now + timedelta(minutes=self.settings.email_otp_expire_minutes)
+        if deadline is not None:
+            expires_at = min(expires_at, deadline)
 
         self.repository.add(
             user_id=user_id,

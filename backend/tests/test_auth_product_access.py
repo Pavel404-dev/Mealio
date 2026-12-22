@@ -122,7 +122,10 @@ async def test_beta_verification_unlocks_existing_session_and_follows_email_chan
     assert (await client.get(_V2, headers=new_headers)).status_code == 403
     confirmed = await client.post(
         f"{_AUTH}/email-verification/confirm",
-        json={"token": proof.get_secret_value()},
+        json={
+            "token": proof.get_secret_value(),
+            "registration_proof": requested.headers["Registration-Proof"],
+        },
     )
     assert confirmed.status_code == 204
     me = await client.get(f"{_AUTH}/me", headers=headers)
@@ -165,7 +168,10 @@ async def test_profile_write_rechecks_access_after_concurrent_email_change(
     proof = mail.send_email_verification.call_args.kwargs["verification_token"]
     confirmed = await client.post(
         f"{_AUTH}/email-verification/confirm",
-        json={"token": proof.get_secret_value()},
+        json={
+            "token": proof.get_secret_value(),
+            "registration_proof": created.headers.get("Registration-Proof"),
+        },
     )
     assert confirmed.status_code == 204
     headers, _ = await _login(client)

@@ -119,11 +119,14 @@ async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
     assert await db_session.scalar(select(func.count(EmailVerificationToken.id))) == 0
     assert await db_session.scalar(select(func.count(EmailOtpChallenge.id))) == 0
 
-    results = await asyncio.gather(
-        client.post(OTP_REQUEST_URL, json={"email": email}),
-        client.post(OTP_REQUEST_URL, json={"email": email.upper()}),
+    attempt = (
+        {} if legacy else {"registration_proof": first.headers["Registration-Proof"]}
     )
-    retry = await client.post(OTP_REQUEST_URL, json={"email": email})
+    results = await asyncio.gather(
+        client.post(OTP_REQUEST_URL, json={"email": email, **attempt}),
+        client.post(OTP_REQUEST_URL, json={"email": email.upper(), **attempt}),
+    )
+    retry = await client.post(OTP_REQUEST_URL, json={"email": email, **attempt})
     for response in [*results, retry]:
         assert response.status_code == 202
         assert response.headers["Retry-After"] == str(
@@ -137,7 +140,7 @@ async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
     assert "https://" not in messages[0]["text"]
     code = messages[0]["text"].split("\n\n")[1]
     confirm_url = "/api/v1/auth/email-verification/otp/confirm"
-    payload = {"email": email, "code": code}
+    payload = {"email": email, "code": code, **attempt}
     assert (await client.post(confirm_url, json=payload)).status_code == 204
     assert (await client.post(confirm_url, json=payload)).status_code == 400
     await db_session.refresh(user)

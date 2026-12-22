@@ -185,9 +185,12 @@ The switch affects every client of this staging service.
 1. Use a phone build that calls `POST /api/v1/auth/registration-requests`.
    Register a fresh synthetic address. A new signup and a duplicate both
    return 202 without issuing a link or sending email. The legacy route
-   used by Alpha 6 returns 410 by default. If explicitly enabled for internal
+   used through Alpha 7 returns 410 by default. If explicitly enabled for internal
    testing, it retains the 201/409 distinction and also skips automatic mail.
-2. Tap **Request a code** once. Check the sandbox for one message titled
+2. Use a client that carries the opaque registration proof from the accepted
+   signup or authenticated profile to the verification requests. Never paste the
+   proof into a URL or report. Tap **Request a code** once.
+   Check the sandbox for one message titled
    **Tarelino email verification code**. Concurrent requests within the
    cooldown must not create another message. A password reset uses the
    separate **Tarelino password reset code** subject.
@@ -195,6 +198,10 @@ The switch affects every client of this staging service.
    before the provider runs. If no code arrives, check for
    `Mailtrap delivery failed` by purpose and category, then retry from the
    same screen after the cooldown. Do not copy codes or mail contents into logs.
+4. Exercise a lost signup response, retry with the same credentials, close the
+   app, and resume through sign-in. Test address expiry on an isolated database.
+   Check that a prior restricted session cannot access the replacement account.
+   Retest a pre-upgrade account and its existing data after migration.
 
 For rollout, set the service variable on the staging backend and verify the
 deployed revision. To restore automatic links for subsequent registrations,

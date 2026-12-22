@@ -49,8 +49,11 @@ Expected response:
 
 ## Registration rollout
 
-Apply Alembic revision `61eac74f2b86` before starting the updated API. Deploy it
-together with the matching Flutter client. The default `LEGACY_REGISTRATION_ENABLED=false`
+Apply Alembic through `8b48910cbd3c` before starting the updated API. Deploy it
+together with a Flutter client that understands the registration proof. The
+migration leaves established accounts untouched, including unverified accounts
+and users who have changed their email. Never infer an abandoned signup from a
+missing verification timestamp. The default `LEGACY_REGISTRATION_ENABLED=false`
 returns HTTP 410 on `POST /api/v1/auth/register`. Older clients need an update
 to sign up. Enabling the compatibility switch restores the old 201/409 distinction
 and creates accounts exempt from verification. Keep it disabled for external
@@ -59,9 +62,28 @@ any accounts are enrolled in the verification policy.
 
 - A valid `POST /api/v1/auth/registration-requests` returns the same HTTP 202
   response for a new, pending or existing address. It creates no session.
-  By default a new account and its verification link commit together. A retry
-  preserves the password and any issued link. A forgotten original password
-  requires password recovery.
+  Every 202 has a fresh opaque `Registration-Proof` response header and
+  `Cache-Control: no-store`. Keep the proof in memory. Do not log it, persist
+  it, put it in a link, or display it in a message. The response alone does
+  not establish whether an address exists or a message was sent.
+- A new signup and its initial link commit together by default. Retrying with
+  the same credentials recovers a usable proof without changing the password,
+  extending the deadline or sending another message. A different password
+  cannot claim a pending attempt. An owner who forgot the original password
+  can reset it by email. For a pending signup this discards the original name,
+  sessions and proofs, and starts a fresh attempt that still needs verification.
+- Include `registration_proof` in the JSON body of both request and confirmation
+  calls for verification links and codes. For a pending signup the server
+  requires the proof as well as a matching, unused email credential to activate.
+  An invalid proof does not consume a code attempt or invalidate a valid link.
+  After restarting or changing devices, sign in with the original credentials.
+  An authenticated `GET /api/v1/auth/me` provides a fresh proof while pending.
+- `REGISTRATION_EXPIRE_HOURS` defaults to 24 (range 1–168). Codes and links
+  cannot outlive this deadline. After expiry, the old credentials and sessions
+  no longer work. Submitting a new signup replaces only that expired attempt
+  with a fresh identity under a row lock. Expiry is enforced on access, not
+  by a background deletion job. Downgrade is guarded while any attempt exists.
+  Never roll an older API over live pending attempts.
 - With [`MAILTRAP_CODE_ONLY_SIGNUP=true`](../docs/staging.md#phone-alpha-registration)
   both signup routes skip automatic mail and link creation. The client requests
   a code explicitly through `POST /api/v1/auth/email-verification/otp/request`.
@@ -77,10 +99,8 @@ any accounts are enrolled in the verification policy.
   cooldown in seconds via `Retry-After` on all accepted requests.
 - Registration and password reset screen new passwords against a small
   [offline list](app/core/password_data/README.md). Sign-in accepts existing credentials.
-- Before a public rollout, bind activation to the current registration attempt
-  and define expiry for abandoned registrations. Only links and codes expire
-  today. A mailbox owner must not inadvertently activate credentials chosen by
-  somebody else. Verify real email delivery and platform link association.
+- Before a public rollout, verify real inbox delivery, platform link association
+  and the update path for installed clients. The internal phone build uses codes.
 
 ## AI Recipe Generation
 
