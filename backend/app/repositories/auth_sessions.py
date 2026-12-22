@@ -1,10 +1,11 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, update
+from sqlalchemy import exists, func, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth_session import AuthSession
+from app.models.user import User
 
 
 class AuthSessionsRepository:
@@ -59,6 +60,13 @@ class AuthSessionsRepository:
                 AuthSession.refresh_token_hash == current_token_hash,
                 AuthSession.revoked_at.is_(None),
                 AuthSession.expires_at > now,
+                exists().where(
+                    User.id == AuthSession.user_id,
+                    or_(
+                        User.registration_expires_at.is_(None),
+                        User.registration_expires_at > now,
+                    ),
+                ),
             )
             .values(
                 refresh_token_hash=new_token_hash,

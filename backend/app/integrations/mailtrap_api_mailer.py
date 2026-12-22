@@ -79,10 +79,10 @@ class MailtrapApiMailer:
             recipient_email=recipient_email,
             message=_Message.VERIFICATION_LINK,
             text=(
-                "Verify your email address to complete your Tarelino account "
-                "setup.\n\n"
-                f"Verify your email: {verification_url}\n\n"
-                "If you did not create this account, you can ignore this email."
+                "Open this link to verify your email address in Tarelino.\n\n"
+                f"{verification_url}\n\n"
+                "If the link has expired, open Tarelino and request a new link or code.\n\n"
+                "If you did not request verification, ignore this email."
             ),
         )
 
@@ -104,11 +104,11 @@ class MailtrapApiMailer:
                 recipient_email=recipient_email,
                 message=_Message.VERIFICATION_CODE,
                 text=(
-                    "Use this six-digit code to verify your email address in "
-                    "Tarelino.\n\n"
+                    "Enter this six-digit code in Tarelino to verify your email address.\n\n"
                     f"{code}\n\n"
-                    f"This code expires at {expiration}.\n\n"
-                    "If you did not request this code, you can ignore this email."
+                    f"This code expires at {expiration}. "
+                    "If it has expired, request a new code in the app.\n\n"
+                    "Never share this code. If you did not request it, ignore this email."
                 ),
             )
         except MailtrapApiDeliveryError:
@@ -134,9 +134,11 @@ class MailtrapApiMailer:
             recipient_email=recipient_email,
             message=_Message.RESET_LINK,
             text=(
-                "We received a request to reset your Tarelino password.\n\n"
-                f"Reset your password: {reset_url}\n\n"
-                "If you did not request this change, you can ignore this email."
+                "Open this link to choose a new password for Tarelino.\n\n"
+                f"{reset_url}\n\n"
+                'If the link has expired, open Tarelino, tap "Forgot password?" '
+                "and request a new link or code.\n\n"
+                "If you did not request a password reset, ignore this email."
             ),
         )
 
@@ -158,10 +160,11 @@ class MailtrapApiMailer:
                 recipient_email=recipient_email,
                 message=_Message.RESET_CODE,
                 text=(
-                    "Use this six-digit code to reset your Tarelino password.\n\n"
+                    "Enter this six-digit code in Tarelino to reset your password.\n\n"
                     f"{code}\n\n"
-                    f"This code expires at {expiration}.\n\n"
-                    "If you did not request this change, you can ignore this email."
+                    f"This code expires at {expiration}. "
+                    "If it has expired, request a new code in the app.\n\n"
+                    "Never share this code. If you did not request it, ignore this email."
                 ),
             )
         except MailtrapApiDeliveryError:

@@ -109,6 +109,10 @@ def test_smtp_mailer_sends_message_with_tls_and_credentials(monkeypatch) -> None
     assert smtp.port == 587
     assert smtp.started_tls is True
     assert smtp.logged_in_with == ("mailer-user", "mailer-password")
-    assert smtp.message["From"] == "noreply@example.com"
+    assert smtp.message["From"] == "Tarelino <noreply@example.com>"
+    assert smtp.message["Subject"] == "Verify your email for Tarelino"
+    assert "Tarelino" in smtp.message.get_content()
+    assert "request a new link" in smtp.message.get_content()
+    assert "If you did not" in smtp.message.get_content()
     assert smtp.message["To"] == "user@example.com"
     assert "sensitive-verification-token" in smtp.message.get_content()

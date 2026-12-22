@@ -19,6 +19,7 @@ from app.models.email_verification_token import EmailVerificationToken
 from app.models.user import User
 
 REGISTER_URL = "/api/v1/auth/register"
+REGISTRATION_REQUESTS_URL = "/api/v1/auth/registration-requests"
 OTP_REQUEST_URL = "/api/v1/auth/email-verification/otp/request"
 GENERIC_MESSAGE = (
     "If verification is needed for that email, a verification code has been sent."
@@ -64,14 +65,26 @@ async def _register_user(client: AsyncClient, *, email: str) -> dict:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("signup_url", "headers"),
+    [
+        (REGISTER_URL, {}),
+        (REGISTRATION_REQUESTS_URL, {}),
+        (REGISTER_URL, {"Registration-Protocol": "proof-v1"}),
+    ],
+)
 async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
     client: AsyncClient,
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
+    signup_url: str,
+    headers: dict[str, str],
 ) -> None:
     # Use the real dependency wiring and mail templates. Intercept only the
     # external HTTP call so even an accidental link delivery fails this test.
     settings = get_settings()
+    legacy = signup_url == REGISTER_URL and not headers
+    monkeypatch.setattr(settings, "legacy_registration_enabled", legacy)
     monkeypatch.setattr(settings, "mailtrap_code_only_signup", True)
     monkeypatch.setattr(settings, "mailtrap_api_token", SecretStr("test-only"))
     monkeypatch.setattr(settings, "mailtrap_sandbox_id", 1)
@@ -91,24 +104,47 @@ async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
 
     monkeypatch.setattr("app.integrations.mailtrap_api_mailer.httpx.post", intercept)
     email = "single-code@example.com"
-    user = await _register_user(client, email=email)
-    assert user["email_verified"] is False
-    duplicate = await client.post(
-        REGISTER_URL, json={"email": email, "password": PASSWORD}
-    )
-    assert duplicate.status_code == 409
+    signup = {"email": email, "password": PASSWORD}
+    first = await client.post(signup_url, headers=headers, json=signup)
+    duplicate = await client.post(signup_url, headers=headers, json=signup)
+    if legacy:
+        assert first.status_code == 201
+        assert first.json()["email_verified"] is False
+        assert duplicate.status_code == 409
+    else:
+        assert first.status_code == duplicate.status_code == 202
+        assert first.headers["Cache-Control"] == "no-store"
+        assert (
+            first.headers["Registration-Proof"]
+            != duplicate.headers["Registration-Proof"]
+        )
+        assert (
+            first.json()
+            == duplicate.json()
+            == {
+                "message": "Request a code to verify your email or sign in to an existing account."
+            }
+        )
     assert messages == []
-    assert await db_session.scalar(select(func.count(User.id))) == 1
+    user = (await db_session.scalars(select(User))).one()
+    assert user.email_verified_at is None
+    assert user.email_verification_required is (not legacy)
     assert await db_session.scalar(select(func.count(EmailVerificationToken.id))) == 0
     assert await db_session.scalar(select(func.count(EmailOtpChallenge.id))) == 0
 
-    results = await asyncio.gather(
-        client.post(OTP_REQUEST_URL, json={"email": email}),
-        client.post(OTP_REQUEST_URL, json={"email": email.upper()}),
+    attempt = (
+        {} if legacy else {"registration_proof": first.headers["Registration-Proof"]}
     )
-    retry = await client.post(OTP_REQUEST_URL, json={"email": email})
+    results = await asyncio.gather(
+        client.post(OTP_REQUEST_URL, json={"email": email, **attempt}),
+        client.post(OTP_REQUEST_URL, json={"email": email.upper(), **attempt}),
+    )
+    retry = await client.post(OTP_REQUEST_URL, json={"email": email, **attempt})
     for response in [*results, retry]:
         assert response.status_code == 202
+        assert response.headers["Retry-After"] == str(
+            settings.email_otp_resend_cooldown_seconds
+        )
         assert response.json() == {"message": GENERIC_MESSAGE}
     assert len(messages) == 1
     assert await db_session.scalar(select(func.count(EmailOtpChallenge.id))) == 1
@@ -117,9 +153,12 @@ async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
     assert "https://" not in messages[0]["text"]
     code = messages[0]["text"].split("\n\n")[1]
     confirm_url = "/api/v1/auth/email-verification/otp/confirm"
-    payload = {"email": email, "code": code}
+    payload = {"email": email, "code": code, **attempt}
     assert (await client.post(confirm_url, json=payload)).status_code == 204
     assert (await client.post(confirm_url, json=payload)).status_code == 400
+    await db_session.refresh(user)
+    assert user.email_verified_at is not None
+    assert not user.email_verification_required
     assert len(messages) == 1
 
 
@@ -128,7 +167,9 @@ async def test_otp_request_has_same_contract_for_all_account_states(
     client: AsyncClient,
     db_session: AsyncSession,
     caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(get_settings(), "email_otp_resend_cooldown_seconds", 37)
     mailer = FakeEmailVerificationOtpMailer()
     _use_fake_mailer(mailer)
     await _register_user(client, email="otp-request@example.com")
@@ -181,6 +222,8 @@ async def test_otp_request_has_same_contract_for_all_account_states(
     assert unknown_response.status_code == 202
     assert verified_response.json() == unknown_response.json()
     assert verified_response.json() == unverified_response.json()
+    for response in (unverified_response, verified_response, unknown_response):
+        assert response.headers["Retry-After"] == "37"
     assert len(mailer.calls) == 1
 
     challenge_count = await db_session.scalar(select(func.count(EmailOtpChallenge.id)))
@@ -207,6 +250,11 @@ async def test_otp_request_cooldown_keeps_generic_response_and_skips_delivery(
     assert first.status_code == 202
     assert second.status_code == 202
     assert first.json() == second.json() == {"message": GENERIC_MESSAGE}
+    assert (
+        first.headers["Retry-After"]
+        == second.headers["Retry-After"]
+        == str(get_settings().email_otp_resend_cooldown_seconds)
+    )
     assert len(mailer.calls) == 1
 
 

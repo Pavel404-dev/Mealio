@@ -1,5 +1,6 @@
 import smtplib
 import ssl
+from email.headerregistry import Address
 from email.message import EmailMessage
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -42,13 +43,14 @@ class SmtpEmailVerificationMailer(EmailVerificationMailer):
             verification_token.get_secret_value()
         )
         message = EmailMessage()
-        message["Subject"] = "Verify your Mealio email"
-        message["From"] = self._from_email
+        message["Subject"] = "Verify your email for Tarelino"
+        message["From"] = Address(display_name="Tarelino", addr_spec=self._from_email)
         message["To"] = recipient_email
         message.set_content(
-            "Verify your email address to complete your Mealio account setup.\n\n"
-            f"Verify your email: {verification_url}\n\n"
-            "If you did not create this account, you can ignore this email."
+            "Open this link to verify your email address in Tarelino.\n\n"
+            f"{verification_url}\n\n"
+            "If the link has expired, open Tarelino and request a new link or code.\n\n"
+            "If you did not request verification, ignore this email."
         )
 
         with smtplib.SMTP(

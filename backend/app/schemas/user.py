@@ -86,3 +86,7 @@ class UserRead(UserBase):
         from_attributes=True,
         str_strip_whitespace=True,
     )
+
+
+class CurrentUserRead(UserRead):
+    email_verification_required: bool

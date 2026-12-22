@@ -72,11 +72,14 @@ def test_smtp_otp_mailer_sends_code_only_in_body(
     assert smtp.timeout == 10
     assert smtp.started_tls is True
     assert smtp.logged_in_with == ("mailer-user", "mailer-password")
-    assert smtp.message["From"] == "noreply@example.com"
+    assert smtp.message["From"] == "Tarelino <noreply@example.com>"
+    assert smtp.message["Subject"] == "Your Tarelino verification code"
+    assert "Tarelino" in smtp.message.get_content()
+    assert "request a new code" in smtp.message.get_content()
+    assert "If you did not" in smtp.message.get_content()
     assert smtp.message["To"] == "user@example.com"
     assert code not in smtp.message["Subject"]
     assert code in smtp.message.get_content()
-    assert "Mealio" in smtp.message.get_content()
     assert "expires" in smtp.message.get_content()
     assert "ignore" in smtp.message.get_content()
 

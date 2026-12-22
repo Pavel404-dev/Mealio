@@ -110,6 +110,7 @@ resolved variables into logs, issues, screenshots, or chat.
 | `MAILTRAP_API_TOKEN` | Secret API token from the controlled Mailtrap sandbox |
 | `MAILTRAP_SANDBOX_ID` | Numeric ID of the controlled Mailtrap sandbox |
 | `SMTP_FROM_EMAIL` | Sender address used by both Mailtrap API and SMTP delivery |
+| `LEGACY_REGISTRATION_ENABLED` | Keep false for the [new registration flow](../backend/README.md#registration-rollout). Update old sign-up clients before rollout. |
 | `EMAIL_VERIFICATION_URL_BASE` | Controlled staging-client destination for verification links |
 | `OPENAI_API_KEY` | Project key for the meal-plan preview. The IaC exposes it as `OPENAI_MEAL_PLAN_API_KEY` on the backend. |
 | `PORT` | Supplied at runtime by Railway; consumed by the Dockerfile command |
@@ -181,10 +182,18 @@ pepper. Retain the sender and `EMAIL_VERIFICATION_URL_BASE` for the shared
 mailer configuration and existing clients that explicitly request a link.
 The switch affects every client of this staging service.
 
-1. Register a fresh synthetic address. Registration alone creates an unverified
-   account without issuing a link or sending any email. An immediate duplicate
-   still returns 409 and sends nothing. Alpha 6 can continue with either result.
-2. Tap **Request a code** once. Check the sandbox for one message titled
+1. Install Alpha 8 before the API rollout. It sends `Registration-Protocol: proof-v1`
+   on `POST /api/v1/auth/register`. Before rollout expect 201/409 on a new/repeated
+   address. After rollout expect the same contract as a phone build using
+   `POST /api/v1/auth/registration-requests`. Keep legacy registration disabled.
+   Register a fresh synthetic address. A new signup and a duplicate both
+   return 202 without issuing a link or sending email. The legacy route
+   used through Alpha 7 returns 410 by default. If explicitly enabled for internal
+   testing, it retains the 201/409 distinction and also skips automatic mail.
+2. Use a client that carries the opaque registration proof from the accepted
+   signup or authenticated profile to the verification requests. Never paste the
+   proof into a URL or report. Tap **Request a code** once.
+   Check the sandbox for one message titled
    **Tarelino email verification code**. Concurrent requests within the
    cooldown must not create another message. A password reset uses the
    separate **Tarelino password reset code** subject.
@@ -192,11 +201,17 @@ The switch affects every client of this staging service.
    before the provider runs. If no code arrives, check for
    `Mailtrap delivery failed` by purpose and category, then retry from the
    same screen after the cooldown. Do not copy codes or mail contents into logs.
+4. Exercise a lost signup response, retry with the same credentials, close the
+   app, and resume through sign-in. Test address expiry on an isolated database.
+   Check that a prior restricted session cannot access the replacement account.
+   Retest a pre-upgrade account and its existing data after migration.
 
 For rollout, set the service variable on the staging backend and verify the
 deployed revision. To restore automatic links for subsequent registrations,
 set the switch to `false` and redeploy. Keep the IaC setting in sync. Existing
-accounts can still request verification. No schema change is needed.
+accounts can still request verification. The mail switch itself needs no schema
+change. Follow the [registration rollout](../backend/README.md#registration-rollout)
+for the verification policy migration and client upgrade.
 
 Leave token lifetimes, OTP limits, JWT algorithm, and auth-abuse policies at their
 checked-in defaults unless a separate task requires changing them. Optional

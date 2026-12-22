@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
@@ -447,7 +448,22 @@ async def get_current_user(
     repository = UsersRepository(db)
     user = await repository.get_by_id(user_id)
 
-    if user is None:
+    if user is None or user.registration_expired(datetime.now(UTC)):
         raise credentials_exception
 
     return user
+
+
+PRODUCT_ACCESS_RESPONSES = {
+    status.HTTP_403_FORBIDDEN: {"description": "email_verification_required"}
+}
+
+
+async def get_product_user(current_user: User = Depends(get_current_user)) -> User:
+    """Keep an authenticated session usable for verification and recovery."""
+    if current_user.email_verification_required:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="email_verification_required",
+        )
+    return current_user

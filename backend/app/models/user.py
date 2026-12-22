@@ -1,7 +1,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    LargeBinary,
+    String,
+    false,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -10,6 +18,15 @@ from app.db.base import Base
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "(registration_expires_at IS NULL AND registration_secret IS NULL) OR "
+            "(registration_expires_at IS NOT NULL AND registration_secret IS NOT NULL "
+            "AND octet_length(registration_secret) = 32 AND require_verified_email "
+            "AND email_verified_at IS NULL)",
+            name="ck_users_registration_attempt",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -38,6 +55,28 @@ class User(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+
+    # Persist the enrollment policy across confirmation and future email changes.
+    require_verified_email: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false()
+    )
+
+    # Both are cleared on activation. An unverified change of address is
+    # never a pending signup, even for an account enrolled in the email gate.
+    registration_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    registration_secret: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+    def registration_expired(self, now: datetime) -> bool:
+        return (
+            self.registration_expires_at is not None
+            and self.registration_expires_at <= now
+        )
+
+    @property
+    def email_verification_required(self) -> bool:
+        return self.require_verified_email and self.email_verified_at is None
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

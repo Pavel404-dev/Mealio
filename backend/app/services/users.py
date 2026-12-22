@@ -67,6 +67,14 @@ class UsersService:
                     detail="User not found",
                 )
 
+            # A concurrent PATCH can change the address after authentication.
+            # Recheck the refreshed row while holding its lock, before any write.
+            if user.email_verification_required:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="email_verification_required",
+                )
+
             email_changed = False
 
             if "email" in update_data:

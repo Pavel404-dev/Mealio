@@ -53,6 +53,21 @@ def _hash_opaque_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def generate_registration_proof(secret: bytes | None) -> str:
+    """Fresh, indistinguishable responses for enrollment, retries and no-ops."""
+    if secret is None:
+        return secrets.token_hex(64)
+    nonce = secrets.token_hex(32)
+    return nonce + hmac.new(secret, nonce.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def verify_registration_proof(secret: bytes, proof: str) -> bool:
+    if len(proof) != 128 or not proof.isascii():
+        return False
+    expected = hmac.new(secret, proof[:64].encode("ascii"), hashlib.sha256)
+    return hmac.compare_digest(expected.hexdigest(), proof[64:])
+
+
 def generate_refresh_token() -> str:
     return _generate_opaque_token()
 
