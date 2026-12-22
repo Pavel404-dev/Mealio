@@ -22,6 +22,7 @@ def _settings(**overrides: object) -> Settings:
 def test_email_otp_config_defaults() -> None:
     settings = _settings()
 
+    assert settings.mailtrap_code_only_signup is False
     assert settings.email_otp_pepper is None
     assert settings.email_otp_expire_minutes == 10
     assert settings.email_otp_max_attempts == 5
@@ -62,6 +63,25 @@ def test_mailtrap_sandbox_id_treats_blank_value_as_unconfigured() -> None:
     settings = _settings(mailtrap_sandbox_id="   ")
 
     assert settings.mailtrap_sandbox_id is None
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["mailtrap_api_token", "mailtrap_sandbox_id", "email_otp_pepper"],
+)
+def test_code_only_signup_requires_sandbox_and_otp(missing: str) -> None:
+    config = {
+        "mailtrap_code_only_signup": "true",
+        "mailtrap_api_token": "test-only",
+        "mailtrap_sandbox_id": "1",
+        "email_otp_pepper": OTP_PEPPER,
+    }
+    assert _settings(**config).mailtrap_code_only_signup is True
+    config[missing] = "   "
+    with pytest.raises(ValidationError, match="MAILTRAP_CODE_ONLY_SIGNUP") as exc:
+        _settings(**config)
+    assert "input_value" not in str(exc.value)
+    assert "test-only" not in str(exc.value)
 
 
 @pytest.mark.parametrize(
