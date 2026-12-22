@@ -5,6 +5,7 @@ from base64 import b64encode
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
+from html import escape
 from pathlib import Path
 
 
@@ -14,7 +15,9 @@ class _Copy:
     verify_instruction: str
     reset_title: str
     reset_instruction: str
-    valid_until: str
+    valid_for: str
+    minute: str
+    second: str
     retry: str
     safety: str
 
@@ -25,7 +28,9 @@ _COPY = {
         verify_instruction="Enter this code in Tarelino to finish signing up.",
         reset_title="Reset your password",
         reset_instruction="Enter this code in Tarelino to choose a new password.",
-        valid_until="Valid until",
+        valid_for="Valid for {duration} after your request",
+        minute="min",
+        second="sec",
         retry="If the code expires, request a new one in the app.",
         safety="Never share this code. If you didn’t request it, ignore this email.",
     ),
@@ -34,7 +39,9 @@ _COPY = {
         verify_instruction="Введите код в Tarelino, чтобы завершить регистрацию.",
         reset_title="Смена пароля",
         reset_instruction="Введите код в Tarelino, чтобы задать новый пароль.",
-        valid_until="Код действует до",
+        valid_for="Код действует {duration} после запроса",
+        minute="мин",
+        second="с",
         retry="Если срок истёк, запросите новый код в приложении.",
         safety="Никому не сообщайте код. Если вы его не запрашивали, проигнорируйте это письмо.",
     ),
@@ -43,7 +50,9 @@ _COPY = {
         verify_instruction="Введіть код у Tarelino, щоб завершити реєстрацію.",
         reset_title="Зміна пароля",
         reset_instruction="Введіть код у Tarelino, щоб задати новий пароль.",
-        valid_until="Код діє до",
+        valid_for="Код діє {duration} після запиту",
+        minute="хв",
+        second="с",
         retry="Якщо термін дії минув, запитайте новий код у застосунку.",
         safety="Нікому не повідомляйте код. Якщо ви його не запитували, проігноруйте цей лист.",
     ),
@@ -52,7 +61,9 @@ _COPY = {
         verify_instruction="Na dokončenie registrácie zadajte tento kód v aplikácii Tarelino.",
         reset_title="Obnovenie hesla",
         reset_instruction="Ak si chcete nastaviť nové heslo, zadajte tento kód v aplikácii Tarelino.",
-        valid_until="Kód platí do",
+        valid_for="Kód platí {duration} od vyžiadania",
+        minute="min",
+        second="s",
         retry="Ak platnosť kódu vyprší, požiadajte v aplikácii o nový.",
         safety="Kód nikomu neprezrádzajte. Ak ste oň nepožiadali, tento e-mail ignorujte.",
     ),
@@ -81,21 +92,35 @@ def _asset(filename: str) -> str:
     return b64encode(path.read_bytes()).decode("ascii")
 
 
+def _validity(copy: _Copy, issued_at: datetime, expires_at: datetime) -> str:
+    """Measure from issuance, even when a pending signup shortens the code's life."""
+    if issued_at.utcoffset() is None or expires_at.utcoffset() is None:
+        raise ValueError("Code timestamps must be timezone-aware")
+    lifetime = expires_at.astimezone(UTC) - issued_at.astimezone(UTC)
+    if lifetime.total_seconds() <= 0:
+        raise ValueError("Code expiration must follow issuance")
+    minutes, seconds = divmod(int(lifetime.total_seconds()), 60)
+    parts = []
+    if minutes:
+        parts.append(f"{minutes} {copy.minute}")
+    if seconds:
+        parts.append(f"{seconds} {copy.second}")
+    duration = " ".join(parts) or f"<1 {copy.second}"
+    return copy.valid_for.format(duration=duration)
+
+
 def render_otp_email(
-    *, reset: bool, code: str, expires_at: datetime, locale: str
+    *, reset: bool, code: str, issued_at: datetime, expires_at: datetime, locale: str
 ) -> dict[str, object]:
     """Build the Mailtrap content fields without recipients, links or tracking."""
     if len(code) != 6 or not code.isascii() or not code.isdecimal():
         raise ValueError("Invalid email code format")
-    if expires_at.utcoffset() is None:
-        raise ValueError("Code expiration must be timezone-aware")
 
     lang = locale if locale in _COPY else "en"
     copy = _COPY[lang]
     title = copy.reset_title if reset else copy.verify_title
     instruction = copy.reset_instruction if reset else copy.verify_instruction
-    expiration = expires_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    validity = f"{copy.valid_until} {expiration}"
+    validity = _validity(copy, issued_at, expires_at)
     # Pad the preheader to keep codes out of common inbox snippets.
     padding = "&zwnj;&nbsp;" * 64
     html = f"""<!doctype html>
@@ -121,7 +146,7 @@ def render_otp_email(
           <p style="text-wrap:balance;margin:12px 0 20px;font-size:16px;line-height:1.5;color:#405f56">{instruction}</p>
           <div style="background:#e5f7ec;border-radius:18px;padding:18px 6px">
             <div dir="ltr" style="color:#005d49;font:bold 36px/1.2 'Courier New',monospace;letter-spacing:5px;padding-left:5px;white-space:nowrap">{code}</div>
-            <div style="margin-top:8px;font-size:14px;line-height:1.5;color:#315d50">{copy.valid_until} <span style="display:inline-block">{expiration}</span></div>
+            <div style="text-wrap:balance;margin-top:8px;font-size:14px;line-height:1.5;color:#315d50">{escape(validity)}</div>
           </div>
           <p style="text-wrap:balance;margin:18px 0 22px;color:#405f56;font-size:15px;line-height:1.5">{copy.retry}</p>
         </td></tr>

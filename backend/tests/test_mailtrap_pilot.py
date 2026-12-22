@@ -1,12 +1,12 @@
 """Real FastAPI and transaction boundaries. Replace only the HTTPS call."""
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.api.deps import (
     get_email_verification_mailer,
@@ -40,6 +40,7 @@ def outbox(client, monkeypatch):
         "legacy_registration_enabled": False,
         "mailtrap_code_only_signup": True,
         "mailtrap_live_otp_enabled": True,
+        "email_otp_expire_minutes": 10,
         "mailtrap_live_api_token": SecretStr("test-live-only"),
         "mailtrap_live_recipients": SecretStr(ADDRESS),
         "mailtrap_api_token": SecretStr("test-sandbox-only"),
@@ -140,6 +141,8 @@ async def test_confirm_then_reset_with_parallel_requests(
         assert body["from"] == {"name": "Tarelino", "email": "noreply@tarelino.app"}
         assert body["to"] == [{"email": ADDRESS}]
         assert f'lang="{language}"' in body["html"]
+        duration = "10 хв" if language == "uk" else "10 мин"
+        assert duration in body["html"] and duration in body["text"]
         assert "https://" not in body["text"]
         code = body["text"].split("\n\n")[1]
         assert len(code) == 6 and code.isdigit()
@@ -160,6 +163,31 @@ async def test_confirm_then_reset_with_parallel_requests(
         )
         assert login.status_code == 200
     assert ADDRESS not in caplog.text and "test-live-only" not in caplog.text
+
+
+async def test_both_pilot_messages_honor_the_registration_deadline(
+    client, db_session, outbox
+):
+    pending = await signup(client)
+    deadline = datetime.now(UTC) + timedelta(seconds=45)
+    await db_session.execute(update(User).values(registration_expires_at=deadline))
+    await db_session.commit()
+    for base, payload in [(VERIFY, pending), (RESET, {"email": ADDRESS})]:
+        response = await client.post(f"{base}/otp/request", json=payload)
+        assert response.status_code == 202
+    challenges = (
+        await db_session.scalars(
+            select(EmailOtpChallenge).order_by(EmailOtpChallenge.last_sent_at)
+        )
+    ).all()
+    assert len(challenges) == len(outbox) == 2
+    for challenge, (_, call) in zip(challenges, outbox, strict=True):
+        assert challenge.expires_at == deadline
+        seconds = int((deadline - challenge.last_sent_at).total_seconds())
+        expected = f"Код действует {seconds} с после запроса"
+        for field in ("text", "html"):
+            assert expected in call["json"][field]
+            assert "UTC" not in call["json"][field]
 
 
 async def test_pilot_cannot_move_a_profile_to_an_unreachable_email(client, outbox):
@@ -248,7 +276,8 @@ async def test_removing_address_stops_issuance_and_consumption(
         get_email_verification_otp_mailer().send_email_verification_otp(
             recipient_email=ADDRESS,
             verification_code=SecretStr(code),
-            expires_at=datetime.now(UTC),
+            issued_at=datetime.now(UTC),
+            expires_at=datetime.now(UTC) + timedelta(minutes=10),
         )
     assert len(outbox) == 1
 

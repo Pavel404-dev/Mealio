@@ -33,6 +33,7 @@ class EmailOtpDelivery:
     recipient_email: str
     purpose: EmailOtpPurpose
     code: SecretStr
+    issued_at: datetime
     expires_at: datetime
 
 
@@ -172,6 +173,7 @@ class EmailOtpChallengeService:
             recipient_email=normalized_email,
             purpose=purpose,
             code=SecretStr(code),
+            issued_at=now,
             expires_at=expires_at,
         )
 

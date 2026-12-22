@@ -92,6 +92,7 @@ class MailtrapApiMailer:
         *,
         recipient_email: str,
         verification_code: SecretStr,
+        issued_at: datetime | None = None,
         expires_at: datetime,
     ) -> None:
         expiration = self._format_expiration(
@@ -148,6 +149,7 @@ class MailtrapApiMailer:
         *,
         recipient_email: str,
         reset_code: SecretStr,
+        issued_at: datetime | None = None,
         expires_at: datetime,
     ) -> None:
         expiration = self._format_expiration(
@@ -289,17 +291,41 @@ class MailtrapLiveOtpMailer:
         *,
         recipient_email: str,
         verification_code: SecretStr,
+        issued_at: datetime,
         expires_at: datetime,
     ) -> None:
-        self._send(recipient_email, verification_code, expires_at, reset=False)
+        self._send(
+            recipient_email,
+            verification_code,
+            issued_at=issued_at,
+            expires_at=expires_at,
+            reset=False,
+        )
 
     def send_password_reset_otp(
-        self, *, recipient_email: str, reset_code: SecretStr, expires_at: datetime
+        self,
+        *,
+        recipient_email: str,
+        reset_code: SecretStr,
+        issued_at: datetime,
+        expires_at: datetime,
     ) -> None:
-        self._send(recipient_email, reset_code, expires_at, reset=True)
+        self._send(
+            recipient_email,
+            reset_code,
+            issued_at=issued_at,
+            expires_at=expires_at,
+            reset=True,
+        )
 
     def _send(
-        self, recipient: str, code: SecretStr, expires_at: datetime, *, reset: bool
+        self,
+        recipient: str,
+        code: SecretStr,
+        *,
+        issued_at: datetime,
+        expires_at: datetime,
+        reset: bool,
     ) -> None:
         error = (
             PasswordResetOtpDeliveryError
@@ -313,6 +339,7 @@ class MailtrapLiveOtpMailer:
             content = render_otp_email(
                 reset=reset,
                 code=code.get_secret_value(),
+                issued_at=issued_at,
                 expires_at=expires_at,
                 locale=self._locale,
             )

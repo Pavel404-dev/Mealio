@@ -14,5 +14,6 @@ class EmailVerificationOtpMailer(Protocol):
         *,
         recipient_email: str,
         verification_code: SecretStr,
+        issued_at: datetime,
         expires_at: datetime,
     ) -> None: ...

@@ -37,6 +37,7 @@ def dispatch_code(
         mailer.send_email_verification_otp(
             recipient_email=delivery.recipient_email,
             verification_code=delivery.code,
+            issued_at=delivery.issued_at,
             expires_at=delivery.expires_at,
         )
     except Exception:
@@ -52,6 +53,7 @@ def dispatch_reset_code(
         mailer.send_password_reset_otp(
             recipient_email=delivery.recipient_email,
             reset_code=delivery.code,
+            issued_at=delivery.issued_at,
             expires_at=delivery.expires_at,
         )
     except Exception:

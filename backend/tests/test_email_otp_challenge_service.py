@@ -96,6 +96,8 @@ async def test_issue_challenge_persists_only_digest(
     challenge = result.scalar_one()
 
     assert delivery.recipient_email == "otp-service@example.com"
+    assert delivery.issued_at == challenge.last_sent_at
+    assert delivery.expires_at == challenge.expires_at
     assert len(raw_code) == 6
     assert raw_code.isascii()
     assert raw_code.isdigit()
