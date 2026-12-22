@@ -131,6 +131,70 @@ void main() {
     }
   });
 
+  if (phone) {
+    testWidgets('Unavailable Google rollout does not poll the server', (
+      tester,
+    ) async {
+      for (final status in [200, 404]) {
+        adapter.requests.clear();
+        adapter.enqueue(
+          FakeHttpResponse(statusCode: status, body: {'web_client_id': null}),
+        );
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repository())],
+        );
+        try {
+          container.listen(googleSignInEnabledProvider, (_, _) {});
+          await tester.pump(const Duration(seconds: 30));
+          expect(container.read(googleSignInEnabledProvider), isFalse);
+          expect(adapter.requests, hasLength(1));
+        } finally {
+          container.dispose();
+          await tester.pump();
+        }
+      }
+    });
+
+    testWidgets(
+      'Google discovery recovers connectivity without repeating credentials',
+      (tester) async {
+        const id = '123-synthetic.apps.googleusercontent.com';
+        adapter
+          ..enqueue(
+            const FakeHttpResponse.error(DioExceptionType.connectionError),
+          )
+          ..enqueue(const FakeHttpResponse(statusCode: 503, body: {}))
+          ..enqueue(
+            const FakeHttpResponse(
+              statusCode: 200,
+              body: {'web_client_id': id},
+            ),
+          );
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repository())],
+        );
+        try {
+          container.listen(googleSignInEnabledProvider, (_, _) {});
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(container.read(googleSignInEnabledProvider), isFalse);
+          expect(adapter.requests, hasLength(1));
+          await tester.pump(const Duration(seconds: 2));
+          expect(adapter.requests, hasLength(2));
+          await tester.pump(const Duration(seconds: 4));
+          expect(container.read(googleSignInEnabledProvider), isTrue);
+          expect(adapter.requests, hasLength(3));
+          for (final request in adapter.requests) {
+            expect(request.path, '/auth/google/config');
+            expect(request.method, 'GET');
+          }
+        } finally {
+          container.dispose();
+          await tester.pump();
+        }
+      },
+    );
+  }
+
   test('require build opt-in and exact HTTPS staging origin', () async {
     expect(AppConfig.stagingAlpha, alpha);
     expect(AppConfig.codeOnlyAlpha, phone);

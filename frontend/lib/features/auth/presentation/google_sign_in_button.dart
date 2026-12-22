@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import 'google_sign_in.dart';
+import 'new_password_guidance.dart' show passwordMaxLength;
 import 'tarelino_header.dart';
 
 /// Lock competing form actions while the picker or the link dialog is open.
@@ -184,7 +185,7 @@ class _LinkGoogleDialogState extends ConsumerState<_LinkGoogleDialog> {
   final _password = TextEditingController();
   final _focus = FocusNode();
   bool _obscure = true;
-  bool _required = false;
+  bool _showError = false;
 
   @override
   void dispose() {
@@ -198,8 +199,9 @@ class _LinkGoogleDialogState extends ConsumerState<_LinkGoogleDialog> {
     if (flow.busy || !flow.needsPassword || (flow.retryAfterSeconds ?? 0) > 0) {
       return;
     }
-    if (_password.text.isEmpty) {
-      setState(() => _required = true);
+    if (_password.text.isEmpty ||
+        _password.text.runes.length > passwordMaxLength) {
+      setState(() => _showError = true);
       _focus.requestFocus();
       return;
     }
@@ -277,14 +279,19 @@ class _LinkGoogleDialogState extends ConsumerState<_LinkGoogleDialog> {
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _link(),
                     onChanged: (_) {
-                      if (_required) setState(() => _required = false);
+                      if (_showError) setState(() => _showError = false);
                       if (flow.failure == GoogleSignInIssue.wrongPassword) {
                         ref.read(googleSignInProvider.notifier).clearError();
                       }
                     },
                     decoration: InputDecoration(
                       labelText: l.googleLinkPassword,
-                      errorText: _required ? l.passwordRequired : null,
+                      errorText: !_showError
+                          ? null
+                          : _password.text.isEmpty
+                          ? l.passwordRequired
+                          : l.passwordMaximum(passwordMaxLength),
+                      errorMaxLines: 3,
                       suffixIcon: IconButton(
                         tooltip: _obscure ? l.showPassword : l.hidePassword,
                         onPressed: flow.busy

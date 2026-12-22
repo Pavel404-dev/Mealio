@@ -4,7 +4,7 @@ import '../../../core/localization/l10n.dart';
 import 'tarelino_header.dart';
 
 const _minimum = 15;
-const _maximum = 128;
+const passwordMaxLength = 128;
 
 /// Registration and both reset paths use the backend's Unicode scalar count.
 /// Spaces are part of the password, including at the beginning and end.
@@ -14,7 +14,7 @@ String? validateNewPassword(BuildContext context, String? value) {
   if (value.trim().isEmpty) return l.passwordWhitespace;
   final length = value.runes.length;
   if (length < _minimum) return l.passwordMinimum(_minimum);
-  if (length > _maximum) return l.passwordMaximum(_maximum);
+  if (length > passwordMaxLength) return l.passwordMaximum(passwordMaxLength);
   return null;
 }
 
@@ -38,8 +38,8 @@ class NewPasswordGuidance extends StatelessWidget {
         final hint = switch (count) {
           0 => emptyHint ?? l.registrationPasswordHint(_minimum),
           < _minimum => l.registrationPasswordProgress(_minimum, count),
-          _ when warning => '$count / $_maximum · $issue',
-          _ => l.registrationPasswordLengthOk(count, _maximum),
+          _ when warning => '$count / $passwordMaxLength · $issue',
+          _ => l.registrationPasswordLengthOk(count, passwordMaxLength),
         };
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +118,7 @@ class NewPasswordError extends StatelessWidget {
       spacing: 8,
       children: [
         Text(message, style: style),
-        if (count > 0) Text('$count / $_maximum', style: style),
+        if (count > 0) Text('$count / $passwordMaxLength', style: style),
       ],
     );
   }

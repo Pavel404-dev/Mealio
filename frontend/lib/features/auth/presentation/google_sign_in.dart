@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
@@ -14,19 +15,37 @@ import 'retry_countdown.dart';
 
 export '../domain/google_sign_in_failure.dart' show GoogleSignInIssue;
 
-final googleClientIdProvider = FutureProvider.autoDispose<String?>((ref) async {
-  if (kIsWeb ||
-      defaultTargetPlatform != TargetPlatform.android ||
-      !AppConfig.codeOnlyAlpha) {
-    return null;
-  }
-  try {
-    return await ref.watch(authRepositoryProvider).googleClientId();
-  } catch (_) {
-    // Email and password remain available when the optional service is offline.
-    return null;
-  }
-});
+final googleClientIdProvider = FutureProvider.autoDispose<String?>(
+  (ref) async {
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android ||
+        !AppConfig.codeOnlyAlpha) {
+      return null;
+    }
+    try {
+      return await ref.watch(authRepositoryProvider).googleClientId();
+    } on GoogleSignInFailure {
+      if (!ref.mounted) return null;
+      // A user returning from network settings can retry even after backoff ends.
+      final lifecycle = AppLifecycleListener(
+        onResume: () {
+          if (ref.mounted) ref.invalidateSelf();
+        },
+      );
+      ref.onDispose(lifecycle.dispose);
+      rethrow;
+    }
+  },
+  retry: (count, error) {
+    // Retry discovery only. Never open the picker or submit credentials here.
+    if (error is! GoogleSignInFailure ||
+        error.issue != GoogleSignInIssue.network ||
+        count >= 3) {
+      return null;
+    }
+    return Duration(seconds: 2 << count);
+  },
+);
 
 final googleSignInEnabledProvider = Provider.autoDispose<bool>((ref) {
   return ref.watch(googleClientIdProvider).asData?.value != null;

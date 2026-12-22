@@ -170,6 +170,25 @@ void main() {
     ]);
   });
 
+  testWidgets('Pasting an overlong password keeps the link dialog open', (
+    t,
+  ) async {
+    await start(t);
+    repo.needsLink = true;
+    await _tap(t, _google);
+    final strings = AppLocalizations.of(t.element(_password));
+    await t.enterText(_password, '🍊' * 129);
+    await _tap(t, _key('google-link-submit'));
+    expect(find.text(strings.passwordMaximum(128)), findsOneWidget);
+    expect(repo.exchanges, hasLength(1));
+    expect(_password, findsOneWidget);
+    await t.enterText(_password, '🍊' * 128);
+    await _tap(t, _key('google-link-submit'));
+    expect(_key('home-screen'), findsOneWidget);
+    expect(repo.exchanges.last.$2, '🍊' * 128);
+    expect(picker.calls, 1);
+  });
+
   testWidgets(
     'The existing account requires explicit confirmation, then reuses one identity',
     (t) async {

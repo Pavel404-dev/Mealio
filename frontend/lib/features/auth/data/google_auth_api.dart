@@ -11,7 +11,17 @@ class GoogleAuthApi {
   final ApiClient _client;
 
   Future<String?> clientId() async {
-    final response = await _client.get<Object?>('/auth/google/config');
+    final Response<Object?> response;
+    try {
+      response = await _client.get<Object?>('/auth/google/config');
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (status == null || status == 408 || status >= 500) {
+        throw const GoogleSignInFailure(GoogleSignInIssue.network);
+      }
+      // An older API without this route must keep the email-only UI.
+      return null;
+    }
     if (response.statusCode != 200) return null;
     if (response.data case {'web_client_id': final String id}) {
       if (RegExp(
