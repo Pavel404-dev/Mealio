@@ -1,18 +1,25 @@
+import asyncio
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 from httpx import AsyncClient
 from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_email_verification_otp_mailer
+from app.api.deps import (
+    get_email_verification_mailer,
+    get_email_verification_otp_mailer,
+)
 from app.core.config import get_settings
 from app.main import app
 from app.models.email_otp_challenge import EmailOtpChallenge, EmailOtpPurpose
+from app.models.email_verification_token import EmailVerificationToken
 from app.models.user import User
 
 REGISTER_URL = "/api/v1/auth/register"
+REGISTRATION_REQUESTS_URL = "/api/v1/auth/registration-requests"
 OTP_REQUEST_URL = "/api/v1/auth/email-verification/otp/request"
 GENERIC_MESSAGE = (
     "If verification is needed for that email, a verification code has been sent."
@@ -55,6 +62,88 @@ async def _register_user(client: AsyncClient, *, email: str) -> dict:
     )
     assert response.status_code == 201
     return response.json()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("signup_url", [REGISTER_URL, REGISTRATION_REQUESTS_URL])
+async def test_sandbox_signup_only_sends_one_code_on_explicit_parallel_requests(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    signup_url: str,
+) -> None:
+    # Use the real dependency wiring and mail templates. Intercept only the
+    # external HTTP call so even an accidental link delivery fails this test.
+    settings = get_settings()
+    legacy = signup_url == REGISTER_URL
+    monkeypatch.setattr(settings, "legacy_registration_enabled", legacy)
+    monkeypatch.setattr(settings, "mailtrap_code_only_signup", True)
+    monkeypatch.setattr(settings, "mailtrap_api_token", SecretStr("test-only"))
+    monkeypatch.setattr(settings, "mailtrap_sandbox_id", 1)
+    monkeypatch.setattr(settings, "smtp_from_email", "sender@example.com")
+    monkeypatch.setattr(
+        settings, "email_verification_url_base", "https://example.com/verify"
+    )
+    app.dependency_overrides.pop(get_email_verification_mailer)
+    app.dependency_overrides.pop(get_email_verification_otp_mailer)
+    messages = []
+
+    def intercept(url: str, **kwargs: object) -> httpx.Response:
+        messages.append(kwargs["json"])
+        return httpx.Response(
+            200, json={"success": True}, request=httpx.Request("POST", url)
+        )
+
+    monkeypatch.setattr("app.integrations.mailtrap_api_mailer.httpx.post", intercept)
+    email = "single-code@example.com"
+    signup = {"email": email, "password": PASSWORD}
+    first = await client.post(signup_url, json=signup)
+    duplicate = await client.post(signup_url, json=signup)
+    if legacy:
+        assert first.status_code == 201
+        assert first.json()["email_verified"] is False
+        assert duplicate.status_code == 409
+    else:
+        assert first.status_code == duplicate.status_code == 202
+        assert (
+            first.json()
+            == duplicate.json()
+            == {
+                "message": "Request a code to verify your email or sign in to an existing account."
+            }
+        )
+    assert messages == []
+    user = (await db_session.scalars(select(User))).one()
+    assert user.email_verified_at is None
+    assert user.email_verification_required is (not legacy)
+    assert await db_session.scalar(select(func.count(EmailVerificationToken.id))) == 0
+    assert await db_session.scalar(select(func.count(EmailOtpChallenge.id))) == 0
+
+    results = await asyncio.gather(
+        client.post(OTP_REQUEST_URL, json={"email": email}),
+        client.post(OTP_REQUEST_URL, json={"email": email.upper()}),
+    )
+    retry = await client.post(OTP_REQUEST_URL, json={"email": email})
+    for response in [*results, retry]:
+        assert response.status_code == 202
+        assert response.headers["Retry-After"] == str(
+            settings.email_otp_resend_cooldown_seconds
+        )
+        assert response.json() == {"message": GENERIC_MESSAGE}
+    assert len(messages) == 1
+    assert await db_session.scalar(select(func.count(EmailOtpChallenge.id))) == 1
+    assert messages[0]["subject"] == "Tarelino email verification code"
+    assert messages[0]["to"] == [{"email": email}]
+    assert "https://" not in messages[0]["text"]
+    code = messages[0]["text"].split("\n\n")[1]
+    confirm_url = "/api/v1/auth/email-verification/otp/confirm"
+    payload = {"email": email, "code": code}
+    assert (await client.post(confirm_url, json=payload)).status_code == 204
+    assert (await client.post(confirm_url, json=payload)).status_code == 400
+    await db_session.refresh(user)
+    assert user.email_verified_at is not None
+    assert not user.email_verification_required
+    assert len(messages) == 1
 
 
 @pytest.mark.asyncio

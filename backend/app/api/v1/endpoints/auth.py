@@ -86,7 +86,11 @@ async def request_registration(
     if delivery is not None:
         background_tasks.add_task(dispatch_link, mailer, delivery)
     return EmailVerificationRequestResponse(
-        message="If registration is possible, verification instructions will be sent."
+        message=(
+            "Request a code to verify your email or sign in to an existing account."
+            if get_settings().mailtrap_code_only_signup
+            else "If registration is possible, verification instructions will be sent."
+        )
     )
 
 
@@ -121,7 +125,8 @@ async def register_user(
     service = AuthService(db)
     result = await service.register_user(payload)
 
-    background_tasks.add_task(dispatch_link, mailer, result.delivery)
+    if result.delivery is not None:
+        background_tasks.add_task(dispatch_link, mailer, result.delivery)
 
     return result.user
 

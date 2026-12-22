@@ -56,6 +56,7 @@ class Settings(BaseSettings):
 
     mailtrap_api_token: SecretStr | None = None
     mailtrap_sandbox_id: int | None = Field(default=None, ge=1)
+    mailtrap_code_only_signup: bool = False
 
     openai_api_key: SecretStr | None = None
     openai_model: str = Field(
@@ -93,6 +94,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_secrets_and_auth_abuse_policies(self) -> Self:
+        if self.mailtrap_code_only_signup and (
+            self.mailtrap_sandbox_id is None
+            or self.mailtrap_api_token is None
+            or not self.mailtrap_api_token.get_secret_value().strip()
+            or self.email_otp_pepper is None
+        ):
+            raise ValueError(
+                "MAILTRAP_CODE_ONLY_SIGNUP requires Mailtrap Sandbox and email OTP"
+            )
         if (
             self.email_otp_pepper is not None
             and self.email_otp_pepper.get_secret_value() == self.jwt_secret_key
@@ -132,6 +142,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
+        hide_input_in_errors=True,
     )
 
 

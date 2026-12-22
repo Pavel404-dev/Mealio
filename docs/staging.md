@@ -174,6 +174,35 @@ outbound SMTP is available. This allows authentication email testing on Hobby
 without upgrading solely for SMTP access. See
 [outbound networking](https://docs.railway.com/networking/outbound-networking).
 
+### Phone Alpha registration
+
+The staging service sets `MAILTRAP_CODE_ONLY_SIGNUP=true`. The backend default
+is `false`. This switch requires Mailtrap Sandbox API credentials and an OTP
+pepper. Retain the sender and `EMAIL_VERIFICATION_URL_BASE` for the shared
+mailer configuration and existing clients that explicitly request a link.
+The switch affects every client of this staging service.
+
+1. Use a phone build that calls `POST /api/v1/auth/registration-requests`.
+   Register a fresh synthetic address. A new signup and a duplicate both
+   return 202 without issuing a link or sending email. The legacy route
+   used by Alpha 6 returns 410 by default. If explicitly enabled for internal
+   testing, it retains the 201/409 distinction and also skips automatic mail.
+2. Tap **Request a code** once. Check the sandbox for one message titled
+   **Tarelino email verification code**. Concurrent requests within the
+   cooldown must not create another message. A password reset uses the
+   separate **Tarelino password reset code** subject.
+3. Confirm the latest code and sign in. HTTP 202 acknowledges the request
+   before the provider runs. If no code arrives, check for
+   `Mailtrap delivery failed` by purpose and category, then retry from the
+   same screen after the cooldown. Do not copy codes or mail contents into logs.
+
+For rollout, set the service variable on the staging backend and verify the
+deployed revision. To restore automatic links for subsequent registrations,
+set the switch to `false` and redeploy. Keep the IaC setting in sync. Existing
+accounts can still request verification. The mail switch itself needs no schema
+change. Follow the [registration rollout](../backend/README.md#registration-rollout)
+for the verification policy migration and client upgrade.
+
 Leave token lifetimes, OTP limits, JWT algorithm, and auth-abuse policies at their
 checked-in defaults unless a separate task requires changing them. Optional
 variables may be omitted entirely instead of being set to empty numeric values.

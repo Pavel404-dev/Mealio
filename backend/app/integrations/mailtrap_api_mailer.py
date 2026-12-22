@@ -1,4 +1,6 @@
+import logging
 from datetime import UTC, datetime
+from enum import Enum
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -13,6 +15,14 @@ from app.integrations.password_reset_otp_mailer import (
 
 _MAILTRAP_API_BASE_URL = "https://sandbox.api.mailtrap.io"
 _MAILTRAP_API_TIMEOUT_SECONDS = 10
+_logger = logging.getLogger(__name__)
+
+
+class _Message(Enum):
+    VERIFICATION_LINK = "Tarelino email verification link"
+    VERIFICATION_CODE = "Tarelino email verification code"
+    RESET_LINK = "Tarelino password reset link"
+    RESET_CODE = "Tarelino password reset code"
 
 
 class MailtrapApiDeliveryError(RuntimeError):
@@ -67,7 +77,7 @@ class MailtrapApiMailer:
         )
         self._send(
             recipient_email=recipient_email,
-            subject="Verify your email for Tarelino",
+            message=_Message.VERIFICATION_LINK,
             text=(
                 "Open this link to verify your email address in Tarelino.\n\n"
                 f"{verification_url}\n\n"
@@ -92,7 +102,7 @@ class MailtrapApiMailer:
         try:
             self._send(
                 recipient_email=recipient_email,
-                subject="Your Tarelino verification code",
+                message=_Message.VERIFICATION_CODE,
                 text=(
                     "Enter this six-digit code in Tarelino to verify your email address.\n\n"
                     f"{code}\n\n"
@@ -122,7 +132,7 @@ class MailtrapApiMailer:
         )
         self._send(
             recipient_email=recipient_email,
-            subject="Reset your Tarelino password",
+            message=_Message.RESET_LINK,
             text=(
                 "Open this link to choose a new password for Tarelino.\n\n"
                 f"{reset_url}\n\n"
@@ -148,7 +158,7 @@ class MailtrapApiMailer:
         try:
             self._send(
                 recipient_email=recipient_email,
-                subject="Your Tarelino password reset code",
+                message=_Message.RESET_CODE,
                 text=(
                     "Enter this six-digit code in Tarelino to reset your password.\n\n"
                     f"{code}\n\n"
@@ -162,7 +172,7 @@ class MailtrapApiMailer:
                 "Password reset code delivery failed"
             ) from None
 
-    def _send(self, *, recipient_email: str, subject: str, text: str) -> None:
+    def _send(self, *, recipient_email: str, message: _Message, text: str) -> None:
         try:
             response = httpx.post(
                 f"{_MAILTRAP_API_BASE_URL}/api/send/{self._sandbox_id}",
@@ -173,7 +183,7 @@ class MailtrapApiMailer:
                 json={
                     "from": {"email": self._from_email, "name": "Tarelino"},
                     "to": [{"email": recipient_email}],
-                    "subject": subject,
+                    "subject": message.value,
                     "text": text,
                     "category": "Mealio authentication",
                 },
@@ -181,11 +191,38 @@ class MailtrapApiMailer:
             )
             response.raise_for_status()
             result = response.json()
-        except (httpx.HTTPError, ValueError):
-            raise MailtrapApiDeliveryError("Mailtrap API delivery failed") from None
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status == 429:
+                category = "rate_limited"
+            elif status in (401, 403):
+                category = "provider_auth"
+            elif exc.response.is_server_error:
+                category = "server_error"
+            else:
+                category = "http_error"
+        except httpx.TimeoutException:
+            category = "timeout"
+        except httpx.HTTPError:
+            category = "transport"
+        except ValueError:
+            category = "invalid_response"
+        else:
+            if isinstance(result, dict) and result.get("success") is True:
+                return
+            category = (
+                "rejected"
+                if isinstance(result, dict) and result.get("success") is False
+                else "invalid_response"
+            )
 
-        if not isinstance(result, dict) or result.get("success") is not True:
-            raise MailtrapApiDeliveryError("Mailtrap API delivery failed")
+        # Provider errors can contain the sandbox URL or echo message content.
+        _logger.error(
+            "Mailtrap delivery failed purpose=%s category=%s",
+            message.name.lower(),
+            category,
+        )
+        raise MailtrapApiDeliveryError("Mailtrap API delivery failed")
 
     @staticmethod
     def _build_url(base_url: str, *, key: str, value: str) -> str:

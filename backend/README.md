@@ -59,9 +59,13 @@ any accounts are enrolled in the verification policy.
 
 - A valid `POST /api/v1/auth/registration-requests` returns the same HTTP 202
   response for a new, pending or existing address. It creates no session.
-  A new account and its verification link commit together. Retrying after a
-  lost response preserves the original password and link. Manual resend is a
-  separate action. A forgotten original password requires password recovery.
+  By default a new account and its verification link commit together. A retry
+  preserves the password and any issued link. A forgotten original password
+  requires password recovery.
+- With [`MAILTRAP_CODE_ONLY_SIGNUP=true`](../docs/staging.md#phone-alpha-registration)
+  both signup routes skip automatic mail and link creation. The client requests
+  a code explicitly through `POST /api/v1/auth/email-verification/otp/request`.
+  This setting does not enable legacy signup or change verification requirements.
 - `GET /api/v1/auth/me` includes `email_verification_required`. While true,
   product endpoints and profile updates return HTTP 403 with that detail.
   Session management, verification, recovery and public catalog reads remain

@@ -59,7 +59,7 @@ class EmailVerificationDelivery:
 @dataclass(frozen=True, slots=True)
 class RegistrationResult:
     user: User
-    delivery: EmailVerificationDelivery
+    delivery: EmailVerificationDelivery | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +138,9 @@ class AuthService:
     async def _create_registration(
         self, data: UserRegister, *, require_verified_email: bool
     ) -> RegistrationResult | None:
+        code_only = get_settings().mailtrap_code_only_signup
+        if code_only:
+            self._ensure_email_otp_configured()
         # Do the same expensive work before checking either address. A retry
         # must not change a password, invalidate a link, or queue more mail.
         password_hash = await run_in_threadpool(
@@ -156,9 +159,13 @@ class AuthService:
                 )
             except DuplicateResourceError:
                 return None
-            delivery = self._add_email_verification_token(
-                user=user, now=datetime.now(UTC)
-            )
+            # The phone Alpha requests its code explicitly after signup.
+            # Do not mint an unused link or start a second delivery here.
+            delivery = None
+            if not code_only:
+                delivery = self._add_email_verification_token(
+                    user=user, now=datetime.now(UTC)
+                )
         return RegistrationResult(user=user, delivery=delivery)
 
     async def login_user(
