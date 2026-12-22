@@ -305,6 +305,20 @@ class AuthSubmit extends StatelessWidget {
   }
 }
 
+InputDecoration authEmailDecoration(
+  BuildContext context,
+  FocusNode focus, {
+  Widget? suffixIcon,
+}) {
+  final l = context.l10n;
+  return InputDecoration(
+    labelText: l.registrationEmail,
+    hintText: l.emailHint,
+    prefixIcon: AuthIcon(Icons.mail_outline_rounded, focus),
+    suffixIcon: suffixIcon,
+  );
+}
+
 class AuthIcon extends StatelessWidget {
   const AuthIcon(this.icon, this.focus, {super.key});
   final IconData icon;

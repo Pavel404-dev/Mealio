@@ -290,10 +290,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email, AutofillHints.newUsername],
-          decoration: InputDecoration(
-            labelText: l.registrationEmail,
-            hintText: l.emailHint,
-            prefixIcon: AuthIcon(Icons.mail_outline_rounded, _email),
+          decoration: authEmailDecoration(
+            context,
+            _email,
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: _emailController,
               builder: (context, value, _) => AnimatedSwitcher(

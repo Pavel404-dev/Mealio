@@ -25,6 +25,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   String get _successMessage => context.l10n.resetInstructionsSent;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final _emailFocus = FocusNode();
   late final _emailController = TextEditingController(
     text: widget.initialEmail,
   );
@@ -37,6 +38,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   void dispose() {
     _emailController.dispose();
+    _emailFocus.dispose();
     super.dispose();
   }
 
@@ -60,6 +62,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     }
 
     if (!_formKey.currentState!.validate()) {
+      _emailFocus.requestFocus();
       return;
     }
 
@@ -109,6 +112,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     }
 
     if (!_formKey.currentState!.validate()) {
+      _emailFocus.requestFocus();
       return;
     }
 
@@ -192,26 +196,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       onBack: _goBack,
       children: [
         if (!_isComplete) ...[
-          AuthFieldLabel(l.registrationEmail),
-          const SizedBox(height: 7),
-          Semantics(
-            label: l.registrationEmail,
-            child: TextFormField(
-              key: const Key('forgot-password-email-field'),
-              controller: _emailController,
-              validator: _validateEmail,
-              enabled: !_isSubmitting,
-              keyboardType: TextInputType.emailAddress,
-              enableSuggestions: false,
-              autocorrect: false,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.email],
-              onFieldSubmitted: (_) => _requestOtp(),
-              decoration: InputDecoration(
-                hintText: l.emailHint,
-                prefixIcon: const Icon(Icons.mail_outline_rounded),
-              ),
-            ),
+          TextFormField(
+            key: const Key('forgot-password-email-field'),
+            controller: _emailController,
+            focusNode: _emailFocus,
+            validator: _validateEmail,
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+            enabled: !_isSubmitting,
+            keyboardType: TextInputType.emailAddress,
+            enableSuggestions: false,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
+            onFieldSubmitted: (_) => _requestOtp(),
+            decoration: authEmailDecoration(context, _emailFocus),
           ),
           if (_failure != null) ...[
             const SizedBox(height: 12),

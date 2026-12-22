@@ -9,6 +9,8 @@ import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_failure.dart';
 import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
+import 'package:mealio/features/auth/presentation/tarelino_header.dart'
+    show AuthIcon;
 
 import '../../../helpers/auth_test_fakes.dart';
 
@@ -116,25 +118,77 @@ void main() {
     expect(find.byKey(const Key('forgot-password-screen')), findsOneWidget);
   });
 
-  testWidgets('forgot-password validates email before request', (tester) async {
+  testWidgets('Recovery email floats and highlights the icon like login', (
+    tester,
+  ) async {
+    useLargeTestSurface(tester);
+    await tester.pumpWidget(createApp(FakeAuthRepository()));
+    await tester.pumpAndSettle();
+
+    InputDecorator decorator(String key) => tester.widget<InputDecorator>(
+      find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byType(InputDecorator),
+      ),
+    );
+    final login = decorator('login-email-field').decoration;
+    await tester.tap(find.byKey(const Key('forgot-password-button')));
+    await tester.pumpAndSettle();
+
+    const id = 'forgot-password-email-field';
+    final field = find.byKey(const Key(id));
+    final label = find.text(login.labelText!);
+    expect(label, findsOneWidget);
+    expect(decorator(id).decoration.hintText, login.hintText);
+    final icon = decorator(id).decoration.prefixIcon as AuthIcon;
+    expect(icon.icon, (login.prefixIcon as AuthIcon).icon);
+    expect(icon.focus.hasFocus, isFalse);
+    final restingY = tester.getCenter(label).dy;
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(decorator(id).isFocused, isTrue);
+    expect(icon.focus.hasFocus, isTrue);
+    expect(tester.getCenter(label).dy, lessThan(restingY));
+    final editor = tester.widget<EditableText>(
+      find.descendant(of: field, matching: find.byType(EditableText)),
+    );
+    expect(editor.keyboardType, TextInputType.emailAddress);
+    expect(editor.textInputAction, TextInputAction.done);
+    expect(editor.autofillHints, contains(AutofillHints.email));
+  });
+
+  testWidgets('Recovery corrects an invalid email before requesting a code', (
+    tester,
+  ) async {
     useLargeTestSurface(tester);
     final repository = FakeAuthRepository(restoreHandler: () async => null);
-
     await tester.pumpWidget(createApp(repository));
     await tester.pumpAndSettle();
-    final context = tester.element(find.byKey(const Key('login-screen')));
-    GoRouter.of(context).go('/forgot-password');
+    await tester.tap(find.byKey(const Key('forgot-password-button')));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byKey(const Key('forgot-password-email-field')),
-      'invalid-email',
-    );
+    final field = find.byKey(const Key('forgot-password-email-field'));
+    final error = find.text('Enter a valid email address.');
+    await tester.enterText(field, 'invalid-email');
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
     await tester.tap(find.byKey(const Key('forgot-password-submit-button')));
-    await tester.pump();
-
-    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(error, findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
     expect(repository.requestPasswordResetOtpCalls, 0);
+
+    await tester.enterText(field, 'corrected@example.com');
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    expect(repository.requestPasswordResetOtpCalls, 0);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(
+      repository.lastPasswordResetOtpRequestEmail,
+      'corrected@example.com',
+    );
+    expect(repository.requestPasswordResetOtpCalls, 1);
   });
 
   testWidgets('forgot-password requests OTP and navigates duplicate-safe', (

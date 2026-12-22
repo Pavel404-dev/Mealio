@@ -264,7 +264,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Widget _emailField(bool busy) {
-    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -282,11 +281,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             enableSuggestions: false,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.username, AutofillHints.email],
-            decoration: InputDecoration(
-              labelText: l.registrationEmail,
-              hintText: l.emailHint,
-              prefixIcon: AuthIcon(Icons.mail_outline_rounded, _emailFocus),
-            ),
+            decoration: authEmailDecoration(context, _emailFocus),
           ),
         ),
       ],
