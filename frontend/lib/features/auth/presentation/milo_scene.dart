@@ -156,7 +156,9 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
     setState(() => _texture = id);
     if (!_active) _send('visible', {'visible': false});
     if (initial != widget.pose) _send('pose', {'pose': widget.pose.name});
-    if (_pendingAction != null) _send('act', {'action': _pendingAction!});
+    final action = _pendingAction;
+    _pendingAction = null;
+    if (action != null) _send('act', {'action': action});
     _animateSky();
   }
 
@@ -236,10 +238,15 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
     final action = shy ? 'wink' : _actions[_gesture++ % _actions.length];
     if (_texture != null) {
       _send('act', {'action': action});
-    } else {
+    }
+    // A replacement may still be preparing its first frame. React on the
+    // current surface immediately and carry this tap across the handoff.
+    if (_texture == null || _loading) {
       _pendingAction = action;
       _restore?.cancel();
-      if (!shy) _fallback = _gesture.isOdd ? 'yay' : 'wink';
+      if (_texture == null && !shy) {
+        _fallback = _gesture.isOdd ? 'yay' : 'wink';
+      }
       _restore = Timer(const Duration(milliseconds: 840), () {
         setState(() {
           _pendingAction = _fallback = null;

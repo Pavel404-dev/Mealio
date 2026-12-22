@@ -148,6 +148,28 @@ void main() {
     expect(commands('dispose').last.arguments, {'id': 24});
   });
 
+  testWidgets('Taps during a density change reach the replacement once', (
+    t,
+  ) async {
+    await t.pumpWidget(_scene(density: 2));
+    await t.pump();
+    final ready = Completer<int>();
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      calls.add(call);
+      return call.method == 'create' ? await ready.future : null;
+    });
+    await t.pumpWidget(_scene());
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(_actor);
+    expect(commands('act').single.arguments, {'id': 23, 'action': 'cherish'});
+    ready.complete(24);
+    await t.pump();
+    await t.pump();
+    expect(commands('act'), hasLength(2));
+    expect(commands('act').last.arguments, {'id': 24, 'action': 'cherish'});
+    await t.pumpWidget(_empty);
+  });
+
   testWidgets('A failed upgrade leaves the original renderer interactive', (
     t,
   ) async {
