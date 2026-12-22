@@ -383,7 +383,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       _retry.active
                           ? l.authRetryAfter(_retry.seconds)
                           : uncertain
-                          ? (AppConfig.codeOnlyAlpha
+                          ? (AppConfig.codeOnlyDelivery
                                 ? l.registrationRetryCode
                                 : l.registrationUncertain)
                           : _failure!.localized(l),

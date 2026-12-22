@@ -6,6 +6,7 @@ import '../../../core/localization/l10n.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
 import 'recovery_page.dart';
+import 'retry_countdown.dart';
 import 'tarelino_header.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
@@ -46,6 +47,8 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetForm> {
   static const int _maximumTokenLength = 512;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  late final _confirmDelay = RetryCountdown()
+    ..addListener(() => setState(() {}));
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
@@ -57,6 +60,7 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetForm> {
 
   @override
   void dispose() {
+    _confirmDelay.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -67,7 +71,7 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetForm> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting) {
+    if (_isSubmitting || _confirmDelay.active) {
       return;
     }
 
@@ -120,9 +124,10 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetForm> {
         return;
       }
 
+      _confirmDelay.start(failure.retryAfterSeconds);
       setState(() {
         _isSubmitting = false;
-        _failure = failure;
+        _failure = _confirmDelay.active ? null : failure;
         _isInvalidLink = failure.type == AuthFailureType.passwordResetInvalid;
       });
     } catch (_) {
@@ -178,9 +183,11 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetForm> {
         ],
         const SizedBox(height: 24),
         AuthSubmit(
-          label: l.resetPassword,
+          label: _confirmDelay.active
+              ? l.authRetryAfter(_confirmDelay.seconds)
+              : l.resetPassword,
           buttonKey: const Key('reset-password-submit-button'),
-          onPressed: _isSubmitting ? null : _submit,
+          onPressed: _isSubmitting || _confirmDelay.active ? null : _submit,
           busyLabel: l.authSavingPassword,
           busy: _isSubmitting,
           progressKey: const Key('reset-password-loading-indicator'),

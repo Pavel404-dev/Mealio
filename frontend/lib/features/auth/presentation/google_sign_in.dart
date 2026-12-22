@@ -19,7 +19,7 @@ final googleClientIdProvider = FutureProvider.autoDispose<String?>(
   (ref) async {
     if (kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android ||
-        !AppConfig.codeOnlyAlpha) {
+        !AppConfig.phoneAlpha) {
       return null;
     }
     try {

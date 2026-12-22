@@ -50,6 +50,30 @@ void main() {
     expect(session.failure, isNull);
   });
 
+  test('A delayed restore retry cannot replace the next account', () async {
+    final pending = Completer<AuthUser?>();
+    final repository = FakeAuthRepository(
+      restoreHandler: () async => throw AuthFailure.connection(),
+    );
+    final container = createContainer(repository);
+    final offline = await container.read(authControllerProvider.future);
+    expect(offline.canRetryRestore, isTrue);
+    final controller = container.read(authControllerProvider.notifier);
+    repository.restoreHandler = () => pending.future;
+    final retry = controller.retryRestore();
+    await controller.retryRestore();
+    expect(repository.restoreCalls, 2);
+    await controller.logout();
+    await controller.login(email: testAuthUser.email, password: 'synthetic');
+    pending.complete(null);
+    await retry;
+    final session = container.read(authControllerProvider).requireValue;
+    expect(session.user, testAuthUser);
+    expect(session.canRetryRestore, isFalse);
+    await controller.retryRestore();
+    expect(repository.restoreCalls, 2);
+  });
+
   test('restore valid session becomes authenticated', () async {
     final repository = FakeAuthRepository(
       restoreHandler: () async => testAuthUser,

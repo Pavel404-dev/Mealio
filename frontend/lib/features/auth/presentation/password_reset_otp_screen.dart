@@ -14,6 +14,15 @@ import 'recovery_page.dart';
 import 'retry_countdown.dart';
 import 'tarelino_header.dart';
 
+// Keep the request cooldown across the address and code screens. An existing
+// code can still be confirmed while sending another one is rate limited.
+final resetRequestDelayProvider = Provider.autoDispose
+    .family<RetryCountdown, String>((ref, email) {
+      final delay = RetryCountdown()..addListener(ref.notifyListeners);
+      ref.onDispose(delay.dispose);
+      return delay;
+    });
+
 class PasswordResetOtpScreen extends StatefulWidget {
   const PasswordResetOtpScreen({super.key, this.email});
 
@@ -51,11 +60,11 @@ enum _Step { code, password, complete }
 class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final RegExp _otpPattern = RegExp(r'^[0-9]{6}$');
-  String get _requestSuccessMessage => AppConfig.codeOnlyAlpha
+  String get _requestSuccessMessage => AppConfig.codeOnlyDelivery
       ? context.l10n.alphaCodeRequested
       : context.l10n.resetCodeSent;
 
-  final _resendDelay = RetryCountdown();
+  final _confirmDelay = RetryCountdown();
   final _scroll = ScrollController(keepScrollOffset: false);
   final _codeForm = GlobalKey<FormState>();
   final _passwordForm = GlobalKey<FormState>();
@@ -86,12 +95,7 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
   @override
   void initState() {
     super.initState();
-    // In a phone build the only route with an address is reached after
-    // accepting a reset request. Keep the existing code usable meanwhile.
-    if (AppConfig.codeOnlyAlpha && _normalizedEmail != null) {
-      _resendDelay.start(AppConfig.alphaResendSeconds);
-    }
-    _resendDelay.addListener(() => setState(() {}));
+    _confirmDelay.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _normalizedEmail != null) {
         _otpFocusNode.requestFocus();
@@ -104,7 +108,7 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
     _otpController.clear();
     _passwordController.clear();
     _confirmPasswordController.clear();
-    _resendDelay.dispose();
+    _confirmDelay.dispose();
     _scroll.dispose();
     _otpController.dispose();
     _passwordController.dispose();
@@ -166,7 +170,7 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
     final email = _normalizedEmail;
     if (email == null ||
         _operationInProgress ||
-        _resendDelay.active ||
+        ref.read(resetRequestDelayProvider(email)).active ||
         _step != _Step.code) {
       return;
     }
@@ -190,8 +194,10 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         return;
       }
 
-      if (AppConfig.codeOnlyAlpha) {
-        _resendDelay.start(AppConfig.alphaResendSeconds);
+      if (AppConfig.codeOnlyDelivery) {
+        ref
+            .read(resetRequestDelayProvider(email))
+            .start(AppConfig.alphaResendSeconds);
       }
       _otpController.clear();
       setState(() {
@@ -204,10 +210,11 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         return;
       }
 
-      _resendDelay.start(failure.retryAfterSeconds);
+      final delay = ref.read(resetRequestDelayProvider(email));
+      delay.start(failure.retryAfterSeconds);
       setState(() {
         _isRequestingOtp = false;
-        _requestFailure = _resendDelay.active ? null : failure;
+        _requestFailure = delay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -223,7 +230,10 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
 
   Future<void> _submit() async {
     final email = _normalizedEmail;
-    if (email == null || _operationInProgress || _step != _Step.password) {
+    if (email == null ||
+        _operationInProgress ||
+        _confirmDelay.active ||
+        _step != _Step.password) {
       return;
     }
 
@@ -276,9 +286,10 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         return;
       }
 
+      _confirmDelay.start(failure.retryAfterSeconds);
       setState(() {
         _isSubmitting = false;
-        _confirmationFailure = failure;
+        _confirmationFailure = _confirmDelay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -320,6 +331,7 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
       return _buildSuccess(context);
     }
 
+    final resendDelay = ref.watch(resetRequestDelayProvider(email));
     if (_step == _Step.password) return _buildPassword(context);
     final l = context.l10n;
     return RecoveryPage(
@@ -327,7 +339,7 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
       scrollController: _scroll,
       interceptBack: true,
       title: l.resetWithCode,
-      subtitle: AppConfig.codeOnlyAlpha
+      subtitle: AppConfig.codeOnlyDelivery
           ? l.alphaCodeEntry
           : l.resetWithCodeDescription,
       pose: MiloPose.code,
@@ -379,12 +391,12 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         const SizedBox(height: 8),
         TextButton(
           key: const Key('password-reset-otp-resend-button'),
-          onPressed: _operationInProgress || _resendDelay.active
+          onPressed: _operationInProgress || resendDelay.active
               ? null
               : _requestOtp,
           child: ActionCaption(
-            label: _resendDelay.active
-                ? l.verificationResendIn(_resendDelay.seconds)
+            label: resendDelay.active
+                ? l.verificationResendIn(resendDelay.seconds)
                 : l.resendCode,
             pending: l.sending,
             busy: _isRequestingOtp,
@@ -444,9 +456,13 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         ],
         const SizedBox(height: 20),
         AuthSubmit(
-          label: l.saveNewPassword,
+          label: _confirmDelay.active
+              ? l.authRetryAfter(_confirmDelay.seconds)
+              : l.saveNewPassword,
           buttonKey: const Key('password-reset-otp-submit-button'),
-          onPressed: _operationInProgress ? null : _submit,
+          onPressed: _operationInProgress || _confirmDelay.active
+              ? null
+              : _submit,
           busyLabel: l.authSavingPassword,
           busy: _isSubmitting,
           progressKey: const Key('password-reset-otp-submit-loading'),

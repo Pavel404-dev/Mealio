@@ -165,13 +165,23 @@ void main() {
   );
 
   test('Profile failure clears only the incomplete Google session', () async {
-    api
-      ..enqueue(pair)
-      ..enqueue(const FakeHttpResponse.error(DioExceptionType.connectionError));
+    final revoked = Completer<void>();
+    api.responseHandler = (request) {
+      if (request.path == '/auth/logout') {
+        revoked.complete();
+        return const FakeHttpResponse(statusCode: 204, body: null);
+      }
+      return request.path == '/auth/me'
+          ? const FakeHttpResponse.error(DioExceptionType.connectionError)
+          : pair;
+    };
     await expectLater(
       repo.loginWithGoogle(idToken: idToken),
       throwsA(isA<AuthFailure>()),
     );
+    await revoked.future.timeout(const Duration(seconds: 3));
+    expect(api.requests.last.path, '/auth/logout');
+    expect(api.requests.last.data, {'refresh_token': 'local-refresh'});
     expect(await storage.readAccessToken(), isNull);
     expect(await storage.readRefreshToken(), isNull);
   });

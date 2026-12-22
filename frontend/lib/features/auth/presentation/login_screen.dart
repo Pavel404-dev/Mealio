@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
 import 'google_sign_in.dart';
 import 'google_sign_in_button.dart';
+import 'retry_countdown.dart';
 import 'tarelino_header.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -31,6 +33,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  final _retry = RetryCountdown();
+
+  @override
+  void initState() {
+    super.initState();
+    _retry.addListener(() => setState(() {}));
+  }
 
   @override
   void didUpdateWidget(covariant LoginScreen oldWidget) {
@@ -44,6 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    _retry.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _emailFocus.dispose();
@@ -81,7 +91,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ref.read(authControllerProvider).asData?.value.isLoginInProgress == true;
 
   Future<void> _submit() async {
-    if (_loginPending() || ref.read(googleInProgressProvider)) {
+    if (_retry.active ||
+        _loginPending() ||
+        ref.read(googleInProgressProvider)) {
       return;
     }
     if (!_formKey.currentState!.validate()) {
@@ -104,6 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (result?.isAuthenticated == true) {
       TextInput.finishAutofillContext();
     } else if (result?.failure != null) {
+      _retry.start(result?.failure?.retryAfterSeconds);
       _reveal();
     }
   }
@@ -114,13 +127,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final google = ref.watch(googleSignInEnabledProvider);
     final googleBusy = ref.watch(googleInProgressProvider);
     final busy = googleBusy || session?.isLoginInProgress == true;
+    final restore = session?.canRetryRestore == true;
+    final failure = session?.failure;
+    final timedLimit =
+        failure?.type == AuthFailureType.rateLimited &&
+        failure?.retryAfterSeconds != null;
     final media = MediaQuery.of(context);
     final available =
         media.size.height -
         media.viewPadding.vertical -
         media.viewInsets.bottom;
     final compact = available < 660;
-    final hero = (available - (google ? 501 : 435)).clamp(138.0, 372.0);
+    final hero = (available - (google ? 501 : 435) - (restore ? 98 : 0)).clamp(
+      138.0,
+      372.0,
+    );
     final canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
     final theme = tarelinoAuthTheme(context);
     final l = context.l10n;
@@ -187,10 +208,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                                 ),
                               ),
+                              if (restore) ...[
+                                const SizedBox(height: 14),
+                                _restoreNotice(
+                                  busy: busy,
+                                  checking: session!.isLoginInProgress,
+                                ),
+                              ],
                               if (google) ...[
                                 SizedBox(height: compact ? 14 : 22),
                                 GoogleSignInButton(emailBusy: _loginPending),
-                              ] else if (!compact) ...[
+                              ] else if (!compact && !restore) ...[
                                 const SizedBox(height: 7),
                                 Text(
                                   l.loginDescription,
@@ -210,17 +238,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Semantics(
                                 identifier: 'login-button',
                                 child: AuthSubmit(
-                                  label: l.login,
+                                  label: _retry.active
+                                      ? l.authRetryAfter(_retry.seconds)
+                                      : l.login,
                                   buttonKey: const Key('login-button'),
-                                  onPressed: busy ? null : _submit,
+                                  onPressed: busy || _retry.active
+                                      ? null
+                                      : _submit,
                                   busyLabel: l.authSigningIn,
-                                  busy: busy && !googleBusy,
+                                  busy: busy && !googleBusy && !restore,
                                   progressKey: const Key(
                                     'login-loading-indicator',
                                   ),
                                 ),
                               ),
-                              if (session?.failure case final failure?) ...[
+                              if (!restore &&
+                                  failure != null &&
+                                  !timedLimit) ...[
                                 const SizedBox(height: 12),
                                 Semantics(
                                   key: _noticeKey,
@@ -259,6 +293,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _restoreNotice({required bool busy, required bool checking}) {
+    final l = context.l10n;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+      decoration: BoxDecoration(
+        color: const Color(0xffe6f4eb),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l.authRestoreFailed,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: ink, fontSize: 14, height: 1.35),
+            ),
+          ),
+          TextButton.icon(
+            key: const Key('retry-session-button'),
+            onPressed: busy
+                ? null
+                : () {
+                    FocusScope.of(context).unfocus();
+                    ref.read(authControllerProvider.notifier).retryRestore();
+                  },
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+            label: Text(checking ? l.authSigningIn : l.retry),
+          ),
+        ],
       ),
     );
   }

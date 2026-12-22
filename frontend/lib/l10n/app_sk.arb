@@ -198,6 +198,10 @@
   "@authPasswordTooCommon": {
     "description": "authPasswordTooCommon"
   },
+  "authRestoreFailed": "Prihlásenie sa nepodarilo obnoviť. Skontrolujte pripojenie a skúste to znova.",
+  "@authRestoreFailed": {
+    "description": "A saved session could not be checked. The user can retry without re-entering credentials."
+  },
   "authRetryAfter": "Skúste to znova o {seconds} s.",
   "@authRetryAfter": {
     "description": "authRetryAfter",

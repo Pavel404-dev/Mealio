@@ -118,6 +118,35 @@ void main() {
     expect(find.byKey(const Key('forgot-password-screen')), findsOneWidget);
   });
 
+  testWidgets(
+    'Reset link Retry-After preserves the form without auto-submission',
+    (tester) async {
+      var limited = true;
+      final repository = FakeAuthRepository(
+        confirmPasswordResetHandler:
+            ({required token, required newPassword}) async {
+              if (limited) throw AuthFailure.rateLimited(retryAfterSeconds: 12);
+            },
+      );
+      await openLoggedOutReset(tester, repository, token: 'test-link');
+      await enterValidPassword(tester, 'valid-test-password');
+      final submit = find.byKey(const Key('reset-password-submit-button'));
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(find.textContaining('Try again in '), findsOneWidget);
+      limited = false;
+      await tester.pump(const Duration(seconds: 13));
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetCalls, 1);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetCalls, 2);
+      expect(find.text('Password reset complete'), findsOneWidget);
+    },
+  );
+
   testWidgets('Recovery email floats and highlights the icon like login', (
     tester,
   ) async {

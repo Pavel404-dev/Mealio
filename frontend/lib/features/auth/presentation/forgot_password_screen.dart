@@ -7,6 +7,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
+import 'password_reset_otp_screen.dart' show resetRequestDelayProvider;
 import 'recovery_page.dart';
 import 'tarelino_header.dart';
 
@@ -56,15 +57,26 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return null;
   }
 
-  Future<void> _requestOtp() async {
-    if (_isSubmitting) {
-      return;
-    }
+  String get _email => _emailController.text.trim().toLowerCase();
 
+  bool _validateAddress() {
     if (!_formKey.currentState!.validate()) {
       _emailFocus.requestFocus();
-      return;
+      return false;
     }
+    return true;
+  }
+
+  void _useExistingCode() {
+    if (_isSubmitting || !_validateAddress()) return;
+    context.go('/reset-password/code', extra: _email);
+  }
+
+  Future<void> _requestOtp() async {
+    if (_isSubmitting || !_validateAddress()) return;
+    final email = _email;
+    final delay = ref.read(resetRequestDelayProvider(email));
+    if (delay.active) return;
 
     setState(() {
       _isSubmitting = true;
@@ -72,7 +84,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
 
     try {
-      final email = _emailController.text.trim().toLowerCase();
       await ref
           .read(authRepositoryProvider)
           .requestPasswordResetOtp(
@@ -84,15 +95,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         return;
       }
 
+      if (AppConfig.codeOnlyDelivery) {
+        delay.start(AppConfig.alphaResendSeconds);
+      }
       context.go('/reset-password/code', extra: email);
     } on AuthFailure catch (failure) {
       if (!mounted) {
         return;
       }
 
+      delay.start(failure.retryAfterSeconds);
       setState(() {
         _isSubmitting = false;
-        _failure = failure;
+        _failure = delay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -107,14 +122,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   Future<void> _sendResetLink() async {
-    if (_isSubmitting) {
-      return;
-    }
-
-    if (!_formKey.currentState!.validate()) {
-      _emailFocus.requestFocus();
-      return;
-    }
+    if (_isSubmitting || !_validateAddress()) return;
+    final email = _email;
+    final delay = ref.read(resetRequestDelayProvider(email));
+    if (delay.active) return;
 
     setState(() {
       _isSubmitting = true;
@@ -123,11 +134,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
 
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .requestPasswordReset(
-            email: _emailController.text.trim().toLowerCase(),
-          );
+      await ref.read(authRepositoryProvider).requestPasswordReset(email: email);
 
       if (!mounted) {
         return;
@@ -143,10 +150,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         return;
       }
 
+      delay.start(failure.retryAfterSeconds);
       setState(() {
         _isSubmitting = false;
         _isSendingLink = false;
-        _failure = failure;
+        _failure = delay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -177,12 +185,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final delay = ref.watch(resetRequestDelayProvider(_email));
     return RecoveryPage(
       screenKey: const Key('forgot-password-screen'),
       title: _isComplete ? l.checkEmail : l.forgotPassword,
       subtitle: _isComplete
           ? _successMessage
-          : AppConfig.codeOnlyAlpha
+          : AppConfig.codeOnlyDelivery
           ? l.resetCodePrompt
           : l.forgotPasswordDescription,
       subtitleKey: _isComplete
@@ -208,6 +217,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             autocorrect: false,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.email],
+            onChanged: (_) => setState(() => _failure = null),
             onFieldSubmitted: (_) => _requestOtp(),
             decoration: authEmailDecoration(context, _emailFocus),
           ),
@@ -220,18 +230,25 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ],
           const SizedBox(height: 24),
           AuthSubmit(
-            label: l.sendResetCode,
+            label: delay.active
+                ? l.authRetryAfter(delay.seconds)
+                : l.sendResetCode,
             buttonKey: const Key('forgot-password-submit-button'),
-            onPressed: _isSubmitting ? null : _requestOtp,
+            onPressed: _isSubmitting || delay.active ? null : _requestOtp,
             busyLabel: l.sending,
             busy: _isSubmitting && !_isSendingLink,
             progressKey: const Key('forgot-password-loading-indicator'),
           ),
-          if (!AppConfig.codeOnlyAlpha) ...[
-            const SizedBox(height: 10),
+          const SizedBox(height: 6),
+          TextButton(
+            key: const Key('forgot-password-have-code-button'),
+            onPressed: _isSubmitting ? null : _useExistingCode,
+            child: Text(l.alreadyHaveCode, textAlign: TextAlign.center),
+          ),
+          if (!AppConfig.codeOnlyDelivery) ...[
             TextButton(
               key: const Key('forgot-password-link-button'),
-              onPressed: _isSubmitting ? null : _sendResetLink,
+              onPressed: _isSubmitting || delay.active ? null : _sendResetLink,
               child: ActionCaption(
                 busy: _isSubmitting && _isSendingLink,
                 label: l.sendResetLink,
@@ -246,10 +263,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           AuthSubmit(
             label: l.backToLogin,
             buttonKey: const Key('forgot-password-login-button'),
-            onPressed: () => context.go(
-              '/login',
-              extra: _emailController.text.trim().toLowerCase(),
-            ),
+            onPressed: () => context.go('/login', extra: _email),
             busy: false,
             progressKey: const Key('forgot-password-login-progress'),
           ),

@@ -81,6 +81,119 @@ void main() {
     );
   }
 
+  testWidgets('A lost reset response does not force a second email', (
+    tester,
+  ) async {
+    useLargeTestSurface(tester);
+    final repository = FakeAuthRepository(
+      requestPasswordResetOtpHandler: ({required email}) async =>
+          throw AuthFailure.connection(),
+    );
+    await tester.pumpWidget(createApp(repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('forgot-password-button')));
+    await tester.pumpAndSettle();
+    final email = find.byKey(const Key('forgot-password-email-field'));
+    final haveCode = find.byKey(const Key('forgot-password-have-code-button'));
+    await tester.enterText(email, 'invalid');
+    await tester.tap(haveCode);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(repository.requestPasswordResetOtpCalls, 0);
+
+    await tester.enterText(email, '  Test@Example.com ');
+    await tester.tap(find.byKey(const Key('forgot-password-submit-button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('forgot-password-error-message')),
+      findsOneWidget,
+    );
+    await tester.tap(haveCode);
+    await tester.pumpAndSettle();
+    await enterValidReset(tester, code: '001236');
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+
+    expect(repository.requestPasswordResetOtpCalls, 1);
+    expect(repository.requestPasswordResetCalls, 0);
+    expect(repository.lastPasswordResetOtpConfirmEmail, 'test@example.com');
+    expect(repository.lastPasswordResetOtpCode, '001236');
+    expect(find.text('Password reset complete'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Reset request delay follows the address and still allows confirmation',
+    (tester) async {
+      useLargeTestSurface(tester);
+      final repository = FakeAuthRepository(
+        requestPasswordResetOtpHandler: ({required email}) async =>
+            throw AuthFailure.rateLimited(retryAfterSeconds: 30),
+      );
+      await tester.pumpWidget(createApp(repository));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byKey(const Key('login-screen')));
+      GoRouter.of(context).go('/forgot-password', extra: 'test@example.com');
+      await tester.pumpAndSettle();
+      final request = find.byKey(const Key('forgot-password-submit-button'));
+      await tester.tap(request);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(request).onPressed, isNull);
+      expect(find.textContaining('Try again in '), findsOneWidget);
+      await tester.showKeyboard(
+        find.byKey(const Key('forgot-password-email-field')),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repository.requestPasswordResetOtpCalls, 1);
+      await tester.tap(
+        find.byKey(const Key('forgot-password-have-code-button')),
+      );
+      await tester.pumpAndSettle();
+      final resend = find.byKey(const Key('password-reset-otp-resend-button'));
+      expect(tester.widget<TextButton>(resend).onPressed, isNull);
+      await enterValidReset(tester);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetOtpCalls, 1);
+      expect(repository.requestPasswordResetOtpCalls, 1);
+      expect(find.text('Password reset complete'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'OTP confirmation waits for Retry-After and keeps code and password',
+    (tester) async {
+      var limited = true;
+      final repository = FakeAuthRepository(
+        confirmPasswordResetOtpHandler:
+            ({required email, required code, required newPassword}) async {
+              if (limited) throw AuthFailure.rateLimited(retryAfterSeconds: 15);
+            },
+      );
+      await openLoggedOutOtpReset(tester, repository);
+      await enterValidReset(tester);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+      expect(find.textContaining('Try again in '), findsOneWidget);
+      limited = false;
+      await tester.showKeyboard(
+        find.byKey(const Key('password-reset-otp-confirm-password-field')),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetOtpCalls, 1);
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetOtpCalls, 1);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      expect(repository.confirmPasswordResetOtpCalls, 2);
+      expect(repository.lastPasswordResetOtpCode, '001234');
+      expect(find.text('Password reset complete'), findsOneWidget);
+    },
+  );
+
   for (final failure in [
     AuthFailure.passwordResetPasswordReuse(),
     AuthFailure.passwordTooCommon(),

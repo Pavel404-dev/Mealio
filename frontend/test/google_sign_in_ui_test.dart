@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mealio/app/app.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/data/google_credentials.dart';
+import 'package:mealio/features/auth/domain/auth_failure.dart';
 import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/auth/domain/google_sign_in_failure.dart';
 import 'package:mealio/features/auth/presentation/google_sign_in.dart';
@@ -68,9 +69,13 @@ void main() {
     WidgetTester t, {
     bool enabled = true,
     bool firstVisit = false,
+    bool offline = false,
   }) async {
     picker = _Picker();
     repo = _Repository();
+    if (offline) {
+      repo.restoreHandler = () async => throw AuthFailure.connection();
+    }
     await t.pumpWidget(
       ProviderScope(
         overrides: [
@@ -86,6 +91,24 @@ void main() {
     );
     await t.pumpAndSettle();
   }
+
+  testWidgets(
+    'A rejected Google exchange preserves the offline restore option',
+    (t) async {
+      await start(t, offline: true);
+      expect(_key('retry-session-button'), findsOneWidget);
+      repo.issue = GoogleSignInIssue.blocked;
+      await _tap(t, _google);
+      expect(_key('home-screen'), findsNothing);
+      expect(_key('retry-session-button'), findsOneWidget);
+      repo.restoreHandler = () async => testAuthUser;
+      await _tap(t, _key('retry-session-button'));
+      expect(_key('home-screen'), findsOneWidget);
+      expect(repo.restoreCalls, 2);
+      expect(repo.loginCalls, 0);
+      expect(picker.calls, 1);
+    },
+  );
 
   testWidgets('No Google controls when configuration is absent', (t) async {
     await start(t, enabled: false, firstVisit: true);

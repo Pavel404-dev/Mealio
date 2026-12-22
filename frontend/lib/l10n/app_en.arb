@@ -198,6 +198,10 @@
   "@authPasswordTooCommon": {
     "description": "authPasswordTooCommon"
   },
+  "authRestoreFailed": "We couldn’t restore your session. Check your connection and try again.",
+  "@authRestoreFailed": {
+    "description": "A saved session could not be checked. The user can retry without re-entering credentials."
+  },
   "authRetryAfter": "Try again in {seconds} s.",
   "@authRetryAfter": {
     "description": "authRetryAfter",

@@ -151,6 +151,7 @@ class SigningTests(unittest.TestCase):
                 "--debug",
                 "--no-pub",
                 "--dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app",
+                "--dart-define=TARELINO_QA_CODE_ONLY=true",
             ],
         )
         if self.build_error:

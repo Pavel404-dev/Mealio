@@ -132,7 +132,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
   AuthFailure? _otpRequestFailure;
   AuthFailure? _otpConfirmationFailure;
 
-  static const _initialMode = AppConfig.codeOnlyAlpha
+  static const _initialMode = AppConfig.codeOnlyDelivery
       ? _VerificationMode.requestCode
       : _VerificationMode.link;
   _VerificationMode _verificationMode = _initialMode;
@@ -196,7 +196,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
       _otpRequestFailure = null;
       _otpConfirmationFailure = null;
     });
-    if (AppConfig.codeOnlyAlpha) _focusCode();
+    if (AppConfig.codeOnlyDelivery) _focusCode();
   }
 
   void _focusCode() {
@@ -988,7 +988,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
       context,
       pose: MiloPose.code,
       title: l.mailCodeTitle,
-      subtitle: AppConfig.codeOnlyAlpha
+      subtitle: AppConfig.codeOnlyDelivery
           ? l.alphaCodeEntry
           : l.verifyCodeDescription,
       children: [
@@ -998,7 +998,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
           isAuthenticated: isAuthenticated,
           busy: busy,
         ),
-        if (!AppConfig.codeOnlyAlpha) ...[
+        if (!AppConfig.codeOnlyDelivery) ...[
           const SizedBox(height: 6),
           TextButton.icon(
             key: const Key('verify-email-otp-request-button'),
@@ -1035,7 +1035,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
         ],
         if (_otpRequestFailure != null)
           _requestError(context)
-        else if (!AppConfig.codeOnlyAlpha &&
+        else if (!AppConfig.codeOnlyDelivery &&
             _otpRequestMessageVisible &&
             _otpConfirmationFailure == null)
           _buildInfoMessage(
@@ -1068,7 +1068,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
               : l.confirmCode,
         ),
         const SizedBox(height: 6),
-        if (AppConfig.codeOnlyAlpha)
+        if (AppConfig.codeOnlyDelivery)
           TextButton(
             key: const Key('verify-email-otp-request-button'),
             onPressed: busy || _codeRequestDelay.active
@@ -1087,7 +1087,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
             onPressed: busy ? null : _leaveCodeEntry,
             child: Text(l.useVerificationLink, textAlign: TextAlign.center),
           ),
-        if (!isAuthenticated && AppConfig.codeOnlyAlpha && _requestedCode)
+        if (!isAuthenticated && AppConfig.codeOnlyDelivery && _requestedCode)
           Wrap(
             alignment: WrapAlignment.center,
             children: [
@@ -1530,7 +1530,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
                     backKey: const Key('verify-email-back-button'),
                     hideBack: celebrating || (_gated && !coding),
                     backLabel: coding
-                        ? (AppConfig.codeOnlyAlpha
+                        ? (AppConfig.codeOnlyDelivery
                               ? l.back
                               : l.useVerificationLink)
                         : loggedIn

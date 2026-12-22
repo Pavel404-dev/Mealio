@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -388,7 +390,7 @@ class AuthRepository {
     final previous = sessionLifetime;
     final pair = await GoogleAuthApi(_apiClient).exchange(idToken, password);
     if (!_storage.ownsSession(previous)) {
-      await _revokePairBestEffort(pair);
+      await _revokeRefreshBestEffort(pair.refreshToken);
       throw const SessionSuperseded();
     }
     return _startSession(issued: pair);
@@ -419,8 +421,23 @@ class AuthRepository {
       return await _getCurrentUser(lifetime);
     } catch (error) {
       final superseded = !_storage.ownsSession(lifetime);
-      if (pair != null && !saved) await _revokePairBestEffort(pair);
-      await _deleteTokenPairBestEffort(lifetime);
+      if (saved && !superseded) {
+        // End only this login, before any await. The stored refresh token
+        // may already have rotated while fetching the profile.
+        try {
+          final token = await _storage.deleteTokenPairAndGetRefreshToken();
+          if (token != null && token.isNotEmpty) {
+            unawaited(_revokeRefreshBestEffort(token));
+          }
+        } catch (_) {
+          // Preserve the profile error, even if secure storage is unavailable.
+        }
+      } else {
+        if (pair != null && !saved) {
+          await _revokeRefreshBestEffort(pair.refreshToken);
+        }
+        await _deleteTokenPairBestEffort(lifetime);
+      }
       if (superseded) throw const SessionSuperseded();
       if (error is AuthFailure) rethrow;
       throw AuthFailure.unexpected();
@@ -516,14 +533,14 @@ class AuthRepository {
     }
   }
 
-  Future<void> _revokePairBestEffort(AuthTokenPair pair) async {
+  Future<void> _revokeRefreshBestEffort(String refreshToken) async {
     try {
       await _apiClient.post<Object?>(
         '/auth/logout',
-        data: {'refresh_token': pair.refreshToken},
+        data: {'refresh_token': refreshToken},
       );
     } catch (_) {
-      // Only the orphan returned to this login operation is revoked.
+      // Local session cleanup must not depend on remote revocation.
     }
   }
 
@@ -539,14 +556,7 @@ class AuthRepository {
     }
 
     if (refreshToken != null && refreshToken.isNotEmpty) {
-      try {
-        await _apiClient.post<Object?>(
-          '/auth/logout',
-          data: {'refresh_token': refreshToken},
-        );
-      } catch (_) {
-        // Backend logout is best effort; local logout must still complete.
-      }
+      await _revokeRefreshBestEffort(refreshToken);
     }
 
     if (cleanupError != null) {
@@ -631,7 +641,11 @@ class AuthRepository {
     }
 
     if (statusCode == 429 &&
-        (requestKind == _AuthRequestKind.registration ||
+        (requestKind == _AuthRequestKind.login ||
+            requestKind == _AuthRequestKind.passwordResetRequest ||
+            requestKind == _AuthRequestKind.passwordResetConfirm ||
+            requestKind == _AuthRequestKind.passwordResetOtpConfirm ||
+            requestKind == _AuthRequestKind.registration ||
             requestKind == _AuthRequestKind.emailVerificationRequest ||
             requestKind == _AuthRequestKind.emailVerificationConfirm ||
             requestKind == _AuthRequestKind.passwordResetOtpRequest ||
@@ -696,10 +710,6 @@ class AuthRepository {
     }
 
     if (requestKind == _AuthRequestKind.passwordResetOtpConfirm) {
-      if (statusCode == 429) {
-        return AuthFailure.rateLimited();
-      }
-
       if (statusCode == 400) {
         return AuthFailure.invalidPasswordResetOtp();
       }

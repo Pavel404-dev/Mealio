@@ -71,6 +71,8 @@ void main() {
   const alpha = bool.fromEnvironment('TARELINO_STAGING_ALPHA') && stagingOrigin;
   const phone =
       alpha || (bool.fromEnvironment('TARELINO_PHONE_ALPHA') && stagingOrigin);
+  const codeOnly =
+      phone || (bool.fromEnvironment('TARELINO_QA_CODE_ONLY') && stagingOrigin);
   late FakeHttpClientAdapter adapter;
   late FakeSecureStorageService storage;
 
@@ -197,7 +199,8 @@ void main() {
 
   test('require build opt-in and exact HTTPS staging origin', () async {
     expect(AppConfig.stagingAlpha, alpha);
-    expect(AppConfig.codeOnlyAlpha, phone);
+    expect(AppConfig.phoneAlpha, phone);
+    expect(AppConfig.codeOnlyDelivery, codeOnly);
     for (final origin in [
       _staging,
       'http://backend-staging-362e.up.railway.app',
@@ -254,63 +257,67 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('recovery always offers a code and hides links in phone builds', (
-    tester,
-  ) async {
-    tester.platformDispatcher.localesTestValue = [
-      const Locale('de'),
-      const Locale('uk', 'UA'),
-    ];
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    await openApp(tester);
-    await tester.enterText(_key('login-email-field'), 'alpha@example.com');
-    await _tap(tester, 'forgot-password-button');
-    expect(_input(tester, 'forgot-password-email-field'), 'alpha@example.com');
-    expect(
-      _key('forgot-password-link-button'),
-      phone ? findsNothing : findsOneWidget,
-    );
-    expect(adapter.requests, isEmpty);
-    adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
-    await _tap(tester, 'forgot-password-submit-button');
-    expect(_key('password-reset-otp-code-field'), findsOneWidget);
-    expect(adapter.requests.single.path, '/auth/password-reset/otp/request');
-    expect(adapter.requests.single.headers['Accept-Language'], 'uk');
-    expect(find.textContaining('Mailtrap'), findsNothing);
-    if (!phone) return;
-    const resend = 'password-reset-otp-resend-button';
-    const input = 'password-reset-otp-code-field';
-    await tester.enterText(_key(input), '001235');
-    await tester.pumpAndSettle();
-    expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
-    expect(
-      tester
-          .widget<FilledButton>(_key('password-reset-otp-continue-button'))
-          .onPressed,
-      isNotNull,
-    );
-    await tester.pump(const Duration(seconds: 61));
-    await tester.pumpAndSettle();
-    adapter.enqueue(
-      const FakeHttpResponse(
-        statusCode: 429,
-        body: {},
-        headers: {
-          'Retry-After': ['18'],
-        },
-      ),
-    );
-    await _tap(tester, 'language-button');
-    await _tap(tester, 'language-option-sk');
-    await _tap(tester, resend);
-    expect(adapter.requests.last.headers['Accept-Language'], 'sk');
-    expect(_input(tester, input), '001235');
-    expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
-    await tester.pump(const Duration(seconds: 19));
-    await tester.pumpAndSettle();
-    expect(tester.widget<TextButton>(_key(resend)).onPressed, isNotNull);
-    expect(adapter.requests, hasLength(2));
-  });
+  testWidgets(
+    'recovery always offers a code and hides links in code-only builds',
+    (tester) async {
+      tester.platformDispatcher.localesTestValue = [
+        const Locale('de'),
+        const Locale('uk', 'UA'),
+      ];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await openApp(tester);
+      await tester.enterText(_key('login-email-field'), 'alpha@example.com');
+      await _tap(tester, 'forgot-password-button');
+      expect(
+        _input(tester, 'forgot-password-email-field'),
+        'alpha@example.com',
+      );
+      expect(
+        _key('forgot-password-link-button'),
+        codeOnly ? findsNothing : findsOneWidget,
+      );
+      expect(adapter.requests, isEmpty);
+      adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+      await _tap(tester, 'forgot-password-submit-button');
+      expect(_key('password-reset-otp-code-field'), findsOneWidget);
+      expect(adapter.requests.single.path, '/auth/password-reset/otp/request');
+      expect(adapter.requests.single.headers['Accept-Language'], 'uk');
+      expect(find.textContaining('Mailtrap'), findsNothing);
+      if (!codeOnly) return;
+      const resend = 'password-reset-otp-resend-button';
+      const input = 'password-reset-otp-code-field';
+      await tester.enterText(_key(input), '001235');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
+      expect(
+        tester
+            .widget<FilledButton>(_key('password-reset-otp-continue-button'))
+            .onPressed,
+        isNotNull,
+      );
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      adapter.enqueue(
+        const FakeHttpResponse(
+          statusCode: 429,
+          body: {},
+          headers: {
+            'Retry-After': ['18'],
+          },
+        ),
+      );
+      await _tap(tester, 'language-button');
+      await _tap(tester, 'language-option-sk');
+      await _tap(tester, resend);
+      expect(adapter.requests.last.headers['Accept-Language'], 'sk');
+      expect(_input(tester, input), '001235');
+      expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
+      await tester.pump(const Duration(seconds: 19));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(_key(resend)).onPressed, isNotNull);
+      expect(adapter.requests, hasLength(2));
+    },
+  );
 
   Future<void> submitRegistration(WidgetTester tester) async {
     await openApp(tester);
@@ -376,7 +383,7 @@ void main() {
       tester,
     ) async {
       await signUp(tester, status: status);
-      if (phone) {
+      if (codeOnly) {
         _expectCodeRequest(signedIn: false);
       } else {
         expect(_key('verify-email-resend-button'), findsOneWidget);
@@ -407,7 +414,7 @@ void main() {
       );
       await _tap(tester, 'language-button');
       await _tap(tester, 'language-option-ru');
-      if (!phone) await _tap(tester, 'verify-email-use-code-button');
+      if (!codeOnly) await _tap(tester, 'verify-email-use-code-button');
       adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
       await _tap(tester, 'verify-email-otp-request-button');
       expect(adapter.requests.last.headers['Accept-Language'], 'ru');
@@ -466,7 +473,7 @@ void main() {
         expect(request.headers.containsKey('Authorization'), isFalse);
       }
       expect(_key('verify-email-screen'), findsOneWidget);
-      if (!phone) await _tap(tester, 'verify-email-use-code-button');
+      if (!codeOnly) await _tap(tester, 'verify-email-use-code-button');
       adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
       await _tap(tester, 'verify-email-otp-request-button');
       expect(adapter.requests.last.data, {
@@ -487,7 +494,7 @@ void main() {
       (tester) async {
         final proof = 'deaf' * 32;
         await signUp(tester, proof: proof);
-        if (!phone) await _tap(tester, 'verify-email-use-code-button');
+        if (!codeOnly) await _tap(tester, 'verify-email-use-code-button');
         adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
         await _tap(tester, 'verify-email-otp-request-button');
         const email = 'alpha@example.com';
@@ -515,7 +522,7 @@ void main() {
           ),
         );
         await _tap(tester, 'register-button');
-        if (!phone) await _tap(tester, 'verify-email-use-code-button');
+        if (!codeOnly) await _tap(tester, 'verify-email-use-code-button');
         adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
         await _tap(tester, 'verify-email-otp-request-button');
         expect(adapter.requests.last.data, {'email': email});
@@ -539,7 +546,7 @@ void main() {
       );
       await openApp(tester, signedIn: true);
       expect(adapter.requests.single.path, '/auth/me');
-      if (!phone) await _tap(tester, 'verify-email-use-code-button');
+      if (!codeOnly) await _tap(tester, 'verify-email-use-code-button');
       adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
       await _tap(tester, 'verify-email-otp-request-button');
       await tester.enterText(_key('verify-email-otp-field'), '001234');
@@ -571,7 +578,7 @@ void main() {
     },
   );
 
-  if (!phone) return;
+  if (!codeOnly) return;
 
   for (final recover in [true, false]) {
     testWidgets('OTP offers an existing account path, recovery=$recover', (

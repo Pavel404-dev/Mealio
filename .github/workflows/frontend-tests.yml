@@ -70,11 +70,11 @@ jobs:
         working-directory: frontend
         run: flutter test --no-pub
 
-      # Both variants exercise fake transports only. No account or mail is created.
-      - name: Test phone verification on both registration contracts
+      # All three variants exercise fake transports only. No account or mail is created.
+      - name: Test phone and QA verification on both registration contracts
         working-directory: frontend
         run: |
-          for mode in TARELINO_STAGING_ALPHA TARELINO_PHONE_ALPHA; do
+          for mode in TARELINO_STAGING_ALPHA TARELINO_PHONE_ALPHA TARELINO_QA_CODE_ONLY; do
             flutter test --no-pub --dart-define="${mode}=true" \
               --dart-define=API_BASE_URL=https://backend-staging-362e.up.railway.app \
               test/staging_alpha_test.dart

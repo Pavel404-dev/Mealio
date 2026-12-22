@@ -14,6 +14,7 @@ class AuthSession {
     required this.user,
     required this.isLoginInProgress,
     required this.failure,
+    this.canRetryRestore = false,
   });
 
   const AuthSession.authenticated(AuthUser user)
@@ -22,14 +23,17 @@ class AuthSession {
   const AuthSession.unauthenticated({
     bool isLoginInProgress = false,
     AuthFailure? failure,
+    bool canRetryRestore = false,
   }) : this._(
          user: null,
          isLoginInProgress: isLoginInProgress,
          failure: failure,
+         canRetryRestore: canRetryRestore,
        );
 
   final AuthUser? user;
   final bool isLoginInProgress;
+  final bool canRetryRestore;
   final AuthFailure? failure;
 
   bool get isAuthenticated => user != null;
@@ -49,21 +53,57 @@ class AuthController extends AsyncNotifier<AuthSession> {
     ref.watch(sessionInvalidationProvider);
     final operation = ++_operation;
     ref.onDispose(() => _operation++);
+    return _restore(ref.watch(authRepositoryProvider), operation);
+  }
+
+  Future<AuthSession> _restore(AuthRepository repository, int operation) async {
     try {
-      final user = await ref.watch(authRepositoryProvider).restoreSession();
+      final user = await repository.restoreSession();
       if (!_canPublish(operation)) return _currentSession();
       return user == null
           ? const AuthSession.unauthenticated()
           : AuthSession.authenticated(user);
     } on SessionSuperseded {
-      return _currentSession();
+      return _canPublish(operation)
+          ? const AuthSession.unauthenticated()
+          : _currentSession();
     } on AuthFailure catch (failure) {
       if (!_canPublish(operation)) return _currentSession();
-      return AuthSession.unauthenticated(failure: failure);
+      return AuthSession.unauthenticated(
+        failure: failure,
+        canRetryRestore:
+            failure.type == AuthFailureType.connection ||
+            failure.type == AuthFailureType.unexpected,
+      );
     } catch (_) {
       if (!_canPublish(operation)) return _currentSession();
-      return AuthSession.unauthenticated(failure: AuthFailure.unexpected());
+      return AuthSession.unauthenticated(
+        failure: AuthFailure.unexpected(),
+        canRetryRestore: true,
+      );
     }
+  }
+
+  Future<void> retryRestore() async {
+    final session = state.asData?.value;
+    if (session == null ||
+        !session.canRetryRestore ||
+        session.isLoginInProgress) {
+      return;
+    }
+    final operation = ++_operation;
+    state = AsyncData(
+      AuthSession.unauthenticated(
+        isLoginInProgress: true,
+        canRetryRestore: true,
+        failure: session.failure,
+      ),
+    );
+    final restored = await _restore(
+      ref.read(authRepositoryProvider),
+      operation,
+    );
+    if (_canPublish(operation)) state = AsyncData(restored);
   }
 
   Future<void> login({required String email, required String password}) =>
@@ -89,11 +129,13 @@ class AuthController extends AsyncNotifier<AuthSession> {
     }
 
     final operation = ++_operation;
+    final repository = ref.read(authRepositoryProvider);
+    final lifetime = repository.sessionLifetime;
     state = const AsyncData(
       AuthSession.unauthenticated(isLoginInProgress: true),
     );
     try {
-      final user = await authenticate(ref.read(authRepositoryProvider));
+      final user = await authenticate(repository);
       if (_canPublish(operation)) {
         state = AsyncData(AuthSession.authenticated(user));
       }
@@ -105,7 +147,13 @@ class AuthController extends AsyncNotifier<AuthSession> {
     } catch (error) {
       if (!_canPublish(operation)) return;
       if (reportToCaller) {
-        state = const AsyncData(AuthSession.unauthenticated());
+        // Google may reject an exchange before replacing the stored session.
+        state =
+            currentSession != null &&
+                currentSession.canRetryRestore &&
+                repository.sessionLifetime == lifetime
+            ? AsyncData(currentSession)
+            : const AsyncData(AuthSession.unauthenticated());
         rethrow;
       }
       state = AsyncData(

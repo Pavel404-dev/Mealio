@@ -21,9 +21,15 @@ class AppConfig {
 
   // Neither phone package has an Android App Links association yet. Keep
   // delivery UX independent of the legacy/new registration API selection.
-  static const codeOnlyAlpha =
+  static const phoneAlpha =
       stagingAlpha ||
       (_stagingOrigin && bool.fromEnvironment('TARELINO_PHONE_ALPHA'));
+
+  // The separately signed Android QA build uses code delivery on staging,
+  // but does not have a phone Alpha package, Google client or legacy signup.
+  static const codeOnlyDelivery =
+      phoneAlpha ||
+      (_stagingOrigin && bool.fromEnvironment('TARELINO_QA_CODE_ONLY'));
 
   // Legacy verification and both reset APIs silently skip dispatch for
   // one minute after a code request. This is only a local resend hint.

@@ -229,20 +229,27 @@ void main() {
   });
 
   test('me failure after saved login pair removes both tokens', () async {
-    adapter
-      ..enqueue(const FakeHttpResponse(statusCode: 200, body: tokenPairJson))
-      ..enqueue(
-        const FakeHttpResponse(
-          statusCode: 500,
-          body: {'detail': 'server error'},
-        ),
-      );
-
+    final revoked = Completer<void>();
+    adapter.responseHandler = (request) {
+      if (request.path == '/auth/logout') {
+        revoked.complete();
+        return const FakeHttpResponse(statusCode: 204, body: null);
+      }
+      return request.path == '/auth/me'
+          ? const FakeHttpResponse(
+              statusCode: 500,
+              body: {'detail': 'server error'},
+            )
+          : const FakeHttpResponse(statusCode: 200, body: tokenPairJson);
+    };
     await expectLater(
       repository.login(email: 'pavel@example.com', password: 'test-password'),
       throwsA(isA<AuthFailure>()),
     );
 
+    await revoked.future.timeout(const Duration(seconds: 3));
+    expect(adapter.requests.last.path, '/auth/logout');
+    expect(adapter.requests.last.data, {'refresh_token': 'test-refresh-token'});
     expect(storage.accessToken, isNull);
     expect(storage.refreshToken, isNull);
   });
@@ -626,9 +633,24 @@ void main() {
   );
 
   test(
-    'registration and verification use only valid Retry-After delays',
+    'login, registration, recovery and verification use only valid Retry-After delays',
     () async {
       for (final request in [
+        () => repository.login(
+          email: 'test@example.com',
+          password: 'test only sample',
+        ),
+        () => repository.requestPasswordReset(email: 'test@example.com'),
+        () => repository.confirmPasswordReset(
+          token: 'test-only-reset',
+          newPassword: 'test only sample',
+        ),
+        () => repository.requestPasswordResetOtp(email: 'test@example.com'),
+        () => repository.confirmPasswordResetOtp(
+          email: 'test@example.com',
+          code: '001234',
+          newPassword: 'test only sample',
+        ),
         () => repository.register(
           email: 'pavel@example.com',
           password: 'Mealio-password-123',

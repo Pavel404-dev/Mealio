@@ -77,6 +77,114 @@ void main() {
   });
 
   testWidgets(
+    'Offline restart retries the saved session without another login',
+    (t) async {
+      final adapter = FakeHttpClientAdapter();
+      final storage = FakeSecureStorageService(
+        accessToken: 'offline-access',
+        refreshToken: 'offline-refresh',
+      );
+      final repository = AuthRepository(
+        apiClient: ApiClient(createFakeDio(adapter), storage: storage),
+        storage: storage,
+      );
+      adapter.enqueue(
+        const FakeHttpResponse.error(DioExceptionType.connectionError),
+      );
+      await open(t, repository);
+      expect(key('home-screen'), findsNothing);
+      expect(find.text('trial@example.com'), findsNothing);
+      expect(storage.refreshToken, 'offline-refresh');
+      final pending = Completer<FakeHttpResponse>();
+      adapter.responseHandler = (_) => pending.future;
+      final retry = key('retry-session-button');
+      await t.tap(retry);
+      await t.tap(retry);
+      await t.pump();
+      expect(key('home-screen'), findsNothing);
+      expect(t.widget<TextButton>(retry).onPressed, isNull);
+      pending.complete(const FakeHttpResponse(statusCode: 200, body: account));
+      await t.pumpAndSettle();
+      expect(adapter.requests.map((r) => r.path), ['/auth/me', '/auth/me']);
+      expect(key('verify-email-screen'), findsOneWidget);
+      expect(key('home-screen'), findsNothing);
+      expect(storage.refreshToken, 'offline-refresh');
+    },
+  );
+
+  testWidgets('Retry after an offline restart discards an expired session', (
+    t,
+  ) async {
+    final adapter = FakeHttpClientAdapter()
+      ..enqueue(const FakeHttpResponse.error(DioExceptionType.connectionError))
+      ..enqueue(const FakeHttpResponse(statusCode: 401, body: {}));
+    final storage = FakeSecureStorageService(
+      accessToken: 'expired',
+      refreshToken: 'expired-refresh',
+    );
+    await open(
+      t,
+      AuthRepository(
+        apiClient: ApiClient(createFakeDio(adapter), storage: storage),
+        storage: storage,
+      ),
+    );
+    await tap(t, 'retry-session-button');
+    expect(key('retry-session-button'), findsNothing);
+    expect(key('login-screen'), findsOneWidget);
+    expect(key('home-screen'), findsNothing);
+    expect(storage.refreshToken, isNull);
+    expect(storage.accessToken, isNull);
+  });
+
+  testWidgets(
+    'Login respects Retry-After for button and keyboard, preserving both fields',
+    (t) async {
+      final adapter = FakeHttpClientAdapter()
+        ..enqueue(
+          const FakeHttpResponse(
+            statusCode: 429,
+            body: {},
+            headers: {
+              'Retry-After': ['4'],
+            },
+          ),
+        )
+        ..enqueue(tokens)
+        ..enqueue(const FakeHttpResponse(statusCode: 200, body: account));
+      final storage = FakeSecureStorageService();
+      await open(
+        t,
+        AuthRepository(
+          apiClient: ApiClient(createFakeDio(adapter), storage: storage),
+          storage: storage,
+        ),
+      );
+      await t.enterText(key('login-email-field'), 'trial@example.com');
+      await t.enterText(key('login-password-field'), 'synthetic pass phrase');
+      await tap(t, 'login-button');
+      expect(find.textContaining('Try again in '), findsOneWidget);
+      expect(key('retry-session-button'), findsNothing);
+      await t.tap(key('login-button'));
+      await t.showKeyboard(key('login-password-field'));
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(adapter.requests, hasLength(1));
+      expect(key('login-error-message'), findsNothing);
+      expect(field(t, 'login-password-field'), 'synthetic pass phrase');
+      expect(field(t, 'login-email-field'), 'trial@example.com');
+      await tap(t, 'login-button');
+      expect(adapter.requests.map((r) => r.path), [
+        '/auth/login',
+        '/auth/login',
+        '/auth/me',
+      ]);
+      expect(key('verify-email-screen'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'Disconnect after tokens keeps input and retry checks the new profile before routing',
     (t) async {
       final adapter = FakeHttpClientAdapter();
@@ -89,6 +197,7 @@ void main() {
       adapter.enqueue(
         const FakeHttpResponse.error(DioExceptionType.connectionError),
       );
+      adapter.enqueue(const FakeHttpResponse(statusCode: 204, body: null));
       await open(t, repository);
       await t.enterText(key('login-email-field'), 'trial@example.com');
       await t.enterText(
@@ -108,6 +217,7 @@ void main() {
       expect(adapter.requests.map((r) => r.path), [
         '/auth/login',
         '/auth/me',
+        '/auth/logout',
         '/auth/login',
         '/auth/me',
       ]);
@@ -119,7 +229,7 @@ void main() {
         expect(key('verify-email-screen'), findsOneWidget);
         expect(key('home-screen'), findsNothing);
       }
-      expect(adapter.requests.length, 4);
+      expect(adapter.requests.length, 5);
     },
   );
 
