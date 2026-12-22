@@ -443,9 +443,42 @@
   "@verificationEmail": {
     "description": "verificationEmail"
   },
-  "verificationCodeFirst": "Request a six-digit code on the next screen. Look for it in a separate email.",
+  "verificationPrompt": "Verify your email",
+  "@verificationPrompt": {
+    "description": "Title before explicitly asking for a code."
+  },
+  "verificationCodeFirst": "Request a six-digit code to confirm this address.",
   "@verificationCodeFirst": {
-    "description": "Android staging instructions when links do not open the app."
+    "description": "Instructions for code-only staging builds."
+  },
+  "alphaCodeEntry": "Enter the six digits from the latest code email in Mailtrap.",
+  "@alphaCodeEntry": {
+    "description": "Where to find a code in the internal sandbox."
+  },
+  "alphaCodeRequested": "Code requested.",
+  "@alphaCodeRequested": {
+    "description": "Acknowledgment only, delivery is not guaranteed."
+  },
+  "alreadyHaveCode": "I already have a code",
+  "@alreadyHaveCode": {
+    "description": "Open code input without sending a new code."
+  },
+  "registrationRetryCode": "We couldn’t confirm whether registration finished. Reconnect and continue with the same email.",
+  "@registrationRetryCode": {
+    "description": "Keep the address when a registration response was lost."
+  },
+  "resetCodePrompt": "Enter your email to request a password reset code.",
+  "@resetCodePrompt": {
+    "description": "Code-only password reset instructions."
+  },
+  "verificationResendIn": "Request another code in {seconds} s",
+  "@verificationResendIn": {
+    "description": "Countdown before another code can be requested.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "verificationInitialHint": "Already registered? Sign in or reset your password. No email? Check your spam folder.",
   "@verificationInitialHint": {

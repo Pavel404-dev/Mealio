@@ -443,9 +443,42 @@
   "@verificationEmail": {
     "description": "verificationEmail"
   },
-  "verificationCodeFirst": "Na ďalšej obrazovke požiadajte o šesťmiestny kód. Príde v samostatnom e-maile.",
+  "verificationPrompt": "Overte svoj e-mail",
+  "@verificationPrompt": {
+    "description": "Title before explicitly asking for a code."
+  },
+  "verificationCodeFirst": "Na potvrdenie adresy si vyžiadajte šesťmiestny kód.",
   "@verificationCodeFirst": {
-    "description": "Android staging instructions when links do not open the app."
+    "description": "Instructions for code-only staging builds."
+  },
+  "alphaCodeEntry": "Zadajte šesť číslic z posledného e-mailu s kódom v službe Mailtrap.",
+  "@alphaCodeEntry": {
+    "description": "Where to find a code in the internal sandbox."
+  },
+  "alphaCodeRequested": "Žiadosť o kód bola odoslaná.",
+  "@alphaCodeRequested": {
+    "description": "Acknowledgment only, delivery is not guaranteed."
+  },
+  "alreadyHaveCode": "Už mám kód",
+  "@alreadyHaveCode": {
+    "description": "Open code input without sending a new code."
+  },
+  "registrationRetryCode": "Nepodarilo sa overiť dokončenie registrácie. Skontrolujte pripojenie a pokračujte s rovnakou adresou.",
+  "@registrationRetryCode": {
+    "description": "Keep the address when a registration response was lost."
+  },
+  "resetCodePrompt": "Zadajte e-mail a vyžiadajte si kód na zmenu hesla.",
+  "@resetCodePrompt": {
+    "description": "Code-only password reset instructions."
+  },
+  "verificationResendIn": "Ďalší kód môžete vyžiadať o {seconds} s",
+  "@verificationResendIn": {
+    "description": "Countdown before another code can be requested.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "verificationInitialHint": "E-mail neprišiel? Skontrolujte spam alebo si vyžiadajte nový odkaz.",
   "@verificationInitialHint": {

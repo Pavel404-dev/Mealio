@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,11 +33,39 @@ Future<void> _tap(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
+String _input(WidgetTester tester, String id) => tester
+    .widget<EditableText>(
+      find.descendant(of: _key(id), matching: find.byType(EditableText)),
+    )
+    .controller
+    .text;
+
+void _expectCodeRequest({required bool signedIn}) {
+  expect(_key('verify-email-address'), findsOneWidget);
+  expect(_key('verify-email-otp-request-button'), findsOneWidget);
+  expect(_key('verify-email-edit-button'), findsOneWidget);
+  expect(_key('verify-email-have-code-button'), findsOneWidget);
+  expect(
+    _key('verify-email-continue-button'),
+    signedIn ? findsNothing : findsOneWidget,
+  );
+  expect(
+    _key('verify-email-refresh-button'),
+    signedIn ? findsOneWidget : findsNothing,
+  );
+  expect(_key('verify-email-otp-field'), findsNothing);
+  expect(_key('verify-email-use-code-button'), findsNothing);
+  expect(_key('verify-email-resend-button'), findsNothing);
+  expect(_key('verify-email-use-link-button'), findsNothing);
+  expect(find.textContaining('spam'), findsNothing);
+}
+
 // All requests stop at the fake transport, even in a staging-configured test.
 void main() {
-  const alpha =
-      bool.fromEnvironment('TARELINO_STAGING_ALPHA') &&
-      String.fromEnvironment('API_BASE_URL') == _staging;
+  const stagingOrigin = String.fromEnvironment('API_BASE_URL') == _staging;
+  const alpha = bool.fromEnvironment('TARELINO_STAGING_ALPHA') && stagingOrigin;
+  const phone =
+      alpha || (bool.fromEnvironment('TARELINO_PHONE_ALPHA') && stagingOrigin);
   late FakeHttpClientAdapter adapter;
   late FakeSecureStorageService storage;
 
@@ -65,6 +95,7 @@ void main() {
 
   test('require build opt-in and exact HTTPS staging origin', () async {
     expect(AppConfig.stagingAlpha, alpha);
+    expect(AppConfig.codeOnlyAlpha, phone);
     for (final origin in [
       _staging,
       'http://backend-staging-362e.up.railway.app',
@@ -96,45 +127,109 @@ void main() {
       );
       expect(adapter.requests.single.path, '/auth/registration-requests');
     });
-    return;
   }
 
-  for (final status in [201, 409]) {
-    testWidgets('staging signup $status opens the same verification step', (
+  Future<void> openApp(WidgetTester tester, {bool signedIn = false}) async {
+    // Construct the storage mutation queue in the widget test's clock.
+    storage = FakeSecureStorageService(
+      accessToken: signedIn ? 'test-only-access' : null,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(repository())],
+        child: const MealioApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('recovery always offers a code and hides links in phone builds', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tester.enterText(_key('login-email-field'), 'alpha@example.com');
+    await _tap(tester, 'forgot-password-button');
+    expect(_input(tester, 'forgot-password-email-field'), 'alpha@example.com');
+    expect(
+      _key('forgot-password-link-button'),
+      phone ? findsNothing : findsOneWidget,
+    );
+    expect(adapter.requests, isEmpty);
+    adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+    await _tap(tester, 'forgot-password-submit-button');
+    expect(_key('password-reset-otp-code-field'), findsOneWidget);
+    expect(adapter.requests.single.path, '/auth/password-reset/otp/request');
+    if (!phone) return;
+    const resend = 'password-reset-otp-resend-button';
+    const input = 'password-reset-otp-code-field';
+    await tester.enterText(_key(input), '001235');
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
+    expect(
+      tester
+          .widget<FilledButton>(_key('password-reset-otp-continue-button'))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pumpAndSettle();
+    adapter.enqueue(
+      const FakeHttpResponse(
+        statusCode: 429,
+        body: {},
+        headers: {
+          'Retry-After': ['18'],
+        },
+      ),
+    );
+    await _tap(tester, resend);
+    expect(_input(tester, input), '001235');
+    expect(tester.widget<TextButton>(_key(resend)).onPressed, isNull);
+    await tester.pump(const Duration(seconds: 19));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(_key(resend)).onPressed, isNotNull);
+    expect(adapter.requests, hasLength(2));
+  });
+
+  Future<void> signUp(
+    WidgetTester tester, {
+    int status = alpha ? 201 : 202,
+  }) async {
+    adapter.enqueue(
+      FakeHttpResponse(
+        statusCode: status,
+        body: switch (status) {
+          201 => _account,
+          202 => {'message': 'Registration request received.'},
+          _ => {'detail': 'User with this email already exists'},
+        },
+      ),
+    );
+    await openApp(tester);
+    await _tap(tester, 'open-register-button');
+    await tester.enterText(_key('register-email-field'), 'Alpha@example.com');
+    await tester.enterText(_key('register-password-field'), _password);
+    await _tap(tester, 'register-button');
+    expect(_key('verify-email-screen'), findsOneWidget);
+    expect(find.text('alpha@example.com'), findsOneWidget);
+    expect(_key('home-screen'), findsNothing);
+  }
+
+  for (final status in alpha ? [201, 409] : [202]) {
+    testWidgets('signup $status opens verification without another request', (
       tester,
     ) async {
-      storage = FakeSecureStorageService();
-      adapter.enqueue(
-        FakeHttpResponse(
-          statusCode: status,
-          body: status == 201
-              ? _account
-              : {'detail': 'User with this email already exists'},
-        ),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [authRepositoryProvider.overrideWithValue(repository())],
-          child: const MealioApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _tap(tester, 'open-register-button');
-      await tester.enterText(_key('register-email-field'), 'Alpha@example.com');
-      await tester.enterText(_key('register-password-field'), _password);
-      await _tap(tester, 'register-button');
-      expect(_key('verify-email-screen'), findsOneWidget);
-      expect(find.text('alpha@example.com'), findsOneWidget);
-      expect(_key('home-screen'), findsNothing);
-      expect(
-        tester.getTopLeft(_key('verify-email-use-code-button')).dy,
-        lessThan(tester.getTopLeft(_key('verify-email-continue-button')).dy),
-      );
-      await _tap(tester, 'verify-email-use-code-button');
-      expect(_key('verify-email-otp-request-button'), findsOneWidget);
-      // Merely opening the code option must not dispatch another email.
+      await signUp(tester, status: status);
+      if (phone) {
+        _expectCodeRequest(signedIn: false);
+      } else {
+        expect(_key('verify-email-resend-button'), findsOneWidget);
+        expect(_key('verify-email-use-code-button'), findsOneWidget);
+        expect(_key('verify-email-otp-request-button'), findsNothing);
+      }
       final request = adapter.requests.single;
-      expect(request.uri.toString(), '$_staging/api/v1/auth/register');
+      final path = alpha ? 'register' : 'registration-requests';
+      expect(request.uri.toString(), '$_staging/api/v1/auth/$path');
       expect(request.headers.containsKey('Authorization'), isFalse);
       expect(request.data, {
         'email': 'alpha@example.com',
@@ -144,6 +239,202 @@ void main() {
       expect(storage.writeCount + storage.refreshWriteCount, 0);
     });
   }
+
+  if (!phone) return;
+
+  testWidgets(
+    'one request opens a focused field and confirms once without login',
+    (tester) async {
+      await signUp(tester);
+      final pending = Completer<FakeHttpResponse>();
+      adapter.responseHandler = (_) => pending.future;
+      final request = _key('verify-email-otp-request-button');
+      await tester.ensureVisible(request);
+      await tester.pumpAndSettle();
+      await tester.tap(request);
+      await tester.tap(request);
+      // Run Dio's queued interceptors while the server response stays pending.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(adapter.requests, hasLength(2));
+      expect(
+        adapter.requests.last.path,
+        '/auth/email-verification/otp/request',
+      );
+      expect(adapter.requests.last.data, {'email': 'alpha@example.com'});
+      expect(_key('verify-email-otp-field'), findsNothing);
+      pending.complete(
+        const FakeHttpResponse(
+          statusCode: 202,
+          body: {},
+          headers: {
+            'Retry-After': ['60'],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      adapter.responseHandler = null;
+      final field = _key('verify-email-otp-field');
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      expect(_key('verify-email-use-link-button'), findsNothing);
+      expect(tester.widget<ButtonStyleButton>(request).onPressed, isNull);
+      await tester.enterText(field, '001234');
+      await tester.pumpAndSettle();
+      expect(adapter.requests, hasLength(2));
+      adapter.enqueue(const FakeHttpResponse(statusCode: 204, body: null));
+      await _tap(tester, 'verify-email-otp-confirm-button');
+      expect(
+        adapter.requests.last.path,
+        '/auth/email-verification/otp/confirm',
+      );
+      expect(adapter.requests.last.data, {
+        'email': 'alpha@example.com',
+        'code': '001234',
+      });
+      expect(field, findsNothing);
+      expect(_key('milo-success'), findsOneWidget);
+      await _tap(tester, 'verify-email-success-continue-button');
+      expect(_input(tester, 'login-email-field'), 'alpha@example.com');
+      expect(_input(tester, 'login-password-field'), isEmpty);
+      expect(adapter.requests, hasLength(3));
+      expect(storage.writeCount + storage.refreshWriteCount, 0);
+    },
+  );
+
+  testWidgets(
+    'back clears the code but preserves the resend delay and address',
+    (tester) async {
+      await signUp(tester);
+      adapter.enqueue(
+        const FakeHttpResponse(
+          statusCode: 202,
+          body: {},
+          headers: {
+            'Retry-After': ['37'],
+          },
+        ),
+      );
+      const request = 'verify-email-otp-request-button';
+      const field = 'verify-email-otp-field';
+      await _tap(tester, request);
+      await tester.enterText(_key(field), '000008');
+      await tester.pumpAndSettle();
+      await _tap(tester, 'verify-email-back-button');
+      _expectCodeRequest(signedIn: false);
+      expect(tester.widget<ButtonStyleButton>(_key(request)).onPressed, isNull);
+      await _tap(tester, 'verify-email-have-code-button');
+      expect(_input(tester, field), isEmpty);
+      expect(tester.widget<ButtonStyleButton>(_key(request)).onPressed, isNull);
+      await tester.pump(const Duration(seconds: 38));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ButtonStyleButton>(_key(request)).onPressed,
+        isNotNull,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _tap(tester, 'verify-email-edit-button');
+      expect(_input(tester, 'register-email-field'), 'alpha@example.com');
+      expect(_input(tester, 'register-password-field'), isEmpty);
+      expect(adapter.requests, hasLength(2));
+    },
+  );
+
+  testWidgets('a request limit leaves code entry available on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await signUp(tester);
+    adapter.enqueue(
+      const FakeHttpResponse(
+        statusCode: 429,
+        body: {},
+        headers: {
+          'Retry-After': ['45'],
+        },
+      ),
+    );
+    const request = 'verify-email-otp-request-button';
+    await _tap(tester, request);
+    expect(tester.widget<ButtonStyleButton>(_key(request)).onPressed, isNull);
+    await _tap(tester, 'verify-email-have-code-button');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    final field = _key('verify-email-otp-field');
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    expect(field.hitTestable(), findsOneWidget);
+    await tester.enterText(field, '002451');
+    await tester.pumpAndSettle();
+    expect(adapter.requests, hasLength(2));
+    adapter.enqueue(const FakeHttpResponse(statusCode: 400, body: {}));
+    await _tap(tester, 'verify-email-otp-confirm-button');
+    expect(_key('verify-email-otp-confirm-error'), findsOneWidget);
+    expect(adapter.requests.last.path, '/auth/email-verification/otp/confirm');
+    expect(adapter.requests, hasLength(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed request still lets a guest enter an existing code', (
+    tester,
+  ) async {
+    await signUp(tester);
+    adapter.enqueue(const FakeHttpResponse(statusCode: 503, body: {}));
+    await _tap(tester, 'verify-email-otp-request-button');
+    expect(_key('verify-email-otp-request-error'), findsOneWidget);
+    await _tap(tester, 'verify-email-have-code-button');
+    expect(_key('verify-email-otp-field'), findsOneWidget);
+    expect(_key('verify-email-otp-request-error'), findsNothing);
+    expect(adapter.requests, hasLength(2));
+  });
+
+  testWidgets('staging session waits for an updated verified profile', (
+    tester,
+  ) async {
+    adapter.enqueue(
+      const FakeHttpResponse(
+        statusCode: 200,
+        body: {..._account, if (!alpha) 'email_verification_required': true},
+      ),
+    );
+    await openApp(tester, signedIn: true);
+    expect(_key('verify-email-screen'), findsOneWidget);
+    _expectCodeRequest(signedIn: true);
+    expect(_key('home-screen'), findsNothing);
+    adapter.enqueue(
+      FakeHttpResponse(
+        statusCode: 200,
+        body: Map.of(_account)..['email_verified'] = true,
+      ),
+    );
+    await _tap(tester, 'verify-email-refresh-button');
+    await _tap(tester, 'verify-email-success-continue-button');
+    expect(_key('home-screen'), findsOneWidget);
+    expect(adapter.requests.map((r) => r.path), ['/auth/me', '/auth/me']);
+  });
+
+  if (!alpha) return;
+
+  testWidgets(
+    'legacy success without Retry-After debounces resends for one minute',
+    (tester) async {
+      await signUp(tester);
+      adapter.enqueue(const FakeHttpResponse(statusCode: 202, body: {}));
+      const request = 'verify-email-otp-request-button';
+      await _tap(tester, request);
+      await tester.pump(const Duration(seconds: 55));
+      expect(tester.widget<ButtonStyleButton>(_key(request)).onPressed, isNull);
+      await tester.pump(const Duration(seconds: 6));
+      expect(
+        tester.widget<ButtonStyleButton>(_key(request)).onPressed,
+        isNotNull,
+      );
+      expect(adapter.requests, hasLength(2));
+    },
+  );
 
   test(
     'malformed legacy registration is rejected without using a session',
@@ -163,32 +454,6 @@ void main() {
       expect(storage.accessToken, 'test-only-access');
     },
   );
-
-  testWidgets('staging session waits for an updated verified profile', (
-    tester,
-  ) async {
-    storage = FakeSecureStorageService(accessToken: 'test-only-access');
-    adapter.enqueue(const FakeHttpResponse(statusCode: 200, body: _account));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repository())],
-        child: const MealioApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(_key('verify-email-screen'), findsOneWidget);
-    expect(_key('home-screen'), findsNothing);
-    adapter.enqueue(
-      FakeHttpResponse(
-        statusCode: 200,
-        body: Map.of(_account)..['email_verified'] = true,
-      ),
-    );
-    await _tap(tester, 'verify-email-refresh-button');
-    await _tap(tester, 'verify-email-success-continue-button');
-    expect(_key('home-screen'), findsOneWidget);
-    expect(adapter.requests.map((r) => r.path), ['/auth/me', '/auth/me']);
-  });
 
   test(
     'staging login gates a profile even when the legacy flag is false',

@@ -14,9 +14,20 @@ class AppConfig {
 
   // Temporary opt-in for the internal APK while staging still serves the
   // 201/409 signup contract. Never infer this mode from an HTTP failure.
-  static const stagingAlpha =
-      bool.fromEnvironment('TARELINO_STAGING_ALPHA') &&
+  static const _stagingOrigin =
       _configuredApiOrigin == 'https://backend-staging-362e.up.railway.app';
+  static const stagingAlpha =
+      _stagingOrigin && bool.fromEnvironment('TARELINO_STAGING_ALPHA');
+
+  // Neither phone package has an Android App Links association yet. Keep
+  // delivery UX independent of the legacy/new registration API selection.
+  static const codeOnlyAlpha =
+      stagingAlpha ||
+      (_stagingOrigin && bool.fromEnvironment('TARELINO_PHONE_ALPHA'));
+
+  // Legacy verification and both reset APIs silently skip dispatch for
+  // one minute after a code request. This is only a local resend hint.
+  static const int alphaResendSeconds = 60;
 
   String get apiV2BaseUrl =>
       apiBaseUrl.replaceFirst(RegExp(r'/api/v1$'), '/api/v2');

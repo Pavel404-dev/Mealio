@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
 import 'auth_controller.dart';
 import 'recovery_page.dart';
+import 'retry_countdown.dart';
 import 'tarelino_header.dart';
 
 class PasswordResetOtpScreen extends StatefulWidget {
@@ -48,8 +50,11 @@ enum _Step { code, password, complete }
 class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final RegExp _otpPattern = RegExp(r'^[0-9]{6}$');
-  String get _requestSuccessMessage => context.l10n.resetCodeSent;
+  String get _requestSuccessMessage => AppConfig.codeOnlyAlpha
+      ? context.l10n.alphaCodeRequested
+      : context.l10n.resetCodeSent;
 
+  final _resendDelay = RetryCountdown();
   final _scroll = ScrollController(keepScrollOffset: false);
   final _codeForm = GlobalKey<FormState>();
   final _passwordForm = GlobalKey<FormState>();
@@ -80,6 +85,12 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
   @override
   void initState() {
     super.initState();
+    // In a phone build the only route with an address is reached after
+    // accepting a reset request. Keep the existing code usable meanwhile.
+    if (AppConfig.codeOnlyAlpha && _normalizedEmail != null) {
+      _resendDelay.start(AppConfig.alphaResendSeconds);
+    }
+    _resendDelay.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _normalizedEmail != null) {
         _otpFocusNode.requestFocus();
@@ -92,6 +103,7 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
     _otpController.clear();
     _passwordController.clear();
     _confirmPasswordController.clear();
+    _resendDelay.dispose();
     _scroll.dispose();
     _otpController.dispose();
     _passwordController.dispose();
@@ -151,7 +163,10 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
 
   Future<void> _requestOtp() async {
     final email = _normalizedEmail;
-    if (email == null || _operationInProgress || _step != _Step.code) {
+    if (email == null ||
+        _operationInProgress ||
+        _resendDelay.active ||
+        _step != _Step.code) {
       return;
     }
 
@@ -171,6 +186,9 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         return;
       }
 
+      if (AppConfig.codeOnlyAlpha) {
+        _resendDelay.start(AppConfig.alphaResendSeconds);
+      }
       _otpController.clear();
       setState(() {
         _isRequestingOtp = false;
@@ -182,9 +200,10 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         return;
       }
 
+      _resendDelay.start(failure.retryAfterSeconds);
       setState(() {
         _isRequestingOtp = false;
-        _requestFailure = failure;
+        _requestFailure = _resendDelay.active ? null : failure;
       });
     } catch (_) {
       if (!mounted) {
@@ -304,7 +323,9 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
       scrollController: _scroll,
       interceptBack: true,
       title: l.resetWithCode,
-      subtitle: l.resetWithCodeDescription,
+      subtitle: AppConfig.codeOnlyAlpha
+          ? l.alphaCodeEntry
+          : l.resetWithCodeDescription,
       pose: MiloPose.code,
       formKey: _codeForm,
       busy: _operationInProgress,
@@ -391,9 +412,13 @@ class _PasswordResetOtpScreenState extends ConsumerState<_OtpAttempt> {
         const SizedBox(height: 8),
         TextButton(
           key: const Key('password-reset-otp-resend-button'),
-          onPressed: _operationInProgress ? null : _requestOtp,
+          onPressed: _operationInProgress || _resendDelay.active
+              ? null
+              : _requestOtp,
           child: ActionCaption(
-            label: l.resendCode,
+            label: _resendDelay.active
+                ? l.verificationResendIn(_resendDelay.seconds)
+                : l.resendCode,
             pending: l.sending,
             busy: _isRequestingOtp,
             progressKey: const Key('password-reset-otp-resend-loading'),

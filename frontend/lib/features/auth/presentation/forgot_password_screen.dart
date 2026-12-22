@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../data/auth_repository.dart';
@@ -172,7 +173,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return RecoveryPage(
       screenKey: const Key('forgot-password-screen'),
       title: _isComplete ? l.checkEmail : l.forgotPassword,
-      subtitle: _isComplete ? _successMessage : l.forgotPasswordDescription,
+      subtitle: _isComplete
+          ? _successMessage
+          : AppConfig.codeOnlyAlpha
+          ? l.resetCodePrompt
+          : l.forgotPasswordDescription,
       subtitleKey: _isComplete
           ? const Key('forgot-password-success-message')
           : null,
@@ -221,17 +226,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             busy: _isSubmitting && !_isSendingLink,
             progressKey: const Key('forgot-password-loading-indicator'),
           ),
-          const SizedBox(height: 10),
-          TextButton(
-            key: const Key('forgot-password-link-button'),
-            onPressed: _isSubmitting ? null : _sendResetLink,
-            child: ActionCaption(
-              busy: _isSubmitting && _isSendingLink,
-              label: l.sendResetLink,
-              pending: l.sending,
-              progressKey: const Key('forgot-password-link-loading-indicator'),
+          if (!AppConfig.codeOnlyAlpha) ...[
+            const SizedBox(height: 10),
+            TextButton(
+              key: const Key('forgot-password-link-button'),
+              onPressed: _isSubmitting ? null : _sendResetLink,
+              child: ActionCaption(
+                busy: _isSubmitting && _isSendingLink,
+                label: l.sendResetLink,
+                pending: l.sending,
+                progressKey: const Key(
+                  'forgot-password-link-loading-indicator',
+                ),
+              ),
             ),
-          ),
+          ],
         ] else ...[
           AuthSubmit(
             label: l.backToLogin,

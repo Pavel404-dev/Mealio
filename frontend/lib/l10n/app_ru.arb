@@ -443,9 +443,42 @@
   "@verificationEmail": {
     "description": "verificationEmail"
   },
-  "verificationCodeFirst": "Запросите шестизначный код на следующем экране. Он придёт отдельным письмом.",
+  "verificationPrompt": "Подтвердите почту",
+  "@verificationPrompt": {
+    "description": "Title before explicitly asking for a code."
+  },
+  "verificationCodeFirst": "Запросите код из шести цифр, чтобы подтвердить адрес.",
   "@verificationCodeFirst": {
-    "description": "Android staging instructions when links do not open the app."
+    "description": "Instructions for code-only staging builds."
+  },
+  "alphaCodeEntry": "Введите шесть цифр из последнего письма с кодом в Mailtrap.",
+  "@alphaCodeEntry": {
+    "description": "Where to find a code in the internal sandbox."
+  },
+  "alphaCodeRequested": "Код запрошен.",
+  "@alphaCodeRequested": {
+    "description": "Acknowledgment only, delivery is not guaranteed."
+  },
+  "alreadyHaveCode": "У меня уже есть код",
+  "@alreadyHaveCode": {
+    "description": "Open code input without sending a new code."
+  },
+  "registrationRetryCode": "Не удалось проверить, завершилась ли регистрация. Проверьте соединение и продолжите с тем же адресом.",
+  "@registrationRetryCode": {
+    "description": "Keep the address when a registration response was lost."
+  },
+  "resetCodePrompt": "Введите почту, чтобы получить код для смены пароля.",
+  "@resetCodePrompt": {
+    "description": "Code-only password reset instructions."
+  },
+  "verificationResendIn": "Повторный запрос через {seconds} с",
+  "@verificationResendIn": {
+    "description": "Countdown before another code can be requested.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "verificationInitialHint": "Нет письма? Проверьте папку «Спам» или запросите новую ссылку.",
   "@verificationInitialHint": {

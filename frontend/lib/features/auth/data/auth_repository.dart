@@ -497,6 +497,7 @@ class AuthRepository {
         (requestKind == _AuthRequestKind.registration ||
             requestKind == _AuthRequestKind.emailVerificationRequest ||
             requestKind == _AuthRequestKind.emailVerificationConfirm ||
+            requestKind == _AuthRequestKind.passwordResetOtpRequest ||
             requestKind == _AuthRequestKind.emailVerificationOtpRequest ||
             requestKind == _AuthRequestKind.emailVerificationOtpConfirm)) {
       return AuthFailure.rateLimited(
@@ -552,14 +553,9 @@ class AuthRepository {
       }
     }
 
-    if (requestKind == _AuthRequestKind.passwordResetOtpRequest) {
-      if (statusCode == 429) {
-        return AuthFailure.rateLimited();
-      }
-
-      if (statusCode != null) {
-        return AuthFailure.passwordResetOtpRequest();
-      }
+    if (requestKind == _AuthRequestKind.passwordResetOtpRequest &&
+        statusCode != null) {
+      return AuthFailure.passwordResetOtpRequest();
     }
 
     if (requestKind == _AuthRequestKind.passwordResetOtpConfirm) {

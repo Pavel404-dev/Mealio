@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/localization/l10n.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_failure.dart';
@@ -459,7 +460,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       _retry.active
                           ? l.authRetryAfter(_retry.seconds)
                           : uncertain
-                          ? l.registrationUncertain
+                          ? (AppConfig.codeOnlyAlpha
+                                ? l.registrationRetryCode
+                                : l.registrationUncertain)
                           : _failure!.localized(l),
                       key: const Key('register-error-message'),
                       style: theme.textTheme.bodyMedium!.copyWith(

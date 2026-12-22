@@ -79,7 +79,7 @@ class _VerificationFlow extends ConsumerStatefulWidget {
   ConsumerState<_VerificationFlow> createState() => _VerifyEmailScreenState();
 }
 
-enum _VerificationMode { link, otp }
+enum _VerificationMode { link, requestCode, otp }
 
 enum _ConfirmationStatus {
   idle,
@@ -131,7 +131,10 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
   AuthFailure? _otpRequestFailure;
   AuthFailure? _otpConfirmationFailure;
 
-  _VerificationMode _verificationMode = _VerificationMode.link;
+  static const _initialMode = AppConfig.codeOnlyAlpha
+      ? _VerificationMode.requestCode
+      : _VerificationMode.link;
+  _VerificationMode _verificationMode = _initialMode;
 
   late _ConfirmationStatus _confirmationStatus;
   AuthFailure? _confirmationFailure;
@@ -181,6 +184,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
   void _showOtpMode() {
     if (_verificationMode == _VerificationMode.otp ||
         _isResending ||
+        _isRequestingOtp ||
         _isRefreshingStatus) {
       return;
     }
@@ -191,9 +195,22 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
       _otpRequestFailure = null;
       _otpConfirmationFailure = null;
     });
+    if (AppConfig.codeOnlyAlpha) _focusCode();
   }
 
-  void _showLinkMode() {
+  void _focusCode() {
+    // The field is inserted by the next frame and may already have been
+    // dismissed or replaced when the request finishes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _verificationMode == _VerificationMode.otp &&
+          _otpFocusNode.context != null) {
+        _otpFocusNode.requestFocus();
+      }
+    });
+  }
+
+  void _leaveCodeEntry() {
     if (_isRequestingOtp || _isConfirmingOtp) {
       return;
     }
@@ -201,7 +218,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     _otpController.clear();
     _otpFocusNode.unfocus();
     setState(() {
-      _verificationMode = _VerificationMode.link;
+      _verificationMode = _initialMode;
       _otpRequestMessageVisible = false;
       _otpRequestFailure = null;
       _otpConfirmationFailure = null;
@@ -211,8 +228,9 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
   Future<void> _requestOtp(String email) async {
     if (_isRequestingOtp ||
         _isConfirmingOtp ||
+        _isRefreshingStatus ||
         _codeRequestDelay.active ||
-        _verificationMode != _VerificationMode.otp ||
+        _verificationMode == _VerificationMode.link ||
         _confirmationStatus != _ConfirmationStatus.idle) {
       return;
     }
@@ -232,15 +250,21 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
         return;
       }
 
-      _codeRequestDelay.start(retryAfter);
+      // The legacy staging route silently ignores resends for one minute
+      // and does not send Retry-After on 202. Prefer any server value.
+      _codeRequestDelay.start(
+        retryAfter ??
+            (AppConfig.stagingAlpha ? AppConfig.alphaResendSeconds : null),
+      );
       _otpController.clear();
       setState(() {
         _isRequestingOtp = false;
         _otpConfirmationFailure = null;
         _otpRequestMessageVisible = true;
         _requestedCode = true;
+        _verificationMode = _VerificationMode.otp;
       });
-      _otpFocusNode.requestFocus();
+      _focusCode();
     } on AuthFailure catch (failure) {
       if (!mounted) {
         return;
@@ -523,7 +547,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
   }
 
   Future<void> _refreshVerificationStatus() async {
-    if (_isRefreshingStatus || _isResending) {
+    if (_isRefreshingStatus || _isResending || _isRequestingOtp) {
       return;
     }
 
@@ -736,12 +760,13 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
       );
     }
     final l = context.l10n;
-    final busy = _isResending || _isRefreshingStatus;
+    final codeOnly = _verificationMode == _VerificationMode.requestCode;
+    final busy = _isResending || _isRefreshingStatus || _isRequestingOtp;
     return _buildShell(
       context,
       pose: MiloPose.mail,
-      title: l.checkEmail,
-      subtitle: AppConfig.stagingAlpha
+      title: codeOnly ? l.verificationPrompt : l.checkEmail,
+      subtitle: codeOnly
           ? l.verificationCodeFirst
           : _gated
           ? l.verificationRequiredDescription
@@ -753,28 +778,52 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
           isAuthenticated: isAuthenticated,
           busy: busy,
         ),
-        const SizedBox(height: 14),
-        if (_resendFailure != null)
-          _buildErrorMessage(
-            context,
-            key: const Key('verify-email-resend-error'),
-            message: _resendFailure!.localized(l),
-          )
-        else if (_resendMessageVisible)
-          _buildInfoMessage(
-            context,
-            key: const Key('verify-email-resend-success'),
-            icon: Icons.mark_email_read_outlined,
-            message: _resendSuccessMessage,
-          )
-        else
-          Text(
-            isAuthenticated
-                ? l.verificationInitialHint
-                : l.verificationReturning,
-            textAlign: TextAlign.center,
-            style: _muted,
+        if (codeOnly) ...[
+          if (_otpRequestFailure != null) ...[
+            const SizedBox(height: 14),
+            _requestError(context),
+          ],
+          const SizedBox(height: 22),
+          AuthSubmit(
+            buttonKey: const Key('verify-email-otp-request-button'),
+            onPressed: busy || _codeRequestDelay.active
+                ? null
+                : () => _requestOtp(email),
+            label: _requestLabel,
+            busy: _isRequestingOtp,
+            busyLabel: l.sending,
+            progressKey: const Key('verify-email-otp-request-loading'),
           ),
+          const SizedBox(height: 6),
+          TextButton(
+            key: const Key('verify-email-have-code-button'),
+            onPressed: busy ? null : _showOtpMode,
+            child: Text(l.alreadyHaveCode, textAlign: TextAlign.center),
+          ),
+        ] else ...[
+          const SizedBox(height: 14),
+          if (_resendFailure != null)
+            _buildErrorMessage(
+              context,
+              key: const Key('verify-email-resend-error'),
+              message: _resendFailure!.localized(l),
+            )
+          else if (_resendMessageVisible)
+            _buildInfoMessage(
+              context,
+              key: const Key('verify-email-resend-success'),
+              icon: Icons.mark_email_read_outlined,
+              message: _resendSuccessMessage,
+            )
+          else
+            Text(
+              isAuthenticated
+                  ? l.verificationInitialHint
+                  : l.verificationReturning,
+              textAlign: TextAlign.center,
+              style: _muted,
+            ),
+        ],
         if (_statusMessageVisible) ...[
           const SizedBox(height: 12),
           _buildInfoMessage(
@@ -792,57 +841,7 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
             message: _statusFailure!.localized(l),
           ),
         ],
-        const SizedBox(height: 22),
-        if (AppConfig.stagingAlpha)
-          AuthSubmit(
-            buttonKey: const Key('verify-email-use-code-button'),
-            onPressed: busy ? null : _showOtpMode,
-            label: l.verifyWithCode,
-          )
-        else if (isAuthenticated)
-          AuthSubmit(
-            buttonKey: const Key('verify-email-refresh-button'),
-            onPressed: busy ? null : _refreshVerificationStatus,
-            busy: _isRefreshingStatus,
-            busyLabel: l.authCheckingStatus,
-            progressKey: const Key('verify-email-refresh-loading'),
-            label: l.alreadyVerified,
-          )
-        else
-          AuthSubmit(
-            buttonKey: const Key('verify-email-continue-button'),
-            onPressed: busy ? null : () => _continue(isAuthenticated: false),
-            label: l.goToLogin,
-          ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          key: const Key('verify-email-resend-button'),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xffe6f1e9),
-            foregroundColor: spruce,
-            disabledForegroundColor: const Color(0xff496359),
-            textStyle: const TextStyle(
-              fontFamily: 'Onest',
-              fontFamilyFallback: ['OnestCyr', 'OnestExt'],
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          onPressed: busy || _resendDelay.active ? null : () => _resend(email),
-          icon: _isResending
-              ? _progress('verify-email-resend-loading')
-              : const Icon(Icons.refresh_rounded, size: 20),
-          label: Text(
-            _isResending
-                ? l.sending
-                : _resendDelay.active
-                ? l.authRetryAfter(_resendDelay.seconds)
-                : l.resendEmail,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (AppConfig.stagingAlpha)
+        if (codeOnly)
           TextButton(
             key: Key(
               isAuthenticated
@@ -854,20 +853,84 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
                 : isAuthenticated
                 ? _refreshVerificationStatus
                 : () => _continue(isAuthenticated: false),
-            child: ActionCaption(
-              label: isAuthenticated ? l.alreadyVerified : l.goToLogin,
-              pending: l.authCheckingStatus,
-              busy: _isRefreshingStatus,
-              progressKey: const Key('verify-email-refresh-loading'),
-            ),
+            child: isAuthenticated
+                ? ActionCaption(
+                    label: l.alreadyVerified,
+                    pending: l.authCheckingStatus,
+                    busy: _isRefreshingStatus,
+                    progressKey: const Key('verify-email-refresh-loading'),
+                  )
+                : Text.rich(
+                    TextSpan(
+                      text: '${l.existingAccount} ',
+                      style: _muted,
+                      children: [
+                        TextSpan(
+                          text: l.registrationSignIn,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: spruce,
+                          ),
+                        ),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
           )
-        else
+        else ...[
+          const SizedBox(height: 22),
+          if (isAuthenticated)
+            AuthSubmit(
+              buttonKey: const Key('verify-email-refresh-button'),
+              onPressed: busy ? null : _refreshVerificationStatus,
+              busy: _isRefreshingStatus,
+              busyLabel: l.authCheckingStatus,
+              progressKey: const Key('verify-email-refresh-loading'),
+              label: l.alreadyVerified,
+            )
+          else
+            AuthSubmit(
+              buttonKey: const Key('verify-email-continue-button'),
+              onPressed: busy ? null : () => _continue(isAuthenticated: false),
+              label: l.goToLogin,
+            ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('verify-email-resend-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xffe6f1e9),
+              foregroundColor: spruce,
+              disabledForegroundColor: const Color(0xff496359),
+              textStyle: const TextStyle(
+                fontFamily: 'Onest',
+                fontFamilyFallback: ['OnestCyr', 'OnestExt'],
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: busy || _resendDelay.active
+                ? null
+                : () => _resend(email),
+            icon: _isResending
+                ? _progress('verify-email-resend-loading')
+                : const Icon(Icons.refresh_rounded, size: 20),
+            label: Text(
+              _isResending
+                  ? l.sending
+                  : _resendDelay.active
+                  ? l.authRetryAfter(_resendDelay.seconds)
+                  : l.resendEmail,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 8),
           TextButton.icon(
             key: const Key('verify-email-use-code-button'),
             onPressed: busy ? null : _showOtpMode,
             icon: const Icon(Icons.pin_outlined, size: 21),
             label: Text(l.verifyWithCode, textAlign: TextAlign.center),
           ),
+        ],
         if (isAuthenticated && !_gated)
           TextButton(
             key: const Key('verify-email-continue-button'),
@@ -912,6 +975,20 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
     ),
   );
 
+  String get _requestLabel {
+    final l = context.l10n;
+    if (_codeRequestDelay.active) {
+      return l.verificationResendIn(_codeRequestDelay.seconds);
+    }
+    return _requestedCode ? l.resendMailCode : l.sendVerificationCode;
+  }
+
+  Widget _requestError(BuildContext context) => _buildErrorMessage(
+    context,
+    key: const Key('verify-email-otp-request-error'),
+    message: _otpRequestFailure!.localized(context.l10n),
+  );
+
   Widget _buildOtpPending(
     BuildContext context, {
     required String email,
@@ -928,7 +1005,9 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
       context,
       pose: MiloPose.code,
       title: l.mailCodeTitle,
-      subtitle: l.verifyCodeDescription,
+      subtitle: AppConfig.codeOnlyAlpha
+          ? l.alphaCodeEntry
+          : l.verifyCodeDescription,
       children: [
         _address(
           email,
@@ -936,46 +1015,46 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
           isAuthenticated: isAuthenticated,
           busy: busy,
         ),
-        const SizedBox(height: 6),
-        TextButton.icon(
-          key: const Key('verify-email-otp-request-button'),
-          style: !retry && !ready
-              ? TextButton.styleFrom(
-                  backgroundColor: spruce,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 16,
+        if (!AppConfig.codeOnlyAlpha) ...[
+          const SizedBox(height: 6),
+          TextButton.icon(
+            key: const Key('verify-email-otp-request-button'),
+            style: !retry && !ready
+                ? TextButton.styleFrom(
+                    backgroundColor: spruce,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 16,
+                    ),
+                  )
+                : null,
+            onPressed: busy || _codeRequestDelay.active
+                ? null
+                : () => _requestOtp(email),
+            icon: _isRequestingOtp
+                ? _progress('verify-email-otp-request-loading')
+                : Icon(
+                    retry ? Icons.refresh_rounded : Icons.send_outlined,
+                    size: 19,
                   ),
-                )
-              : null,
-          onPressed: busy || _codeRequestDelay.active
-              ? null
-              : () => _requestOtp(email),
-          icon: _isRequestingOtp
-              ? _progress('verify-email-otp-request-loading')
-              : Icon(
-                  retry ? Icons.refresh_rounded : Icons.send_outlined,
-                  size: 19,
-                ),
-          label: Text(
-            _isRequestingOtp
-                ? l.sending
-                : _codeRequestDelay.active
-                ? l.authRetryAfter(_codeRequestDelay.seconds)
-                : retry
-                ? l.resendMailCode
-                : l.sendVerificationCode,
-            textAlign: TextAlign.center,
+            label: Text(
+              _isRequestingOtp
+                  ? l.sending
+                  : _codeRequestDelay.active
+                  ? l.authRetryAfter(_codeRequestDelay.seconds)
+                  : retry
+                  ? l.resendMailCode
+                  : l.sendVerificationCode,
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
+        ],
         if (_otpRequestFailure != null)
-          _buildErrorMessage(
-            context,
-            key: const Key('verify-email-otp-request-error'),
-            message: _otpRequestFailure!.localized(l),
-          )
-        else if (_otpRequestMessageVisible && _otpConfirmationFailure == null)
+          _requestError(context)
+        else if (!AppConfig.codeOnlyAlpha &&
+            _otpRequestMessageVisible &&
+            _otpConfirmationFailure == null)
           _buildInfoMessage(
             context,
             key: const Key('verify-email-otp-request-success'),
@@ -1006,11 +1085,25 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
               : l.confirmCode,
         ),
         const SizedBox(height: 6),
-        TextButton(
-          key: const Key('verify-email-use-link-button'),
-          onPressed: busy ? null : _showLinkMode,
-          child: Text(l.useVerificationLink, textAlign: TextAlign.center),
-        ),
+        if (AppConfig.codeOnlyAlpha)
+          TextButton(
+            key: const Key('verify-email-otp-request-button'),
+            onPressed: busy || _codeRequestDelay.active
+                ? null
+                : () => _requestOtp(email),
+            child: ActionCaption(
+              label: _requestLabel,
+              pending: l.sending,
+              busy: _isRequestingOtp,
+              progressKey: const Key('verify-email-otp-request-loading'),
+            ),
+          )
+        else
+          TextButton(
+            key: const Key('verify-email-use-link-button'),
+            onPressed: busy ? null : _leaveCodeEntry,
+            child: Text(l.useVerificationLink, textAlign: TextAlign.center),
+          ),
       ],
     );
   }
@@ -1442,14 +1535,14 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
             .clamp(138.0, celebrating ? 342.0 : 304.0);
     final gap = media.size.width < 360 ? 18.0 : 26.0;
     final back = coding
-        ? _showLinkMode
+        ? _leaveCodeEntry
         : () => _continue(isAuthenticated: loggedIn);
     return Theme(
       data: theme,
       child: PopScope(
         canPop: !coding && !busy && !_gated,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && coding && !busy) _showLinkMode();
+          if (!didPop && coding && !busy) _leaveCodeEntry();
         },
         child: Scaffold(
           key: const Key('verify-email-screen'),
@@ -1471,7 +1564,9 @@ class _VerifyEmailScreenState extends ConsumerState<_VerificationFlow> {
                     backKey: const Key('verify-email-back-button'),
                     hideBack: celebrating || (_gated && !coding),
                     backLabel: coding
-                        ? l.useVerificationLink
+                        ? (AppConfig.codeOnlyAlpha
+                              ? l.back
+                              : l.useVerificationLink)
                         : loggedIn
                         ? l.continueToMealio
                         : l.backToLogin,

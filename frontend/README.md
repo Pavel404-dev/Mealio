@@ -160,7 +160,7 @@ Authentication details:
 - The form collects an email address and one 15–128 character password. It preserves spaces in the password. Sign-in remains compatible with existing passwords.
 - `POST /auth/registration-requests` accepts a valid request with HTTP 202. It returns neither the profile nor tokens. A new signup and a duplicate address share the same response. Never fall back to the deprecated endpoint.
 - After an uncertain response, the user can retry with the same input. A duplicate request keeps the original password and link. It sends no extra email. To correct a typo, return to registration and submit the corrected address as a separate signup.
-- The link is the first option. Opening the code screen, restoring a session or reconnecting never requests another message. Email delivery depends on the provider.
+- Standard builds offer a link first. Internal phone builds use the code flow below. Opening the code screen, restoring a session or reconnecting never requests another message. Email delivery depends on the provider.
 - `GET /auth/me` supplies both `email_verified` and `email_verification_required`. Only the latter restricts access. Existing users retain their previous access. A protected request that receives 403 with `email_verification_required` takes the user to verification without replaying the operation.
 - Deploy the [matching API and migration](../backend/README.md#registration-rollout) before enabling this client. The old backend lacks the new endpoint.
 - `POST /auth/email-verification/request` is used only for manual resend and keeps enumeration-resistant backend semantics.
@@ -229,6 +229,18 @@ with `--dart-define=TARELINO_PHONE_ALPHA=true`. This preserves the same Android
 application ID and selects the standard `/auth/registration-requests` contract.
 The two flags are mutually exclusive. Verify against the matching API before
 retiring the old build. Changing the package name would install a second app.
+
+Both phone modes use codes for verification and password recovery while app
+links are unavailable. Staging sends mail to Mailtrap Sandbox. A registration
+can still produce a link email on the server. Tap **Request a code** for the
+separate six-digit email or **I already have a code** to enter one without a
+new request. Neither button signs the user in. After confirmation, a signed-out
+user returns to login with the address filled in.
+
+The UI respects Retry-After on verification requests. Successful legacy
+verification and password recovery requests without a delay use a one-minute
+resend pause matching the staging default. Code entry stays available during
+the pause. Always test with a synthetic address.
 
 For an in-place Alpha update set a higher `--build-number` and sign with the
 same internal key. Do not commit keys or APKs. The CI QA key is separate.
