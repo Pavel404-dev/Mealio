@@ -8,10 +8,15 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../home/presentation/collection_page.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_style.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../home/presentation/day_shortcuts.dart';
+import '../../starter/domain/starter_recipe.dart';
+import '../../starter/presentation/starter_art.dart';
+import '../../starter/presentation/starter_labels.dart';
 import '../../starter/presentation/starter_widgets.dart';
 import '../data/recipe_repository.dart';
 import '../domain/recipe.dart';
@@ -132,13 +137,17 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
       itemBuilder: (context, index) {
         if (index < _controller.items.length) {
           final recipe = _controller.items[index];
-          return _RecipeCard(
-            recipe: recipe,
-            onTap: widget.selectRecipe
-                ? () => context.pop(recipe)
-                : () => context.push(
-                    '/recipes/${Uri.encodeComponent(recipe.id)}',
-                  ),
+          return Arrive(
+            key: ValueKey(recipe.id),
+            delay: index.clamp(0, 3) * 27,
+            child: _RecipeCard(
+              recipe: recipe,
+              onTap: widget.selectRecipe
+                  ? () => context.pop(recipe)
+                  : () => context.push(
+                      '/recipes/${Uri.encodeComponent(recipe.id)}',
+                    ),
+            ),
           );
         }
         return Padding(
@@ -194,32 +203,56 @@ class _RecipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      key: Key('recipe-${recipe.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      recipe.title,
-                      style: dayType(21, weight: FontWeight.w700),
+    final known = StarterRecipe.values
+        .where((r) => r.title(context.l10n) == recipe.title)
+        .firstOrNull;
+    return PressFeedback(
+      depth: .017,
+      child: Card(
+        key: Key('recipe-${recipe.id}'),
+        margin: const EdgeInsets.only(bottom: 12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (MediaQuery.textScalerOf(context).scale(16) <= 22) ...[
+                      ExcludeSemantics(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: SizedBox.square(
+                            dimension: 61,
+                            child: known == null
+                                ? const ToolArt(
+                                    DayShortcut.recipes,
+                                    size: 61,
+                                    badge: true,
+                                  )
+                                : StarterArt.dish(known),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                    ],
+                    Expanded(
+                      child: Text(
+                        recipe.title,
+                        style: dayType(18, weight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right_rounded, color: dayLeaf),
-                ],
-              ),
-              const SizedBox(height: 8),
-              RecipeNutritionSummary(recipe: recipe),
-            ],
+                    const SizedBox(width: 8),
+                    const Icon(Icons.chevron_right_rounded, color: dayLeaf),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                RecipeNutritionSummary(recipe: recipe, compact: true),
+              ],
+            ),
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/amount_presets.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../home/presentation/collection_page.dart';
 import '../data/pantry_repository.dart';
@@ -265,8 +266,17 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
                   decoration: InputDecoration(
                     labelText: context.l10n.quantityLabel,
                     hintText: context.l10n.quantityHint,
-                    prefixIcon: Icon(Icons.scale_outlined),
+                    prefixIcon: const Icon(Icons.scale_outlined),
                   ),
+                ),
+                const SizedBox(height: 6),
+                AmountPresets(
+                  controller: _quantityController,
+                  enabled: !_isInteractionLocked,
+                  onSelected: () {
+                    _formKey.currentState?.validate();
+                    if (_failure != null) setState(() => _failure = null);
+                  },
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
@@ -276,7 +286,7 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
                   label: Text(
                     _expiresAt == null
                         ? context.l10n.expiryOptional
-                        : formatStockDate(_expiresAt!),
+                        : formatStockDate(_expiresAt!, context.l10n.localeName),
                   ),
                 ),
                 if (_expiresAt != null)
@@ -314,6 +324,9 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
                 TextButton.icon(
                   key: const Key('edit-pantry-delete-button'),
                   onPressed: _isInteractionLocked ? null : _confirmDelete,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
                   icon: const Icon(Icons.delete_outline),
                   label: Text(context.l10n.deleteFromPantry),
                 ),

@@ -50,6 +50,39 @@ void main() {
     await tester.tap(submit);
   }
 
+  testWidgets('weight shortcuts only prefill the editable amount', (
+    tester,
+  ) async {
+    final repository = _FakePantryRepository(
+      searchHandler: (_) async => [oats],
+      createHandler:
+          ({required ingredientId, required quantityG, expiresAt}) async {
+            throw PantryFailure.createBackend();
+          },
+    );
+    await tester.pumpWidget(createScreen(repository));
+    await tester.pumpAndSettle();
+    final shortcut = find.byKey(const Key('amount-preset-200'));
+    expect(shortcut, findsNothing);
+    await tester.tap(find.byKey(Key('ingredient-result-${oats.id}')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(shortcut);
+    await tester.tap(shortcut);
+    await tester.pumpAndSettle();
+
+    final field = find.byKey(const Key('pantry-quantity-field'));
+    expect(tester.widget<TextFormField>(field).controller!.text, '200');
+    expect(tester.widget<ChoiceChip>(shortcut).selected, isTrue);
+    expect(repository.createCalls, 0);
+    await tester.enterText(field, '75,5');
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(shortcut).selected, isFalse);
+    await tapSubmit(tester);
+    await tester.pumpAndSettle();
+    expect(repository.createCalls, 1);
+    expect(repository.lastQuantity, '75.5');
+  });
+
   testWidgets(
     'a translated alias selects the original catalogue ID and a new search clears it',
     (tester) async {

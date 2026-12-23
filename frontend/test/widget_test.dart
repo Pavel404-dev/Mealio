@@ -566,7 +566,7 @@ void main() {
           ?.text,
       '700',
     );
-    expect(find.text('2026-12-03'), findsOneWidget);
+    expect(find.text('Dec 3, 2026'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('edit-pantry-save-button')));
     await tester.pumpAndSettle();
@@ -640,7 +640,7 @@ void main() {
             ?.text,
         '700',
       );
-      expect(find.text('2026-12-03'), findsOneWidget);
+      expect(find.text('Dec 3, 2026'), findsOneWidget);
       expect(find.byKey(const Key('edit-pantry-error-message')), findsNothing);
       expect(pantryRepository.updateCalls, 1);
       expect(tester.takeException(), isNull);

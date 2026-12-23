@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../domain/starter_recipe.dart';
@@ -24,6 +26,32 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
   int _servings = 1;
   int _step = -1;
   final _clock = CookingTimer();
+  final _prepared = <Product>{};
+  void _toggle(Product item) {
+    setState(() {
+      if (!_prepared.add(item)) _prepared.remove(item);
+    });
+  }
+
+  void _resize(int delta) {
+    final next = (_servings + delta).clamp(1, 6);
+    if (_servings == next) return;
+    setState(() {
+      _servings = next;
+      _prepared.clear();
+    });
+  }
+
+  @override
+  void didUpdateWidget(StarterDetail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.recipe != widget.recipe) {
+      _step = -1;
+      _servings = 1;
+      _prepared.clear();
+      _clock.reset();
+    }
+  }
 
   @override
   void dispose() {
@@ -110,6 +138,8 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                           recipe: recipe,
                           step: _step,
                           servings: _servings,
+                          prepared: _prepared,
+                          toggle: _toggle,
                           back: _back,
                           close: _leaveCooking,
                           clock: _clock,
@@ -218,10 +248,7 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                             tooltip: l.starterLess,
                             onPressed: _servings == 1
                                 ? null
-                                : () => setState(
-                                    () =>
-                                        _servings = (_servings - 1).clamp(1, 6),
-                                  ),
+                                : () => _resize(-1),
                             icon: const Icon(Icons.remove_rounded, size: 20),
                           ),
                           Flexible(
@@ -240,12 +267,7 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                               tooltip: l.starterMore,
                               onPressed: _servings == 6
                                   ? null
-                                  : () => setState(
-                                      () => _servings = (_servings + 1).clamp(
-                                        1,
-                                        6,
-                                      ),
-                                    ),
+                                  : () => _resize(1),
                               icon: const Icon(Icons.add_rounded, size: 20),
                             ),
                           ),
@@ -255,12 +277,28 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                Semantics(
-                  header: true,
-                  child: Text(l.recipeIngredients, style: starterType(21)),
+                Row(
+                  spacing: 10,
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          l.recipeIngredients,
+                          style: starterType(21),
+                        ),
+                      ),
+                    ),
+                    _Count(_prepared.length, recipe.ingredients.length),
+                  ],
                 ),
-                const SizedBox(height: 9),
-                _Ingredients(recipe: recipe, servings: _servings),
+                const SizedBox(height: 10),
+                _Ingredients(
+                  recipe: recipe,
+                  servings: _servings,
+                  prepared: _prepared,
+                  toggle: _toggle,
+                ),
                 const SizedBox(height: 22),
                 Semantics(
                   header: true,
@@ -304,61 +342,136 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
   }
 }
 
+class _Count extends StatelessWidget {
+  const _Count(this.prepared, this.total);
+  final int prepared, total;
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: motionTime(context, 210),
+    decoration: BoxDecoration(
+      color: prepared == total ? spruce : paleMint,
+      borderRadius: BorderRadius.circular(15),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    child: Text(
+      '$prepared/$total',
+      style: starterType(14, color: prepared == total ? Colors.white : spruce),
+    ),
+  );
+}
+
 class _Ingredients extends StatelessWidget {
-  const _Ingredients({required this.recipe, required this.servings});
+  const _Ingredients({
+    required this.recipe,
+    required this.servings,
+    required this.prepared,
+    required this.toggle,
+  });
   final StarterRecipe recipe;
   final int servings;
+  final Set<Product> prepared;
+  final ValueChanged<Product> toggle;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    spacing: 6,
+    children: [
+      for (final portion in recipe.ingredients) _row(context, portion),
+    ],
+  );
+  Widget _row(BuildContext context, Portion portion) {
     final l = context.l10n;
-    return Column(
-      children: [
-        for (final portion in recipe.ingredients)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: mintBorder)),
-            ),
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: 40,
-                  child: StarterArt.product(portion.product),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final name = Text(
-                        portion.product.fullLabel(l),
-                        style: starterType(16, weight: FontWeight.w500),
-                      );
-                      final quantity = Text(
-                        portion.quantity(l, servings),
-                        key: Key('amount-${portion.product.name}'),
-                        style: starterType(16),
-                      );
-                      if (box.maxWidth <
-                          MediaQuery.textScalerOf(context).scale(16) * 13.5) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [name, const SizedBox(height: 4), quantity],
-                        );
-                      }
-                      return Row(
-                        children: [
-                          Expanded(child: name),
-                          const SizedBox(width: 12),
-                          quantity,
-                        ],
-                      );
-                    },
+    final item = portion.product;
+    final title = item.fullLabel(l);
+    final amount = portion.quantity(l, servings);
+    final checked = prepared.contains(item);
+    final duration = motionTime(context, 200);
+    return Semantics(
+      checked: checked,
+      onTap: () => toggle(item),
+      label: '$title · $amount',
+      excludeSemantics: true,
+      child: PressFeedback(
+        depth: .017,
+        child: Material(
+          color: checked ? paleMint : const Color(0xfff4f6f1),
+          animationDuration: duration,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('prepare-${item.name}'),
+            onTap: () => toggle(item),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 9, 13, 9),
+              child: Row(
+                spacing: 11,
+                children: [
+                  SizedBox.square(
+                    dimension: 41,
+                    child: StarterArt.product(item),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final name = Text(
+                          title,
+                          style: starterType(16, weight: FontWeight.w500),
+                        );
+                        final quantity = Text(
+                          amount,
+                          key: Key('amount-${item.name}'),
+                          style: starterType(16, color: spruce),
+                        );
+                        if (box.maxWidth <
+                            MediaQuery.textScalerOf(context).scale(16) * 11.6) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 4,
+                            children: [name, quantity],
+                          );
+                        }
+                        return Row(
+                          spacing: 7,
+                          children: [
+                            Expanded(child: name),
+                            Flexible(child: quantity),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  SelectionSpark(
+                    selected: checked,
+                    color: spruce,
+                    child: AnimatedContainer(
+                      duration: duration,
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: checked ? spruce : Colors.white,
+                        border: Border.all(
+                          width: 1.55,
+                          color: checked ? spruce : const Color(0xff829f91),
+                        ),
+                      ),
+                      child: AnimatedScale(
+                        scale: checked ? 1 : 0,
+                        duration: duration,
+                        curve: Curves.easeOutBack,
+                        child: const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 17,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
@@ -369,6 +482,8 @@ class _CookingStep extends StatelessWidget {
     required this.recipe,
     required this.step,
     required this.servings,
+    required this.prepared,
+    required this.toggle,
     required this.back,
     required this.close,
     required this.clock,
@@ -376,6 +491,8 @@ class _CookingStep extends StatelessWidget {
   final StarterRecipe recipe;
   final int step;
   final int servings;
+  final Set<Product> prepared;
+  final ValueChanged<Product> toggle;
   final VoidCallback back;
   final VoidCallback close;
   final CookingTimer clock;
@@ -457,54 +574,61 @@ class _CookingStep extends StatelessWidget {
                         ),
                       ),
                     ] else ...[
-                      Row(
-                        children: [
-                          ClipRRect(
-                            key: const Key('step-dish'),
-                            borderRadius: BorderRadius.circular(20),
-                            child: SizedBox.square(
-                              dimension: 68,
-                              child: StarterArt.dish(recipe),
-                            ),
-                          ),
-                          const SizedBox(width: 13),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(recipe.title(l), style: starterType(18)),
-                                const SizedBox(height: 6),
-                                Text(
-                                  l.recipeServings(servings),
-                                  style: starterType(
-                                    15,
-                                    color: softInk,
-                                    weight: FontWeight.w500,
+                      TarelinoPanel(
+                        dark: true,
+                        radius: 24,
+                        child: Padding(
+                          padding: const EdgeInsets.all(15),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  ClipRRect(
+                                    key: const Key('step-dish'),
+                                    borderRadius: BorderRadius.circular(18),
+                                    child: SizedBox.square(
+                                      dimension: 65,
+                                      child: StarterArt.dish(recipe),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 34),
-                      Row(
-                        children: [
-                          for (int i = 0; i < steps.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 7),
-                            Expanded(
-                              child: Container(
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(5),
-                                  color: i <= step ? spruce : paleMint,
-                                ),
+                                  const SizedBox(width: 13),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      spacing: 6,
+                                      children: [
+                                        Text(
+                                          recipe.title(l),
+                                          style: starterType(
+                                            18,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        Text(
+                                          l.recipeServings(servings),
+                                          style: starterType(
+                                            15,
+                                            color: paleMint,
+                                            weight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ],
+                              const SizedBox(height: 16),
+                              StepSegments(
+                                step: step,
+                                count: steps.length,
+                                dark: true,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 22),
                       Semantics(
                         liveRegion: true,
                         header: true,
@@ -513,13 +637,17 @@ class _CookingStep extends StatelessWidget {
                           style: starterType(17, color: spruce),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        steps[step],
-                        style: starterType(
-                          23,
-                          weight: FontWeight.w600,
-                          height: 1.36,
+                      const SizedBox(height: 10),
+                      Arrive(
+                        key: ValueKey(step),
+                        offset: const Offset(11, 0),
+                        child: Text(
+                          steps[step],
+                          style: starterType(
+                            23,
+                            weight: FontWeight.w600,
+                            height: 1.36,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -536,7 +664,12 @@ class _CookingStep extends StatelessWidget {
                           style: starterType(17),
                         ),
                         children: [
-                          _Ingredients(recipe: recipe, servings: servings),
+                          _Ingredients(
+                            recipe: recipe,
+                            servings: servings,
+                            prepared: prepared,
+                            toggle: toggle,
+                          ),
                         ],
                       ),
                     ],

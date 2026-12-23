@@ -1,12 +1,11 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
-import '../../auth/presentation/tarelino_header.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../starter/presentation/starter_widgets.dart';
 
 const dayPaper = AppColors.cream;
@@ -50,203 +49,6 @@ String dayNumber(BuildContext context, num value, {int decimals = 2}) =>
     (NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     )..maximumFractionDigits = decimals).format(value);
-
-enum DayTab { today, plan, add, diary, more }
-
-class DayDock extends StatelessWidget {
-  const DayDock({super.key, required this.tab, required this.onTap});
-  final DayTab tab;
-  final ValueChanged<DayTab> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final labels = [
-      l.dayToday,
-      l.dayPlan,
-      l.dayAddEntry,
-      l.dayDiary,
-      l.dayMore,
-    ];
-    const icons = [
-      CupertinoIcons.house,
-      CupertinoIcons.calendar,
-      CupertinoIcons.plus,
-      CupertinoIcons.book,
-      CupertinoIcons.square_grid_2x2,
-    ];
-    final narrow = MediaQuery.sizeOf(context).width < 360;
-    return SafeArea(
-      minimum: EdgeInsets.fromLTRB(narrow ? 5 : 10, 3, narrow ? 5 : 10, 10),
-      top: false,
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 580),
-          child: DecoratedBox(
-            decoration: dayPanel(radius: 32).copyWith(
-              border: Border.all(color: dayLine),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x24152e27),
-                  blurRadius: 24,
-                  offset: Offset(0, 6),
-                  spreadRadius: -9,
-                ),
-                BoxShadow(
-                  color: Color(0x0b152e27),
-                  blurRadius: 18,
-                  offset: Offset(0, -6),
-                  spreadRadius: -7,
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 1),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: AnimatedAlign(
-                      duration: starterMotion(context, 315),
-                      curve: dayEase,
-                      alignment: Alignment(tab.index / 2 - 1, 0),
-                      child: FractionallySizedBox(
-                        widthFactor: .2,
-                        heightFactor: 1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(26),
-                            color: dayMint,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      for (final item in DayTab.values)
-                        Expanded(
-                          child: Semantics(
-                            identifier: 'nav-${item.name}',
-                            label: labels[item.index],
-                            button: true,
-                            selected: tab == item,
-                            excludeSemantics: true,
-                            onTap: () => onTap(item),
-                            child: PressFeedback(
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: InkWell(
-                                  key: Key('nav-${item.name}'),
-                                  borderRadius: BorderRadius.circular(24),
-                                  onTap: () {
-                                    if (!MediaQuery.disableAnimationsOf(
-                                      context,
-                                    )) {
-                                      HapticFeedback.selectionClick();
-                                    }
-                                    onTap(item);
-                                  },
-                                  child: item == DayTab.add
-                                      ? Center(
-                                          heightFactor: 1,
-                                          child: Container(
-                                            width: narrow ? 48 : 52,
-                                            height: narrow ? 48 : 52,
-                                            decoration: const BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              gradient: RadialGradient(
-                                                center: Alignment(-.32, -.8),
-                                                radius: 1.04,
-                                                colors: [
-                                                  Color(0xffffd59c),
-                                                  Color(0xffffb36a),
-                                                  Color(0xffff9051),
-                                                ],
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Color(0x60e9813c),
-                                                  blurRadius: 15,
-                                                  offset: Offset(0, 6),
-                                                  spreadRadius: -4,
-                                                ),
-                                              ],
-                                            ),
-                                            child: const Icon(
-                                              Icons.add_rounded,
-                                              size: 29,
-                                              color: Color(0xff442410),
-                                            ),
-                                          ),
-                                        )
-                                      : ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minHeight: 55,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 5,
-                                              horizontal: 2,
-                                            ),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                AnimatedScale(
-                                                  scale: tab == item ? 1.08 : 1,
-                                                  duration: starterMotion(
-                                                    context,
-                                                  ),
-                                                  curve: Curves.easeOutBack,
-                                                  child: Icon(
-                                                    icons[item.index],
-                                                    size: 22,
-                                                    color: tab == item
-                                                        ? dayLeaf
-                                                        : dayMuted,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Text(
-                                                    labels[item.index],
-                                                    textAlign: TextAlign.center,
-                                                    style: dayType(
-                                                      narrow ? 12 : 13.5,
-                                                      color: tab == item
-                                                          ? dayLeaf
-                                                          : dayMuted,
-                                                      weight: tab == item
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500,
-                                                      height: 1.08,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class DayHeader extends StatelessWidget {
   const DayHeader({
@@ -451,31 +253,34 @@ class DayLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     identifier: identifier,
-    child: ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading:
-          leading ??
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: daySoft,
-              borderRadius: BorderRadius.circular(15),
+    child: PressFeedback(
+      depth: .017,
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        leading:
+            leading ??
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: daySoft,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Icon(icon, color: dayLeaf, size: 21),
+              ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Icon(icon, color: dayLeaf, size: 21),
-            ),
-          ),
-      title: Text(label, style: dayType(16)),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle!,
-              style: dayType(13, color: dayMuted, weight: FontWeight.w500),
-            ),
-      trailing:
-          trailing ??
-          const Icon(Icons.chevron_right_rounded, size: 20, color: dayMuted),
+        title: Text(label, style: dayType(16)),
+        subtitle: subtitle == null
+            ? null
+            : Text(
+                subtitle!,
+                style: dayType(13, color: dayMuted, weight: FontWeight.w500),
+              ),
+        trailing:
+            trailing ??
+            const Icon(Icons.chevron_right_rounded, size: 20, color: dayMuted),
+      ),
     ),
   );
 }

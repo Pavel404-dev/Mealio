@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../auth/presentation/tarelino_header.dart';
@@ -71,6 +72,12 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
   final _selected = <Product>{};
   var _group = _Group.all;
   bool _opening = false;
+  final _tray = ScrollController();
+  @override
+  void dispose() {
+    _tray.dispose();
+    super.dispose();
+  }
 
   void _exit() {
     if (!widget.firstVisit && context.canPop()) {
@@ -100,9 +107,27 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
     if (!MediaQuery.disableAnimationsOf(context)) {
       HapticFeedback.selectionClick();
     }
+    final adding = !_selected.contains(product);
     setState(() {
-      if (!_selected.add(product)) _selected.remove(product);
+      if (adding) {
+        _selected.add(product);
+      } else {
+        _selected.remove(product);
+      }
     });
+    if (adding && _tray.hasClients && _tray.offset > 0) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _tray.jumpTo(0);
+      } else {
+        unawaited(
+          _tray.animateTo(
+            0,
+            duration: const Duration(milliseconds: 245),
+            curve: settleCurve,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -128,40 +153,33 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
           key: const Key('starter-picker'),
           backgroundColor: sheet,
           bottomNavigationBar: StarterBar(
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_selected.isNotEmpty) ...[
-                  IconButton(
-                    key: const Key('starter-clear'),
-                    onPressed: () => setState(() {
+                if (_selected.isNotEmpty)
+                  _SelectionTray(
+                    items: _selected.toList().reversed.toList(),
+                    scroll: _tray,
+                    remove: _toggle,
+                    clear: () => setState(() {
                       _selected.clear();
                       _group = _Group.all;
                     }),
-                    tooltip: l.starterReset,
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    style: IconButton.styleFrom(
-                      backgroundColor: paleMint,
-                      foregroundColor: spruce,
-                      minimumSize: const Size.square(50),
-                    ),
                   ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: Semantics(
-                    identifier: 'starter-show',
-                    value: _selected.isEmpty
-                        ? null
-                        : l.starterSelected(_selected.length),
-                    child: AuthSubmit(
-                      buttonKey: const Key('starter-show'),
-                      label: _selected.isEmpty
-                          ? l.starterBrowse
-                          : l.starterFind(
-                              StarterRecipe.suggestions(_selected).length,
-                            ),
-                      onPressed: _open,
-                    ),
+                Semantics(
+                  identifier: 'starter-show',
+                  value: _selected.isEmpty
+                      ? null
+                      : l.starterSelected(_selected.length),
+                  child: AuthSubmit(
+                    buttonKey: const Key('starter-show'),
+                    label: _selected.isEmpty
+                        ? l.starterBrowse
+                        : l.starterFind(
+                            StarterRecipe.suggestions(_selected).length,
+                          ),
+                    onPressed: _open,
                   ),
                 ),
               ],
@@ -236,6 +254,7 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
                                     .clamp(1, 4);
                             final items = visible.toList(growable: false);
                             return Column(
+                              key: ValueKey(_group),
                               children: [
                                 for (
                                   var start = 0;
@@ -243,34 +262,39 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
                                   start += columns
                                 ) ...[
                                   if (start > 0) const SizedBox(height: gap),
-                                  IntrinsicHeight(
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        for (
-                                          var i = start;
-                                          i < start + columns;
-                                          i++
-                                        ) ...[
-                                          if (i > start)
-                                            const SizedBox(width: gap),
-                                          if (i >= items.length)
-                                            const Spacer()
-                                          else
-                                            Expanded(
-                                              key: ValueKey(items[i]),
-                                              child: _ProductTile(
-                                                product: items[i],
-                                                horizontal: columns == 1,
-                                                selected: _selected.contains(
-                                                  items[i],
+                                  Arrive(
+                                    delay: (start ~/ columns).clamp(0, 3) * 28,
+                                    offset: const Offset(0, 9),
+                                    child: IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = start;
+                                            i < start + columns;
+                                            i++
+                                          ) ...[
+                                            if (i > start)
+                                              const SizedBox(width: gap),
+                                            if (i >= items.length)
+                                              const Spacer()
+                                            else
+                                              Expanded(
+                                                key: ValueKey(items[i]),
+                                                child: _ProductTile(
+                                                  product: items[i],
+                                                  horizontal: columns == 1,
+                                                  selected: _selected.contains(
+                                                    items[i],
+                                                  ),
+                                                  onTap: () =>
+                                                      _toggle(items[i]),
                                                 ),
-                                                onTap: () => _toggle(items[i]),
                                               ),
-                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -457,6 +481,111 @@ class _IntroHeader extends StatelessWidget {
   }
 }
 
+class _SelectionTray extends StatelessWidget {
+  const _SelectionTray({
+    required this.items,
+    required this.scroll,
+    required this.remove,
+    required this.clear,
+  });
+  final List<Product> items;
+  final ScrollController scroll;
+  final ValueChanged<Product> remove;
+  final VoidCallback clear;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final delete = MaterialLocalizations.of(context).deleteButtonTooltip;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              controller: scroll,
+              child: Row(
+                spacing: 7,
+                children: [
+                  for (final item in items)
+                    Arrive(
+                      key: ValueKey(item),
+                      milliseconds: 230,
+                      offset: const Offset(0, 7),
+                      child: Semantics(
+                        label: '$delete · ${item.label(l)}',
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: () => remove(item),
+                        child: PressFeedback(
+                          child: Material(
+                            color: paleMint,
+                            borderRadius: BorderRadius.circular(18),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              key: Key('starter-remove-${item.name}'),
+                              onTap: () => remove(item),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    7,
+                                    4,
+                                    12,
+                                    4,
+                                  ),
+                                  child: Row(
+                                    spacing: 7,
+                                    children: [
+                                      SizedBox.square(
+                                        dimension: 32,
+                                        child: StarterArt.product(item),
+                                      ),
+                                      Text(
+                                        item.label(l),
+                                        style: starterType(
+                                          14,
+                                          color: spruce,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.close_rounded,
+                                        size: 17,
+                                        color: spruce,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          IconButton(
+            key: const Key('starter-clear'),
+            tooltip: l.starterReset,
+            onPressed: clear,
+            icon: const Icon(Icons.restart_alt_rounded),
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(48),
+              foregroundColor: spruce,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProductTile extends StatelessWidget {
   const _ProductTile({
     required this.product,
@@ -533,17 +662,21 @@ class _ProductTile extends StatelessWidget {
                   Positioned(
                     top: 5,
                     right: 5,
-                    child: AnimatedScale(
-                      duration: duration,
-                      curve: Curves.easeOutBack,
-                      scale: selected ? 1 : 0,
-                      child: const CircleAvatar(
-                        radius: 10.5,
-                        backgroundColor: spruce,
-                        child: Icon(
-                          Icons.check_rounded,
-                          color: Colors.white,
-                          size: 15,
+                    child: SelectionSpark(
+                      selected: selected,
+                      color: spruce,
+                      child: AnimatedScale(
+                        duration: duration,
+                        curve: Curves.easeOutBack,
+                        scale: selected ? 1 : 0,
+                        child: const CircleAvatar(
+                          radius: 10.5,
+                          backgroundColor: spruce,
+                          child: Icon(
+                            Icons.check_rounded,
+                            color: Colors.white,
+                            size: 15,
+                          ),
                         ),
                       ),
                     ),

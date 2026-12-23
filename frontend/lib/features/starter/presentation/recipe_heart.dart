@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_style.dart';
-import 'starter_widgets.dart';
 
 class RecipeHeart extends ConsumerWidget {
   const RecipeHeart({super.key, required this.reference, required this.id});
@@ -39,10 +39,9 @@ class RecipeHeart extends ConsumerWidget {
           minimumSize: const Size.square(48),
           backgroundColor: const Color(0xfafdfdf7),
         ),
-        icon: AnimatedSwitcher(
-          duration: starterMotion(context),
-          transitionBuilder: (child, a) =>
-              ScaleTransition(scale: a, child: child),
+        icon: SelectionSpark(
+          selected: favorite,
+          color: const Color(0xffe26b55),
           child: Icon(
             favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
             key: ValueKey(favorite),

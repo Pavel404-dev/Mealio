@@ -3,16 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../food_log/domain/food_log.dart';
 import '../../food_log/presentation/food_log_actions.dart';
 import '../../meal_plan/domain/meal_plan_nutrition.dart';
 import '../../meal_plan/presentation/meal_plan_result_widgets.dart';
 import '../../nutrition/domain/nutrition_preferences.dart';
 import '../../recipes/presentation/recipe_localization.dart';
+import '../../pantry/presentation/ingredient_art.dart';
+import '../../starter/domain/starter_recipe.dart';
+import '../../starter/presentation/starter_art.dart';
+import '../../starter/presentation/starter_labels.dart';
 import '../../starter/presentation/starter_widgets.dart';
 import 'day_data.dart';
 import 'day_meals.dart';
 import 'day_nutrition.dart';
+import 'day_preferences.dart';
+import 'day_shortcuts.dart';
 import 'day_style.dart';
 
 class DayStrip extends StatelessWidget {
@@ -122,6 +130,7 @@ class DayAgenda extends StatelessWidget {
   const DayAgenda({
     super.key,
     required this.plan,
+    required this.preferences,
     required this.onDish,
     required this.onCreate,
     required this.onSaved,
@@ -129,43 +138,44 @@ class DayAgenda extends StatelessWidget {
     required this.onFullPlan,
   });
   final DayPlan? plan;
+  final DayPreferences preferences;
   final ValueChanged<DayDish> onDish;
   final VoidCallback onCreate, onSaved, onShopping, onFullPlan;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final items = plan?.meals ?? [];
+    final items = plan?.meals ?? const <DayDish>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 13,
       children: [
         if (items.isEmpty)
-          DecoratedBox(
-            decoration: dayPanel(),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(17, 12, 17, 20),
-              child: Column(
-                children: [
-                  ClipOval(
-                    child: SizedBox.square(
-                      dimension: 92,
-                      child: Image.asset('assets/tarelino/avatar-milo.webp'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l.dayNoPlan,
-                    textAlign: TextAlign.center,
-                    style: dayType(18, weight: FontWeight.w700),
-                  ),
-                ],
+          NextStepPanel(
+            title: l.dayNoPlan,
+            artwork: const ToolArt(DayShortcut.plans, size: 102),
+            action: Semantics(
+              identifier: 'meal-plan-card',
+              child: FilledButton.icon(
+                key: const Key('meal-plan-card'),
+                icon: const Icon(CupertinoIcons.add, size: 19),
+                label: Text(l.dayMakePlan, textAlign: TextAlign.center),
+                onPressed: onCreate,
               ),
             ),
           ),
         if (items.isNotEmpty) ...[
-          for (final dish in items)
-            _PlanItem(dish: dish, onTap: () => onDish(dish)),
+          for (final (index, dish) in items.indexed)
+            Arrive(
+              key: ValueKey((plan!.id, dish.meal?.id, dish.slot, index)),
+              delay: index.clamp(0, 4) * 36,
+              child: _PlanItem(
+                dish: dish,
+                onTap: () => onDish(dish),
+                next: index == plan!.next && !dish.logged,
+                usual: preferences.timeFor(dish.slot),
+              ),
+            ),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -182,13 +192,14 @@ class DayAgenda extends StatelessWidget {
                 label: l.dayOpenPlan,
                 onTap: onFullPlan,
               ),
-            DayLink(
-              key: const Key('meal-plan-card'),
-              identifier: 'meal-plan-card',
-              icon: CupertinoIcons.add,
-              label: l.dayMakePlan,
-              onTap: onCreate,
-            ),
+            if (items.isNotEmpty)
+              DayLink(
+                key: const Key('meal-plan-card'),
+                identifier: 'meal-plan-card',
+                icon: CupertinoIcons.add,
+                label: l.dayMakePlan,
+                onTap: onCreate,
+              ),
             DayLink(
               icon: CupertinoIcons.folder,
               label: l.mealPlanSavedPlans,
@@ -207,65 +218,120 @@ class DayAgenda extends StatelessWidget {
 }
 
 class _PlanItem extends StatelessWidget {
-  const _PlanItem({required this.dish, required this.onTap});
+  const _PlanItem({
+    required this.dish,
+    required this.onTap,
+    required this.next,
+    required this.usual,
+  });
   final DayDish dish;
   final VoidCallback onTap;
+  final bool next;
+  final TimeOfDay? usual;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final energy = dish.meal?.nutrition?.calories;
-    return DecoratedBox(
-      decoration: dayPanel(),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(17),
-                  child: SizedBox.square(
-                    dimension: 75,
-                    child: DayPhoto(dish: dish),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Text(
-                        mealPlanSlotLabel(context, dish.slot),
-                        style: dayType(14, color: dayLeaf),
-                      ),
-                      Text(
-                        dish.recipe?.title ?? l.recipeUnavailable,
-                        style: dayType(17, weight: FontWeight.w700),
-                      ),
-                      if (dish.logged || energy != null)
-                        Text(
-                          dish.logged
-                              ? l.mealPlanLogged
-                              : '${dayNumber(context, energy!)} ${l.dayKcal}',
-                          style: dayType(13, color: dayMuted),
+    final stamp = dish.entry?.consumedAt.toLocal();
+    final time = dish.logged
+        ? (stamp == null ? null : TimeOfDay.fromDateTime(stamp))
+        : usual;
+    final label = time == null
+        ? null
+        : MaterialLocalizations.of(
+            context,
+          ).formatTimeOfDay(time, alwaysUse24HourFormat: true);
+    final textColor = next ? Colors.white : dayInk;
+    final accent = next ? dayLime : dayLeaf;
+    final tight = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final slot = mealPlanSlotLabel(context, dish.slot);
+    return PressFeedback(
+      depth: .018,
+      child: DecoratedBox(
+        decoration: dayPanel(radius: 25),
+        child: Material(
+          color: next ? dayLeaf : Colors.white,
+          borderRadius: BorderRadius.circular(25),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  if (!tight) ...[
+                    ExcludeSemantics(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(17),
+                        child: SizedBox.square(
+                          dimension: next ? 90 : 74,
+                          child: DayPhoto(dish: dish),
                         ),
-                    ],
+                      ),
+                    ),
+                    const SizedBox(width: 13),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 5,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(slot, style: dayType(13, color: accent)),
+                            if (label != null)
+                              Semantics(
+                                label: dish.logged
+                                    ? label
+                                    : '${l.dayUsualTime} · $label',
+                                excludeSemantics: true,
+                                child: Text(
+                                  label,
+                                  style: dayType(
+                                    13,
+                                    color: next ? dayMint : dayMuted,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(
+                          dish.entry?.title ??
+                              dish.recipe?.title ??
+                              l.recipeUnavailable,
+                          style: dayType(
+                            next ? 19 : 17,
+                            color: textColor,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                        if (dish.logged || energy != null)
+                          Text(
+                            dish.logged
+                                ? l.mealPlanLogged
+                                : '${dayNumber(context, energy!)} ${l.dayKcal}',
+                            style: dayType(
+                              14,
+                              color: next ? dayMint : dayMuted,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  dish.logged
-                      ? CupertinoIcons.checkmark_circle_fill
-                      : CupertinoIcons.chevron_right,
-                  size: 19,
-                  color: dayLeaf,
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Icon(
+                    dish.logged
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.chevron_right,
+                    size: dish.logged ? 21 : 18,
+                    color: accent,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -310,78 +376,79 @@ class DayDiary extends StatelessWidget {
           identifier: 'day-journal-totals',
           label: _spokenTotals(context, total),
           excludeSemantics: true,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: ColoredBox(
-              color: dayLeaf,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 18,
-                      horizontal: 15,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l.foodLogDayTotals,
-                                style: dayType(14, color: dayMint),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${dayNumber(context, total.calories)} ${l.dayKcal}',
-                                style: dayType(
-                                  28,
-                                  weight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          CupertinoIcons.book,
-                          size: 34,
-                          color: dayLime,
-                        ),
-                      ],
-                    ),
+          child: TarelinoPanel(
+            dark: true,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 18,
+                    horizontal: 15,
                   ),
-                  DayNutrients(actual: total, targets: targets),
-                ],
-              ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.foodLogDayTotals,
+                              style: dayType(14, color: dayMint),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${dayNumber(context, total.calories)} ${l.dayKcal}',
+                              style: dayType(
+                                28,
+                                weight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (MediaQuery.textScalerOf(context).scale(16) <= 23)
+                        const ToolArt(DayShortcut.recipes, size: 74),
+                    ],
+                  ),
+                ),
+                DayNutrients(actual: total, targets: targets),
+              ],
             ),
           ),
         ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          children: [
-            Text(l.dayLogged, style: dayType(20, weight: FontWeight.w700)),
-            TextButton.icon(
+        if (log.entries.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            children: [
+              Text(l.dayLogged, style: dayType(20, weight: FontWeight.w700)),
+              TextButton.icon(
+                key: const Key('journal-add'),
+                onPressed: actions.busy ? null : add,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l.dayAddEntry),
+              ),
+            ],
+          ),
+        if (log.entries.isEmpty)
+          NextStepPanel(
+            title: l.foodLogEmpty,
+            artwork: const ToolArt(DayShortcut.ideas, size: 85),
+            action: FilledButton.icon(
               key: const Key('journal-add'),
               onPressed: actions.busy ? null : add,
               icon: const Icon(Icons.add_rounded),
-              label: Text(l.dayAddEntry),
-            ),
-          ],
-        ),
-        if (log.entries.isEmpty)
-          Container(
-            decoration: dayPanel(),
-            padding: const EdgeInsets.all(22),
-            child: Text(
-              l.foodLogEmpty,
-              style: dayType(16, color: dayMuted, weight: FontWeight.w500),
-              textAlign: TextAlign.center,
+              label: Text(l.dayAddEntry, textAlign: TextAlign.center),
             ),
           ),
-        for (final entry in log.entries) _Entry(entry: entry, actions: actions),
+        for (final (index, entry) in log.entries.indexed)
+          Arrive(
+            key: ValueKey(entry.id),
+            delay: index.clamp(0, 3) * 27,
+            child: _Entry(entry: entry, actions: actions),
+          ),
       ],
     );
   }
@@ -421,22 +488,33 @@ class _Entry extends StatelessWidget {
                   key: Key('food-log-entry-${entry.id}'),
                   onTap: actions.busy ? null : () => actions.edit(entry),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 5,
+                    padding: const EdgeInsets.fromLTRB(13, 14, 4, 14),
+                    child: Row(
                       children: [
-                        Text(
-                          '$time · $amount',
-                          style: dayType(13, color: dayMuted),
-                        ),
-                        Text(
-                          entry.title,
-                          style: dayType(17, weight: FontWeight.w700),
-                        ),
-                        Text(
-                          '$calories ${l.dayKcal}',
-                          style: dayType(15, color: dayLeaf),
+                        if (MediaQuery.textScalerOf(context).scale(16) <
+                            22) ...[
+                          ExcludeSemantics(child: _EntryArt(entry: entry)),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 5,
+                            children: [
+                              Text(
+                                '$time · $amount',
+                                style: dayType(13, color: dayMuted),
+                              ),
+                              Text(
+                                entry.title,
+                                style: dayType(17, weight: FontWeight.w700),
+                              ),
+                              Text(
+                                '$calories ${l.dayKcal}',
+                                style: dayType(15, color: dayLeaf),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -452,6 +530,41 @@ class _Entry extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EntryArt extends StatelessWidget {
+  const _EntryArt({required this.entry});
+  final FoodLogEntry entry;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final recipe = entry.source == FoodLogSource.recipe
+        ? StarterRecipe.values
+              .where((r) => r.title(l) == entry.title)
+              .firstOrNull
+        : null;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(17),
+      child: ColoredBox(
+        color: daySoft,
+        child: SizedBox.square(
+          dimension: 62,
+          child: switch (entry.source) {
+            FoodLogSource.ingredient => IngredientArt(entry.title, size: 62),
+            FoodLogSource.recipe =>
+              recipe != null
+                  ? StarterArt.dish(recipe)
+                  : const ToolArt(DayShortcut.recipes),
+            FoodLogSource.meal => const Icon(
+              Icons.restaurant_rounded,
+              color: dayLeaf,
+              size: 27,
+            ),
+          },
         ),
       ),
     );

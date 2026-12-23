@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../home/presentation/day_style.dart';
 
 /// One session per open recipe. Only the displayed time ticks. A delayed frame
@@ -12,6 +13,12 @@ class CookingTimer extends ChangeNotifier {
   final DateTime Function() _now;
   static const maximum = Duration(hours: 1);
   Duration _held = Duration.zero;
+  Duration _total = Duration.zero;
+  double get fraction => _total == Duration.zero
+      ? 0
+      : (_remaining.inMicroseconds / _total.inMicroseconds)
+            .clamp(0, 1)
+            .toDouble();
   DateTime? _end;
   Timer? _timer;
   bool _done = false;
@@ -33,9 +40,19 @@ class CookingTimer extends ChangeNotifier {
     return '$minutes:${(seconds % 60).toString().padLeft(2, '0')}';
   }
 
-  void start(int minutes) => _set(Duration(minutes: minutes), run: true);
-  void addMinute() =>
-      _set(_remaining + const Duration(minutes: 1), run: running);
+  void start(int minutes) {
+    _total = Duration(minutes: minutes.clamp(1, 60));
+    _set(_total, run: true);
+  }
+
+  void addMinute() {
+    final left = _remaining;
+    const minute = Duration(minutes: 1);
+    final added = left + minute > maximum ? maximum - left : minute;
+    _total += added;
+    _set(left + added, run: running);
+  }
+
   void resume() => _set(_held, run: true);
   void pause() {
     if (!running) return;
@@ -43,7 +60,10 @@ class CookingTimer extends ChangeNotifier {
     _set(left, elapsed: left == Duration.zero);
   }
 
-  void reset() => _set(Duration.zero);
+  void reset() {
+    _total = Duration.zero;
+    _set(Duration.zero);
+  }
 
   void _set(Duration value, {bool run = false, bool elapsed = false}) {
     _timer?.cancel();
@@ -77,9 +97,18 @@ class CookingTimerPanel extends StatelessWidget {
     listenable: clock,
     builder: (context, _) {
       final l = context.l10n;
-      return DecoratedBox(
+      return AnimatedContainer(
+        duration: motionTime(context, 250),
         decoration: BoxDecoration(
-          color: clock.done ? const Color(0xffffebcc) : daySoft,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: clock.done
+                ? const [Color(0xffffeed2), Color(0xffffdbb1)]
+                : clock.active
+                ? const [Color(0xffe6f8db), Color(0xffc7eddc)]
+                : const [Color(0xfff0f5e9), Color(0xffe5f4ed)],
+          ),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Padding(
@@ -100,13 +129,28 @@ class CookingTimerPanel extends StatelessWidget {
                       style: dayType(18, weight: FontWeight.w700),
                     ),
                   ),
-                  Text(
-                    clock.label,
-                    key: const Key('timer-label'),
-                    style: dayType(24, color: dayLeaf, weight: FontWeight.w700)
-                        .copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Dial(clock),
+                      const SizedBox(width: 9),
+                      Flexible(
+                        child: Text(
+                          clock.label,
+                          key: const Key('timer-label'),
+                          style:
+                              dayType(
+                                24,
+                                color: dayLeaf,
+                                weight: FontWeight.w700,
+                              ).copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                         ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -134,10 +178,14 @@ class CookingTimerPanel extends StatelessWidget {
                             onPressed: clock.running
                                 ? clock.pause
                                 : clock.resume,
-                            icon: Icon(
-                              clock.running
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
+                            icon: AnimatedSwitcher(
+                              duration: motionTime(context, 180),
+                              child: Icon(
+                                clock.running
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                key: ValueKey(clock.running),
+                              ),
                             ),
                           ),
                         ),
@@ -178,6 +226,45 @@ class CookingTimerPanel extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _Dial extends StatelessWidget {
+  const _Dial(this.clock);
+  final CookingTimer clock;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: 35,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: clock.fraction),
+              duration: motionTime(context, 280),
+              curve: settleCurve,
+              builder: (context, fraction, _) => CircularProgressIndicator(
+                value: fraction,
+                strokeWidth: 3.2,
+                strokeCap: StrokeCap.round,
+                backgroundColor: const Color(0x29185d40),
+                color: dayLeaf,
+              ),
+            ),
+          ),
+          Icon(
+            clock.done
+                ? Icons.check_rounded
+                : clock.active && !clock.running
+                ? Icons.pause_rounded
+                : Icons.timer_outlined,
+            size: 19,
+            color: dayLeaf,
+          ),
+        ],
+      ),
+    ),
   );
 }
 

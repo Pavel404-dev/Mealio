@@ -4,13 +4,25 @@ import 'package:flutter/services.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import 'milo_scene.dart';
+export '../../../core/widgets/tarelino_motion.dart' show PressFeedback;
 
 export 'milo_scene.dart' show MiloPose;
 
 const ink = Color(0xff093f34);
 const spruce = Color(0xff00684e);
 const sheet = Color(0xfffffefa);
+
+/// Keep room for guidance and the submit action below the active password.
+/// In landscape the field itself takes priority over revealing the button.
+EdgeInsets passwordScrollPadding(MediaQueryData media) {
+  if (media.viewInsets.bottom <= 0) return const EdgeInsets.all(20);
+  final viewport =
+      media.size.height - media.viewPadding.vertical - media.viewInsets.bottom;
+  final space = 84 + media.textScaler.scale(74);
+  return EdgeInsets.fromLTRB(20, 20, 20, (viewport - 80).clamp(20.0, space));
+}
 
 ThemeData tarelinoAuthTheme(BuildContext context) {
   final base = Theme.of(context);
@@ -26,17 +38,6 @@ ThemeData tarelinoAuthTheme(BuildContext context) {
     letterSpacing: -0.3,
   );
   const inactive = Color(0xff536d64);
-  Widget feedback(
-    BuildContext context,
-    Set<WidgetState> states,
-    Widget? child,
-  ) {
-    return PressFeedback(
-      enabled: !states.contains(WidgetState.disabled),
-      child: child ?? const SizedBox.shrink(),
-    );
-  }
-
   return base.copyWith(
     textTheme: base.textTheme.apply(
       fontFamily: 'Onest',
@@ -51,7 +52,11 @@ ThemeData tarelinoAuthTheme(BuildContext context) {
     colorScheme: base.colorScheme.copyWith(primary: spruce, onSurface: ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xfff0f6f3),
+      fillColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? const Color(0xfffcfff9)
+            : const Color(0xfff0f5f0),
+      ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       prefixIconConstraints: const BoxConstraints(minWidth: 53, minHeight: 48),
       suffixIconConstraints: const BoxConstraints(minWidth: 54, minHeight: 48),
@@ -80,15 +85,15 @@ ThemeData tarelinoAuthTheme(BuildContext context) {
         height: 1.4,
         color: base.colorScheme.error,
       ),
-      border: border(const Color(0xffe4efea)),
-      enabledBorder: border(const Color(0xffe4efea)),
-      focusedBorder: border(spruce, 1.7),
+      border: border(const Color(0xffdfeae3)),
+      enabledBorder: border(const Color(0xffdfeae3)),
+      focusedBorder: border(spruce, 1.8),
       errorBorder: border(base.colorScheme.error),
       focusedErrorBorder: border(base.colorScheme.error, 1.7),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundBuilder: feedback,
+        foregroundBuilder: buttonFeedback,
         foregroundColor: spruce,
         minimumSize: const Size.fromHeight(54),
         side: const BorderSide(color: Color(0xffc6dcd0), width: 1.3),
@@ -99,7 +104,7 @@ ThemeData tarelinoAuthTheme(BuildContext context) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundBuilder: feedback,
+        foregroundBuilder: buttonFeedback,
         foregroundColor: spruce,
         disabledForegroundColor: inactive,
         minimumSize: const Size(48, 48),
@@ -108,6 +113,7 @@ ThemeData tarelinoAuthTheme(BuildContext context) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        foregroundBuilder: buttonFeedback,
         minimumSize: const Size.fromHeight(56),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         backgroundColor: spruce,
@@ -131,72 +137,6 @@ class AuthFieldLabel extends StatelessWidget {
       fontWeight: FontWeight.w600,
       letterSpacing: -.24,
       color: ink,
-    ),
-  );
-}
-
-/// A short tap must be visible even when down and up fall within one frame.
-class PressFeedback extends StatefulWidget {
-  const PressFeedback({
-    super.key,
-    required this.child,
-    this.enabled = true,
-    this.back = false,
-  });
-  final Widget child;
-  final bool back;
-  final bool enabled;
-  @override
-  State<PressFeedback> createState() => _PressFeedbackState();
-}
-
-class _PressFeedbackState extends State<PressFeedback>
-    with SingleTickerProviderStateMixin {
-  late final _press = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 84),
-    reverseDuration: const Duration(milliseconds: 235),
-  );
-  bool _held = false;
-  @override
-  void dispose() {
-    _press.dispose();
-    super.dispose();
-  }
-
-  void _down(PointerDownEvent event) {
-    if (!widget.enabled || MediaQuery.disableAnimationsOf(context)) return;
-    _held = true;
-    _press.forward().then((_) {
-      if (mounted && !_held) _press.reverse();
-    });
-  }
-
-  void _up(PointerEvent event) {
-    _held = false;
-    if (_press.isCompleted) _press.reverse();
-  }
-
-  @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: _down,
-    onPointerUp: _up,
-    onPointerCancel: _up,
-    child: AnimatedBuilder(
-      animation: _press,
-      builder: (context, child) {
-        final f = _press.status == AnimationStatus.reverse
-            ? 1 - Curves.easeOutBack.transform(1 - _press.value)
-            : _press.value;
-        return Transform.translate(
-          offset: Offset(widget.back ? -3 * f : 0, widget.back ? 0 : 1.6 * f),
-          child: Transform.scale(
-            scale: 1 - (widget.back ? .105 : .037) * f,
-            child: child,
-          ),
-        );
-      },
-      child: widget.child,
     ),
   );
 }
@@ -236,9 +176,9 @@ class AuthSubmit extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: active
                 ? const [
-                    Color(0xff0a8668),
+                    Color(0xff09795d),
                     Color(0xff00684f),
-                    Color(0xff005240),
+                    Color(0xff074e3c),
                   ]
                 : const [
                     Color(0xffe6ece8),
@@ -255,7 +195,7 @@ class AuthSubmit extends StatelessWidget {
                     spreadRadius: -5,
                     offset: Offset(0, 9),
                   ),
-                  BoxShadow(color: Color(0x99004d39), offset: Offset(0, 2)),
+                  BoxShadow(color: Color(0x35004d39), offset: Offset(0, 1)),
                 ],
         ),
         child: Stack(
@@ -277,6 +217,8 @@ class AuthSubmit extends StatelessWidget {
                       onPressed!();
                     },
               style: FilledButton.styleFrom(
+                foregroundBuilder: (_, _, child) =>
+                    child ?? const SizedBox.shrink(),
                 shape: RoundedRectangleBorder(borderRadius: radius),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 17,
@@ -346,7 +288,12 @@ class AuthIcon extends StatelessWidget {
             borderRadius: BorderRadius.circular(active ? 18 : 12),
             color: active ? const Color(0xffc7f69a) : Colors.white,
           ),
-          child: Icon(icon, color: active ? ink : spruce, size: 20),
+          child: AnimatedScale(
+            duration: motionTime(context, 250),
+            curve: Curves.easeOutBack,
+            scale: active ? 1.095 : 1,
+            child: Icon(icon, color: active ? ink : spruce, size: 20),
+          ),
         ),
       );
     },

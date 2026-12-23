@@ -9,6 +9,8 @@ import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_style.dart';
+import '../../pantry/presentation/ingredient_art.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../starter/presentation/recipe_heart.dart';
 import '../data/recipe_repository.dart';
@@ -146,7 +148,13 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
           Text(recipe.description!),
         ],
         const SizedBox(height: 16),
-        RecipeNutritionSummary(recipe: recipe),
+        DecoratedBox(
+          decoration: dayPanel(),
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: RecipeNutritionSummary(recipe: recipe),
+          ),
+        ),
         const SizedBox(height: 24),
         Text(
           l10n.recipeIngredients,
@@ -160,17 +168,37 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
         for (final item in recipe.ingredients)
           Padding(
             key: Key('recipe-detail-ingredient-${item.id}'),
-            padding: const EdgeInsets.only(top: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(detail.ingredientNames[item.ingredientId]!),
-                Text(
-                  l10n.quantityGrams(
-                    formatRecipeNumber(context, item.quantityG),
+            padding: const EdgeInsets.only(top: 9),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(17),
+                color: Colors.white,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                child: IngredientRow(
+                  name: detail.ingredientNames[item.ingredientId]!,
+                  description: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      Text(
+                        detail.ingredientNames[item.ingredientId]!,
+                        style: dayType(16),
+                      ),
+                      Text(
+                        l10n.quantityGrams(
+                          formatRecipeNumber(context, item.quantityG),
+                        ),
+                        style: dayType(15, color: dayLeaf),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         const SizedBox(height: 24),
@@ -179,7 +207,11 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
-        Text(recipe.instructions, key: const Key('recipe-detail-instructions')),
+        Text(
+          recipe.instructions,
+          key: const Key('recipe-detail-instructions'),
+          style: dayType(17, weight: FontWeight.w500, height: 1.55),
+        ),
       ],
     );
   }

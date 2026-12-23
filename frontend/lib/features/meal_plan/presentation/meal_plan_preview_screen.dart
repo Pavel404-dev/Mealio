@@ -7,9 +7,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_shortcuts.dart';
+import '../../home/presentation/day_style.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/meal_plan_preview_repository.dart';
@@ -311,8 +317,9 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
           : 'meal-plan-preview-single-day';
       return Scaffold(
         key: const Key('meal-plan-preview-screen'),
-        appBar: AppBar(
-          title: Text(l10n.mealPlan),
+        appBar: collectionBar(
+          context,
+          l10n.mealPlan,
           actions: [
             Semantics(
               identifier: 'meal-plan-open-saved',
@@ -332,76 +339,192 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                padding: const EdgeInsets.fromLTRB(17, 10, 17, 32),
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          range == null
-                              ? l10n.mealPlanDate
-                              : l10n.mealPlanDateRange,
-                          style: Theme.of(context).textTheme.titleMedium,
+                  Arrive(
+                    child: TarelinoPanel(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(15, 9, 15, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const ToolArt(DayShortcut.plans, size: 53),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        range == null
+                                            ? l10n.mealPlanDate
+                                            : l10n.mealPlanDateRange,
+                                        style: dayType(
+                                          21,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Semantics(
+                                  identifier: dateModeId,
+                                  child: TextButton(
+                                    key: ValueKey(dateModeId),
+                                    onPressed: busy
+                                        ? null
+                                        : range == null
+                                        ? _selectRange
+                                        : _leaveRange,
+                                    child: Text(
+                                      range == null
+                                          ? l10n.mealPlanDateRange
+                                          : l10n.mealPlanSingleDay,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Semantics(
+                              identifier: dateButtonId,
+                              child: OutlinedButton.icon(
+                                key: ValueKey(dateButtonId),
+                                onPressed: busy
+                                    ? null
+                                    : range == null
+                                    ? _selectDate
+                                    : _selectRange,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  side: BorderSide.none,
+                                ),
+                                icon: const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 19,
+                                ),
+                                label: Text(
+                                  range == null
+                                      ? material.formatFullDate(_date)
+                                      : '${material.formatShortDate(range.dates.start)} – '
+                                            '${material.formatShortDate(range.dates.end)}',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Semantics(
-                        identifier: dateModeId,
-                        child: TextButton(
-                          key: ValueKey(dateModeId),
-                          onPressed: busy
-                              ? null
-                              : range == null
-                              ? _selectRange
-                              : _leaveRange,
-                          child: Text(
-                            range == null
-                                ? l10n.mealPlanDateRange
-                                : l10n.mealPlanSingleDay,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Semantics(
-                    identifier: dateButtonId,
-                    child: OutlinedButton.icon(
-                      key: ValueKey(dateButtonId),
-                      onPressed: busy
-                          ? null
-                          : range == null
-                          ? _selectDate
-                          : _selectRange,
-                      icon: const Icon(Icons.calendar_today_outlined),
-                      label: Text(
-                        range == null
-                            ? material.formatFullDate(_date)
-                            : '${material.formatShortDate(range.dates.start)} – '
-                                  '${material.formatShortDate(range.dates.end)}',
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   Text(
                     l10n.mealPlanMealTypes,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: dayType(21, weight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final slot in MealPlanSlot.values)
-                        FilterChip(
-                          key: ValueKey('meal-plan-slot-${slot.name}'),
-                          label: Text(mealPlanSlotLabel(context, slot.name)),
-                          selected: _slots.contains(slot),
-                          onSelected: busy
-                              ? null
-                              : (selected) => _setSlot(slot, selected),
-                        ),
-                    ],
+                  const SizedBox(height: 11),
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final two =
+                          box.maxWidth >=
+                          MediaQuery.textScalerOf(context).scale(16) * 19;
+                      final width = two
+                          ? (box.maxWidth - 10) / 2
+                          : box.maxWidth;
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final slot in const [
+                            MealPlanSlot.breakfast,
+                            MealPlanSlot.lunch,
+                            MealPlanSlot.snack,
+                            MealPlanSlot.dinner,
+                          ])
+                            SizedBox(
+                              width: width,
+                              child: Arrive(
+                                delay: slot.index * 28,
+                                offset: const Offset(0, 8),
+                                child: FilterChip(
+                                  key: ValueKey('meal-plan-slot-${slot.name}'),
+                                  showCheckmark: false,
+                                  side: BorderSide(
+                                    color: _slots.contains(slot)
+                                        ? dayLeaf
+                                        : dayLine,
+                                  ),
+                                  selectedColor: dayLeaf,
+                                  backgroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(19),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 15,
+                                  ),
+                                  labelPadding: EdgeInsets.zero,
+                                  label: Row(
+                                    spacing: 7,
+                                    children: [
+                                      Icon(
+                                        switch (slot) {
+                                          MealPlanSlot.breakfast =>
+                                            Icons.wb_twilight_rounded,
+                                          MealPlanSlot.lunch =>
+                                            Icons.wb_sunny_outlined,
+                                          MealPlanSlot.snack =>
+                                            Icons.local_cafe_outlined,
+                                          MealPlanSlot.dinner =>
+                                            Icons.nights_stay_outlined,
+                                        },
+                                        size: 20,
+                                        color: _slots.contains(slot)
+                                            ? dayLime
+                                            : dayLeaf,
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          mealPlanSlotLabel(context, slot.name),
+                                          style: dayType(
+                                            15,
+                                            color: _slots.contains(slot)
+                                                ? Colors.white
+                                                : dayInk,
+                                          ),
+                                        ),
+                                      ),
+                                      SelectionSpark(
+                                        selected: _slots.contains(slot),
+                                        color: dayLime,
+                                        child: Icon(
+                                          _slots.contains(slot)
+                                              ? Icons.check_circle_rounded
+                                              : Icons.circle_outlined,
+                                          size: 18,
+                                          color: _slots.contains(slot)
+                                              ? dayLime
+                                              : dayMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  selected: _slots.contains(slot),
+                                  onSelected: busy
+                                      ? null
+                                      : (selected) => _setSlot(slot, selected),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   if (failure != null) ...[
                     Semantics(
                       liveRegion: true,

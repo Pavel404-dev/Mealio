@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import 'auth_controller.dart';
 import 'google_sign_in.dart';
 import 'google_sign_in_button.dart';
@@ -98,69 +99,77 @@ class WelcomeScreen extends ConsumerWidget {
                     constraints: const BoxConstraints(maxWidth: 490),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(22, compact ? 0 : 9, 22, 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text.rich(
-                              TextSpan(
-                                text: '${l.welcomeFirst}\n',
-                                children: [
-                                  TextSpan(
-                                    text: l.welcomeSecond,
-                                    style: titleStyle.copyWith(color: spruce),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
-                              style: titleStyle,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              l.welcomeIntro,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyLarge!.copyWith(
-                                color: const Color(0xff49695c),
-                                height: 1.42,
-                                fontSize: 16,
+                      child: Arrive(
+                        milliseconds: 425,
+                        offset: const Offset(0, 21),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text.rich(
+                                TextSpan(
+                                  text: '${l.welcomeFirst}\n',
+                                  children: [
+                                    TextSpan(
+                                      text: l.welcomeSecond,
+                                      style: titleStyle.copyWith(color: spruce),
+                                    ),
+                                  ],
+                                ),
+                                textAlign: TextAlign.center,
+                                style: titleStyle,
                               ),
                             ),
-                          ),
-                          SizedBox(height: compact ? 22 : 32),
-                          Semantics(
-                            identifier: 'welcome-register-button',
-                            child: AuthSubmit(
-                              buttonKey: const Key('welcome-register-button'),
-                              label: google
-                                  ? l.createWithEmail
-                                  : l.createAccount,
-                              onPressed: busy ? null : () => open('/register'),
+                            const SizedBox(height: 16),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              child: Text(
+                                l.welcomeIntro,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyLarge!.copyWith(
+                                  color: const Color(0xff49695c),
+                                  height: 1.42,
+                                  fontSize: 16,
+                                ),
+                              ),
                             ),
-                          ),
-                          if (google) ...[
-                            const SizedBox(height: 12),
-                            GoogleSignInButton(
-                              showEmailDivider: false,
-                              onStarted: () => unawaited(_remember(ref)),
+                            SizedBox(height: compact ? 22 : 32),
+                            Semantics(
+                              identifier: 'welcome-register-button',
+                              child: AuthSubmit(
+                                buttonKey: const Key('welcome-register-button'),
+                                label: google
+                                    ? l.createWithEmail
+                                    : l.createAccount,
+                                onPressed: busy
+                                    ? null
+                                    : () => open('/register'),
+                              ),
+                            ),
+                            if (google) ...[
+                              const SizedBox(height: 12),
+                              GoogleSignInButton(
+                                showEmailDivider: false,
+                                onStarted: () => unawaited(_remember(ref)),
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            Semantics(
+                              identifier: 'welcome-login-button',
+                              child: TextButton(
+                                key: const Key('welcome-login-button'),
+                                onPressed: busy ? null : () => open('/login'),
+                                child: Text(
+                                  l.verificationExistingLogin,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                             ),
                           ],
-                          const SizedBox(height: 10),
-                          Semantics(
-                            identifier: 'welcome-login-button',
-                            child: TextButton(
-                              key: const Key('welcome-login-button'),
-                              onPressed: busy ? null : () => open('/login'),
-                              child: Text(
-                                l.verificationExistingLogin,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

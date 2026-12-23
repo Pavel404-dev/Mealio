@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/search_text.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_style.dart';
 import '../domain/starter_recipe.dart';
@@ -222,24 +223,29 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
           );
         }
         final first = (index - 1) * (single ? 1 : 2);
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: single
-              ? _BookCard(recipe: recipes[first], single: true)
-              : IntrinsicHeight(
-                  child: Row(
-                    spacing: 12,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _BookCard(recipe: recipes[first])),
-                      Expanded(
-                        child: first + 1 < recipes.length
-                            ? _BookCard(recipe: recipes[first + 1])
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
+        return Arrive(
+          key: ValueKey(recipes[first]),
+          delay: index.clamp(1, 3) * 35,
+          offset: const Offset(0, 13),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: single
+                ? _BookCard(recipe: recipes[first], single: true)
+                : IntrinsicHeight(
+                    child: Row(
+                      spacing: 12,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _BookCard(recipe: recipes[first])),
+                        Expanded(
+                          child: first + 1 < recipes.length
+                              ? _BookCard(recipe: recipes[first + 1])
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+          ),
         );
       },
     );
@@ -256,25 +262,36 @@ class _Pick extends StatelessWidget {
     final l = context.l10n;
     return MiloPanel(
       paused: paused,
+      backdrop: AnimatedSwitcher(
+        duration: motionTime(context, 410),
+        layoutBuilder: (current, previous) =>
+            Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        child: KeyedSubtree(
+          key: ValueKey(recipe),
+          child: StarterArt.dish(recipe),
+        ),
+      ),
       label: l.bookPick,
       children: [
-        Semantics(
-          button: true,
-          child: GestureDetector(
-            key: const Key('book-pick'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => context.push('/ideas/cook/${recipe.name}'),
-            child: AnimatedSwitcher(
-              duration: starterMotion(context),
-              child: Text(
-                recipe.title(l),
-                key: ValueKey(recipe),
-                style: dayType(
-                  21,
-                  weight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
+        TextButton(
+          key: const Key('book-pick'),
+          clipBehavior: Clip.none,
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: EdgeInsets.zero,
+            alignment: AlignmentDirectional.centerStart,
+          ),
+          onPressed: () => context.push('/ideas/cook/${recipe.name}'),
+          child: AnimatedSwitcher(
+            duration: starterMotion(context),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: AlignmentDirectional.centerStart,
+              children: [...previous, ?current],
+            ),
+            child: Text(
+              recipe.title(l),
+              key: ValueKey(recipe),
+              style: dayType(21, weight: FontWeight.w700, color: Colors.white),
             ),
           ),
         ),
@@ -288,7 +305,7 @@ class _Pick extends StatelessWidget {
               style: TextButton.styleFrom(
                 backgroundColor: dayLime,
                 foregroundColor: dayInk,
-                minimumSize: const Size(0, 43),
+                minimumSize: const Size(0, 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,
@@ -306,7 +323,11 @@ class _Pick extends StatelessWidget {
                   backgroundColor: Colors.white12,
                   foregroundColor: Colors.white,
                 ),
-                icon: const Icon(CupertinoIcons.shuffle, size: 21),
+                icon: Arrive(
+                  key: ValueKey(recipe),
+                  offset: const Offset(-5, 0),
+                  child: const Icon(CupertinoIcons.shuffle, size: 21),
+                ),
               ),
           ],
         ),
@@ -322,56 +343,59 @@ class _BookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return DecoratedBox(
-      decoration: dayPanel(radius: 23),
-      child: Material(
-        clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(23),
-        color: Colors.white,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            Semantics(
-              identifier: 'idea-${recipe.name}',
-              button: true,
-              child: InkWell(
-                key: Key('idea-${recipe.name}'),
-                onTap: () => context.push('/ideas/cook/${recipe.name}'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Hero(
-                      tag: recipe,
-                      child: AspectRatio(
-                        aspectRatio: 1.26,
-                        child: StarterArt.dish(recipe),
+    return PressFeedback(
+      depth: .023,
+      child: DecoratedBox(
+        decoration: dayPanel(radius: 23),
+        child: Material(
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(23),
+          color: Colors.white,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              Semantics(
+                identifier: 'idea-${recipe.name}',
+                button: true,
+                child: InkWell(
+                  key: Key('idea-${recipe.name}'),
+                  onTap: () => context.push('/ideas/cook/${recipe.name}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Hero(
+                        tag: recipe,
+                        child: AspectRatio(
+                          aspectRatio: single ? 1.7 : 1.16,
+                          child: StarterArt.dish(recipe),
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 11, 12, 7),
-                      child: Text(
-                        recipe.title(l),
-                        style: dayType(16, weight: FontWeight.w700),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 11, 12, 7),
+                        child: Text(
+                          recipe.title(l),
+                          style: dayType(16, weight: FontWeight.w700),
+                        ),
                       ),
-                    ),
-                    if (!single) const Spacer(),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                      child: CookTime(recipe),
-                    ),
-                  ],
+                      if (!single) const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                        child: CookTime(recipe),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              right: 5,
-              top: 5,
-              child: RecipeHeart(
-                id: 'book-heart-${recipe.name}',
-                reference: 'idea:${recipe.name}',
+              Positioned(
+                right: 5,
+                top: 5,
+                child: RecipeHeart(
+                  id: 'book-heart-${recipe.name}',
+                  reference: 'idea:${recipe.name}',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

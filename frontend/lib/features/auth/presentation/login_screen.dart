@@ -368,6 +368,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             key: const Key('login-password-field'),
             controller: _passwordController,
             focusNode: _passwordFocus,
+            scrollPadding: passwordScrollPadding(MediaQuery.of(context)),
             validator: _validatePassword,
             readOnly: busy,
             obscureText: _obscurePassword,

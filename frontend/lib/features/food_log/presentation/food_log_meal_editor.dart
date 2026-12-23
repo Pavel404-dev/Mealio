@@ -5,14 +5,22 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_style.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_shortcuts.dart';
+import '../../pantry/presentation/ingredient_art.dart';
 import '../../pantry/domain/pantry_item.dart';
 import '../../pantry/domain/pantry_quantity.dart';
 import '../data/food_log_repository.dart';
 import '../domain/food_log.dart';
 import 'food_log_editor.dart';
+import 'log_time_controls.dart';
 
 class FoodLogMealEditorArgs {
   const FoodLogMealEditorArgs({
@@ -228,7 +236,7 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
       key: _form,
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(17, 12, 17, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -237,7 +245,10 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
               controller: _title,
               readOnly: _locked,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.foodLogMealTitle),
+              decoration: InputDecoration(
+                labelText: l10n.foodLogMealTitle,
+                prefixIcon: const Icon(Icons.restaurant_outlined),
+              ),
               validator: (value) {
                 final title = (value ?? '').trim();
                 return title.isEmpty || title.runes.length > 255
@@ -245,86 +256,127 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
                     : null;
               },
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  key: const Key('food-log-meal-date'),
-                  onPressed: _locked ? null : _pickDate,
-                  icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(
-                    MaterialLocalizations.of(context).formatMediumDate(_time),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  key: const Key('food-log-meal-time'),
-                  onPressed: _locked ? null : _pickTime,
-                  icon: const Icon(Icons.schedule_outlined),
-                  label: Text(TimeOfDay.fromDateTime(_time).format(context)),
-                ),
-              ],
+            const SizedBox(height: 12),
+            LogTimeControls(
+              scope: 'meal',
+              time: _time,
+              onDate: _locked ? null : _pickDate,
+              onTime: _locked ? null : _pickTime,
             ),
+            const SizedBox(height: 22),
+            if (_ingredients.isNotEmpty) ...[
+              Row(
+                spacing: 9,
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.recipeIngredients,
+                      style: dayType(20, weight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                    '${_ingredients.length}/$foodLogMealMaxIngredients',
+                    style: dayType(15, color: dayLeaf),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
+            ],
             for (final item in _ingredients)
-              Card(
+              Arrive(
                 key: ValueKey(item.id),
+                offset: const Offset(0, 8),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: Text(item.title)),
-                          IconButton(
-                            key: Key('food-log-meal-remove-${item.id}'),
-                            tooltip: l10n.foodLogRemoveIngredient,
-                            onPressed: _locked
+                          Row(
+                            children: [
+                              ExcludeSemantics(
+                                child: IngredientArt(item.title, size: 45),
+                              ),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Text(item.title, style: dayType(17)),
+                              ),
+                              IconButton(
+                                key: Key('food-log-meal-remove-${item.id}'),
+                                tooltip: l10n.foodLogRemoveIngredient,
+                                onPressed: _locked
+                                    ? null
+                                    : () => setState(() {
+                                        _ingredients.remove(item);
+                                        _failure = null;
+                                      }),
+                                icon: const Icon(Icons.close),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 9),
+                          TextFormField(
+                            key: Key('food-log-meal-grams-${item.id}'),
+                            initialValue: item.grams,
+                            readOnly: _locked,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: l10n.quantityLabel,
+                              prefixIcon: const Icon(Icons.scale_outlined),
+                            ),
+                            onChanged: (value) => item.grams = value,
+                            validator: (value) =>
+                                PantryQuantity.validationError(value) == null
                                 ? null
-                                : () => setState(() {
-                                    _ingredients.remove(item);
-                                    _failure = null;
-                                  }),
-                            icon: const Icon(Icons.close),
+                                : l10n.foodLogInvalidGrams,
                           ),
                         ],
                       ),
-                      TextFormField(
-                        key: Key('food-log-meal-grams-${item.id}'),
-                        initialValue: item.grams,
-                        readOnly: _locked,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: l10n.quantityLabel,
-                        ),
-                        onChanged: (value) => item.grams = value,
-                        validator: (value) =>
-                            PantryQuantity.validationError(value) == null
-                            ? null
-                            : l10n.foodLogInvalidGrams,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            OutlinedButton.icon(
-              key: const Key('food-log-meal-add-ingredient'),
-              onPressed:
-                  _locked || _ingredients.length >= foodLogMealMaxIngredients
-                  ? null
-                  : _addIngredient,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addIngredient),
-            ),
-            if (_ingredients.length < foodLogMealMinIngredients ||
+            if (_ingredients.isEmpty)
+              NextStepPanel(
+                title: l10n.recipeIngredients,
+                message: l10n.foodLogMealIngredientCount,
+                artwork: const ToolArt(DayShortcut.ideas, size: 85),
+                action: OutlinedButton.icon(
+                  key: const Key('food-log-meal-add-ingredient'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: BorderSide.none,
+                  ),
+                  onPressed: _locked ? null : _addIngredient,
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.addIngredient),
+                ),
+              )
+            else
+              OutlinedButton.icon(
+                key: const Key('food-log-meal-add-ingredient'),
+                onPressed:
+                    _locked || _ingredients.length >= foodLogMealMaxIngredients
+                    ? null
+                    : _addIngredient,
+                icon: const Icon(Icons.add),
+                label: Text(l10n.addIngredient),
+              ),
+            if ((_ingredients.isNotEmpty || _showIngredientCountError) &&
+                    _ingredients.length < foodLogMealMinIngredients ||
                 _ingredients.length == foodLogMealMaxIngredients)
-              Text(
-                l10n.foodLogMealIngredientCount,
-                style: _showIngredientCountError
-                    ? TextStyle(color: colors.error)
-                    : null,
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Text(
+                  l10n.foodLogMealIngredientCount,
+                  style: _showIngredientCountError
+                      ? TextStyle(color: colors.error)
+                      : null,
+                ),
               ),
           ],
         ),
@@ -334,12 +386,11 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
       canPop: _saving == null,
       child: Scaffold(
         key: const Key('food-log-meal-editor'),
-        appBar: AppBar(
-          title: Text(
-            widget.args.entry == null
-                ? l10n.foodLogComposeMeal
-                : l10n.foodLogEdit,
-          ),
+        appBar: collectionBar(
+          context,
+          widget.args.entry == null
+              ? l10n.foodLogComposeMeal
+              : l10n.foodLogEdit,
         ),
         body: SafeArea(
           child: Column(
@@ -369,7 +420,11 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
                       onPressed: _saving == null && !_picking ? _save : null,
                       child: InlineAction(
                         busy: _saving != null,
-                        label: _retryOnly ? l10n.retry : l10n.saveChanges,
+                        label: _retryOnly
+                            ? l10n.retry
+                            : widget.args.entry == null
+                            ? l10n.dayAddEntry
+                            : l10n.saveChanges,
                       ),
                     ),
                   ],

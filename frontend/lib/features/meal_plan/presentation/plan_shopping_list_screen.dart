@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
+import '../../pantry/presentation/ingredient_art.dart';
 import '../../home/presentation/collection_page.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_shortcuts.dart';
@@ -123,7 +126,10 @@ class PlanShoppingListScreen extends ConsumerWidget {
                 await ref.read(request.future);
               } catch (_) {}
             },
-            child: _ShoppingList(detail: detail),
+            child: _ShoppingList(
+              key: ValueKey((planId, lifetime)),
+              detail: detail,
+            ),
           ),
         ),
       ),
@@ -131,14 +137,35 @@ class PlanShoppingListScreen extends ConsumerWidget {
   }
 }
 
-class _ShoppingList extends StatelessWidget {
-  const _ShoppingList({required this.detail});
-
+class _ShoppingList extends StatefulWidget {
+  const _ShoppingList({super.key, required this.detail});
   final _ShoppingDetail detail;
+
+  @override
+  State<_ShoppingList> createState() => _ShoppingListState();
+}
+
+class _ShoppingListState extends State<_ShoppingList> {
+  // A check only describes this trip. Never infer a pantry update from it.
+  final _basket = <String>{};
+
+  @override
+  void didUpdateWidget(_ShoppingList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.detail.items, oldWidget.detail.items)) {
+      _basket.clear();
+    }
+  }
+
+  void _toggle(String id) => setState(() {
+    if (!_basket.add(id)) _basket.remove(id);
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final detail = widget.detail;
+    final needed = detail.items.where((item) => item.missingGrams > 0).length;
     final groups = <String?, List<PlanShoppingItem>>{};
     for (final item in detail.items) {
       (groups[item.category] ??= []).add(item);
@@ -164,31 +191,93 @@ class _ShoppingList extends StatelessWidget {
       itemCount: entries.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
+          final compact = MediaQuery.sizeOf(context).height < 480;
+          final progress = Text(
+            l10n.basketProgress(_basket.length, needed),
+            key: const Key('basket-progress'),
+            style: dayType(16, weight: FontWeight.w700),
+          );
           return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TarelinoPanel(
+              child: Padding(
+                padding: EdgeInsets.all(compact ? 11 : 17),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 10,
                   children: [
-                    const ToolArt(DayShortcut.shopping, size: 58),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        detail.plan.title,
-                        style: dayType(22, weight: FontWeight.w700),
-                      ),
+                    Row(
+                      spacing: 12,
+                      children: [
+                        const ExcludeSemantics(
+                          child: ToolArt(DayShortcut.shopping, size: 50),
+                        ),
+                        Expanded(
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 16,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                detail.plan.title,
+                                style: dayType(20, weight: FontWeight.w700),
+                              ),
+                              if (compact && needed > 0) progress,
+                            ],
+                          ),
+                        ),
+                        if (compact && needed > 0)
+                          Tooltip(
+                            triggerMode: TooltipTriggerMode.tap,
+                            message: l10n.basketHint,
+                            child: const SizedBox.square(
+                              dimension: kMinInteractiveDimension,
+                              child: Icon(
+                                Icons.info_outline_rounded,
+                                color: dayLeaf,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
+                    if (detail.items.isEmpty)
+                      Text(
+                        l10n.shoppingListEmpty,
+                        key: const Key('shopping-list-empty'),
+                      )
+                    else if (needed == 0)
+                      Text(
+                        l10n.basketCovered,
+                        style: dayType(16, color: dayLeaf),
+                      )
+                    else ...[
+                      if (!compact) progress,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: ExcludeSemantics(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(end: _basket.length / needed),
+                            duration: motionTime(context, 260),
+                            curve: settleCurve,
+                            builder: (context, amount, _) =>
+                                LinearProgressIndicator(
+                                  value: amount,
+                                  minHeight: 7,
+                                  color: dayLeaf,
+                                  backgroundColor: const Color(0xBFFFFFFF),
+                                ),
+                          ),
+                        ),
+                      ),
+                      if (!compact)
+                        Text(
+                          l10n.basketHint,
+                          style: dayType(13, weight: FontWeight.w400),
+                        ),
+                    ],
                   ],
                 ),
-                if (detail.items.isEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.shoppingListEmpty,
-                    key: const Key('shopping-list-empty'),
-                  ),
-                ],
-              ],
+              ),
             ),
           );
         }
@@ -203,42 +292,122 @@ class _ShoppingList extends StatelessWidget {
               ),
             ),
           ),
-          PlanShoppingItem item => Card(
-            key: Key('shopping-ingredient-${item.ingredientId}'),
-            margin: const EdgeInsets.only(bottom: 10),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.name,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.shoppingListRequired(
-                      formatRecipeNumber(context, item.requiredGrams),
-                    ),
-                  ),
-                  Text(
-                    l10n.shoppingListPantry(
-                      formatRecipeNumber(context, item.pantryGrams),
-                    ),
-                  ),
-                  Text(
-                    l10n.shoppingListMissing(
-                      formatRecipeNumber(context, item.missingGrams),
-                    ),
-                    style: dayType(16, color: dayLeaf, weight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ),
+          PlanShoppingItem item => _ShoppingRow(
+            item: item,
+            picked: _basket.contains(item.ingredientId),
+            onTap: item.missingGrams > 0
+                ? () => _toggle(item.ingredientId)
+                : null,
           ),
           _ => const SizedBox.shrink(),
         };
       },
+    );
+  }
+}
+
+class _ShoppingRow extends StatelessWidget {
+  const _ShoppingRow({
+    required this.item,
+    required this.picked,
+    required this.onTap,
+  });
+  final PlanShoppingItem item;
+  final bool picked;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ink = picked ? dayMuted : dayLeaf;
+    final need = l.shoppingListRequired(
+      formatRecipeNumber(context, item.requiredGrams),
+    );
+    final available = l.shoppingListPantry(
+      formatRecipeNumber(context, item.pantryGrams),
+    );
+    final missing = l.shoppingListMissing(
+      formatRecipeNumber(context, item.missingGrams),
+    );
+    final amount = onTap == null ? l.basketCovered : missing;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 21;
+    final title = Text(
+      item.name,
+      style: dayType(
+        17,
+        weight: FontWeight.w700,
+      ).copyWith(decoration: picked ? TextDecoration.lineThrough : null),
+    );
+    final summary = Text(
+      amount,
+      style: dayType(16, color: ink, weight: FontWeight.w700),
+    );
+    final check = onTap == null
+        ? null
+        : SizedBox(
+            width: 44,
+            child: SelectionSpark(
+              selected: picked,
+              color: dayLeaf,
+              child: Icon(
+                picked ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 29,
+                color: picked ? dayLeaf : dayMuted,
+              ),
+            ),
+          );
+    final facts = [
+      Text(need, style: dayType(14, color: dayMuted)),
+      Text(available, style: dayType(14, color: dayMuted)),
+    ];
+
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: [item.name, amount, need, available].join('\n'),
+      checked: onTap == null ? null : picked,
+      onTap: onTap,
+      child: Card(
+        key: Key('shopping-ingredient-${item.ingredientId}'),
+        margin: const EdgeInsets.only(bottom: 10),
+        color: picked ? const Color(0xffe6f4e9) : Colors.white,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+            child: large
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 5,
+                    children: [
+                      title,
+                      Row(
+                        children: [
+                          Expanded(child: summary),
+                          ?check,
+                        ],
+                      ),
+                      ...facts,
+                    ],
+                  )
+                : IngredientRow(
+                    name: item.name,
+                    trailing: check,
+                    description: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        title,
+                        const SizedBox(height: 4),
+                        summary,
+                        const SizedBox(height: 6),
+                        ...facts,
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      ),
     );
   }
 }

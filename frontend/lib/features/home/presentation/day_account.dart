@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../starter/domain/starter_recipe.dart';
@@ -177,15 +178,9 @@ class _Search extends StatelessWidget {
     final first = name.split(' ').first;
     final short = first.isNotEmpty && first.characters.length <= 10;
     final compact = MediaQuery.textScalerOf(context).scale(14) > 19;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: dayPanel(radius: 29).copyWith(
-        gradient: const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [Color(0xff0d392e), Color(0xff155340), Color(0xff659c64)],
-        ),
-      ),
+    return TarelinoPanel(
+      dark: true,
+      radius: 29,
       child: Column(
         children: [
           Stack(

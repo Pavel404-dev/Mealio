@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../food_log/domain/food_log.dart';
 import '../../food_log/presentation/food_log_day_provider.dart';
@@ -223,7 +225,14 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
           MediaQuery.textScalerOf(context).scale(13) > 24;
       const labelWidth = 78.0;
       const plotHeight = 120.0;
-      final span = (compact ? box.maxWidth - labelWidth : plotHeight) - 10;
+      final captionHeight = entries.isEmpty
+          ? 0.0
+          : MediaQuery.textScalerOf(context).scale(21);
+      final numberWidth = entries.isEmpty ? 0.0 : 62.0;
+      final span = math.max(
+        0.0,
+        (compact ? box.maxWidth - labelWidth - numberWidth : plotHeight) - 10,
+      );
       Widget dayButton(int i) {
         final day = days[i];
         final date = requests[i].date;
@@ -235,14 +244,36 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
         final label =
             '${MaterialLocalizations.of(context).formatFullDate(date)}, $caption';
         final length = missing ? 5.0 : math.max(7.0, span * value / highest);
-        final bar = AnimatedContainer(
-          duration: starterMotion(context, 360),
+        final number = FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            missing
+                ? '—'
+                : dayNumber(context, value, decimals: _metric == 0 ? 0 : 1),
+            key: Key('week-value-$i'),
+            style: dayType(13, color: missing ? dayMint : Colors.white),
+          ),
+        );
+        final bar = TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: length),
+          duration: starterMotion(context, 390 + i * 22),
           curve: dayEase,
-          width: compact ? length : 22,
-          height: compact ? 17 : length,
-          decoration: BoxDecoration(
-            color: missing ? Colors.white24 : color,
-            borderRadius: BorderRadius.circular(11),
+          builder: (context, extent, _) => Container(
+            width: compact ? extent : 22,
+            height: compact ? 17 : extent,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              gradient: LinearGradient(
+                begin: compact ? Alignment.centerLeft : Alignment.bottomCenter,
+                end: compact ? Alignment.centerRight : Alignment.topCenter,
+                colors: missing
+                    ? const [Colors.white24, Colors.white24]
+                    : [
+                        color.withValues(alpha: .77),
+                        Color.lerp(color, Colors.white, .2)!,
+                      ],
+              ),
+            ),
           ),
         );
         final weekday = weekdays.format(date);
@@ -274,12 +305,21 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
                             ),
                           ),
                         ),
-                        Flexible(child: bar),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: bar,
+                          ),
+                        ),
+                        if (entries.isNotEmpty)
+                          SizedBox(width: numberWidth, child: number),
                       ],
                     ),
                   )
                 : Column(
                     children: [
+                      if (entries.isNotEmpty)
+                        SizedBox(height: captionHeight, child: number),
                       SizedBox(
                         height: plotHeight,
                         child: Align(
@@ -308,6 +348,19 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
       final marker = span * (goal ?? 0) / highest;
       return Stack(
         children: [
+          if (marker > 0)
+            Positioned(
+              left: compact ? labelWidth + marker : 0,
+              right: compact ? null : 0,
+              top: compact ? 0 : captionHeight + plotHeight - marker,
+              bottom: compact ? 0 : null,
+              child: IgnorePointer(
+                child: RotatedBox(
+                  quarterTurns: compact ? 1 : 0,
+                  child: const CustomPaint(painter: _GoalLine()),
+                ),
+              ),
+            ),
           if (compact)
             Column(children: List.generate(days.length, dayButton))
           else
@@ -317,19 +370,6 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
                 for (int i = 0; i < days.length; i++)
                   Expanded(child: dayButton(i)),
               ],
-            ),
-          if (marker > 0)
-            Positioned(
-              left: compact ? labelWidth + marker : 0,
-              right: compact ? null : 0,
-              top: compact ? 0 : plotHeight - marker,
-              bottom: compact ? 0 : null,
-              child: IgnorePointer(
-                child: RotatedBox(
-                  quarterTurns: compact ? 1 : 0,
-                  child: const CustomPaint(painter: _GoalLine()),
-                ),
-              ),
             ),
         ],
       );
@@ -363,39 +403,46 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
               ),
           ],
         ),
-        Container(
-          decoration: dayPanel(color: dayLeaf, radius: 28),
-          padding: const EdgeInsets.fromLTRB(4, 20, 4, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.dayAverage, style: dayType(15, color: dayMint)),
-                    Text(
-                      average == null
-                          ? '—'
-                          : '${dayNumber(context, average, decimals: 1)} $unit',
-                      key: const Key('journal-average'),
-                      style: dayType(
-                        30,
-                        color: Colors.white,
-                        weight: FontWeight.w800,
+        TarelinoPanel(
+          dark: true,
+          radius: 28,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 20, 4, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.dayAverage, style: dayType(15, color: dayMint)),
+                      Arrive(
+                        key: ValueKey(_metric),
+                        offset: const Offset(0, 7),
+                        child: Text(
+                          average == null
+                              ? '—'
+                              : '${dayNumber(context, average, decimals: 1)} $unit',
+                          key: const Key('journal-average'),
+                          style: dayType(
+                            30,
+                            color: Colors.white,
+                            weight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                    ),
-                    Text(
-                      l.dayLoggedDays('${entries.length}'),
-                      style: dayType(14, color: dayMint),
-                    ),
-                  ],
+                      Text(
+                        l.dayLoggedDays('${entries.length}'),
+                        style: dayType(14, color: dayMint),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 19),
-              LayoutBuilder(builder: graph),
-            ],
+                const SizedBox(height: 19),
+                LayoutBuilder(builder: graph),
+              ],
+            ),
           ),
         ),
         Text(

@@ -145,6 +145,12 @@ void main() {
     await tap('food-log-add');
     await tap('recipe-recipe-1');
     expect(key('food-log-entry-date'), findsOneWidget);
+    await tap('amount-preset-0.5');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '0,5',
+    );
+    expect(postAttempts, 0);
     await tap('food-log-entry-time');
     final timePicker = find.byType(TimePickerDialog);
     Navigator.of(
@@ -159,6 +165,10 @@ void main() {
     await tap('food-log-save');
     expect(postAttempts, 1);
     expect(key('food-log-save-error'), findsOneWidget);
+    expect(
+      tester.widget<ChoiceChip>(key('amount-preset-0.5')).onSelected,
+      isNull,
+    );
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
     await tap('food-log-save');
     expect(postAttempts, 2);

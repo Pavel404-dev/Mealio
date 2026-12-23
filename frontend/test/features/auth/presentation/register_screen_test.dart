@@ -8,6 +8,8 @@ import 'package:mealio/app/app.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_failure.dart';
 
+import 'package:mealio/features/auth/presentation/google_sign_in.dart';
+
 import '../../../helpers/auth_test_fakes.dart';
 
 void main() {
@@ -55,6 +57,49 @@ void main() {
       'Mealio-password-123',
     );
   }
+
+  testWidgets(
+    'a keyboard leaves the password field and submit action in reach',
+    (tester) async {
+      final repository = FakeAuthRepository(restoreHandler: () async => null);
+      final view = tester.view;
+      view.devicePixelRatio = 1;
+      view.physicalSize = const Size(320, 601);
+      addTearDown(view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repository),
+            googleClientIdProvider.overrideWith((ref) async => 'app.example'),
+          ],
+          child: const MealioApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder key(String value) => find.byKey(Key(value));
+
+      Future<void> check(String page) async {
+        final field = key('$page-password-field'), action = key('$page-button');
+        await tester.ensureVisible(field);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        view.viewInsets = const FakeViewPadding(bottom: 301);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(field).dy, greaterThanOrEqualTo(0));
+        expect(tester.getBottomLeft(action).dy, lessThanOrEqualTo(300));
+        expect(action.hitTestable(), findsOneWidget);
+        view.resetViewInsets();
+        await tester.pumpAndSettle();
+      }
+
+      await check('login');
+      await tester.ensureVisible(key('open-register-button'));
+      await tester.tap(key('open-register-button'));
+      await tester.pumpAndSettle();
+      await check('register');
+      expect(repository.registerCalls, 0);
+    },
+  );
 
   testWidgets('Register screen opens from Login', (tester) async {
     final repository = FakeAuthRepository(restoreHandler: () async => null);

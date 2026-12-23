@@ -12,6 +12,7 @@ import '../../starter/presentation/starter_widgets.dart';
 import 'day_data.dart';
 import 'day_preferences.dart';
 import 'day_style.dart';
+import 'meal_pager.dart';
 
 class DayMenu extends StatefulWidget {
   const DayMenu({
@@ -37,7 +38,6 @@ class DayMenu extends StatefulWidget {
 
 class _DayMenuState extends State<DayMenu> {
   String? _slot;
-  int _direction = 1;
   int _current(List<DayDish> meals) {
     final index = meals.indexWhere((m) => m.slot == _slot);
     if (index >= 0) return index;
@@ -55,7 +55,10 @@ class _DayMenuState extends State<DayMenu> {
   @override
   void didUpdateWidget(DayMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.plan?.id != widget.plan?.id) _slot = null;
+    if (oldWidget.plan?.id != widget.plan?.id ||
+        (widget.plan?.logged ?? 0) > (oldWidget.plan?.logged ?? 0)) {
+      _slot = null;
+    }
   }
 
   @override
@@ -64,7 +67,6 @@ class _DayMenuState extends State<DayMenu> {
     final plan = widget.plan;
     final meals = plan?.meals ?? DayDish.suggestions;
     final current = _current(meals);
-    final dish = meals[current];
     final heading = plan == null
         ? l.dayIdeas
         : plan.complete
@@ -78,7 +80,6 @@ class _DayMenuState extends State<DayMenu> {
         return;
       }
       setState(() {
-        _direction = (index - current).sign;
         _slot = meals[index].slot;
       });
     }
@@ -140,39 +141,25 @@ class _DayMenuState extends State<DayMenu> {
         const SizedBox(height: 3),
         _Slots(meals: meals, current: current, onChanged: choose),
         const SizedBox(height: 9),
-        GestureDetector(
-          onHorizontalDragEnd: (details) {
-            final speed = details.primaryVelocity ?? 0;
-            if (speed.abs() > 120) choose(current - speed.sign.toInt());
+        MealPager(
+          key: ValueKey(plan?.id),
+          current: current,
+          count: meals.length,
+          enabled: !widget.busy,
+          onChanged: choose,
+          itemBuilder: (context, index) {
+            final item = meals[index];
+            return DayMealCard(
+              key: ValueKey((item.reference, item.slot)),
+              scheduled: widget.preferences.timeFor(item.slot),
+              onTime: () => widget.onTime(item),
+              dish: item,
+              busy: widget.busy,
+              onOpen: () => widget.onOpen(item),
+              onMark: () => widget.onMark(item),
+              onDetails: () => widget.onDetails(item),
+            );
           },
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: AnimatedSwitcher(
-              duration: starterMotion(context, 270),
-              switchInCurve: dayEase,
-              switchOutCurve: Curves.easeOut,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: Offset(.065 * _direction, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: DayMealCard(
-                key: ValueKey((dish.reference, dish.slot)),
-                scheduled: widget.preferences.timeFor(dish.slot),
-                onTime: () => widget.onTime(dish),
-                dish: dish,
-                busy: widget.busy,
-                onOpen: () => widget.onOpen(dish),
-                onMark: () => widget.onMark(dish),
-                onDetails: () => widget.onDetails(dish),
-              ),
-            ),
-          ),
         ),
       ],
     );
@@ -387,14 +374,17 @@ class DayMealCard extends StatelessWidget {
                         busy: busy,
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: dayLeaf,
-                        foregroundColor: Colors.white,
+                        backgroundColor: dish.logged ? dayMint : dayLeaf,
+                        foregroundColor: dish.logged ? dayLeaf : Colors.white,
                         minimumSize: const Size(0, 51),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 11,
                         ),
-                        textStyle: dayType(16, color: Colors.white),
+                        textStyle: dayType(
+                          16,
+                          color: dish.logged ? dayLeaf : Colors.white,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(19),
                         ),
@@ -477,13 +467,13 @@ class _DishCover extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: const [0, .23, .48, .88, 1],
+                stops: const [0, .17, .49, .88, 1],
                 colors: const [
                   Color(0x1c0b2011),
                   Colors.transparent,
-                  Color(0x7a091712),
+                  Color(0x99091712),
                   Color(0xd7071810),
-                  Color(0xe3071810),
+                  Color(0xf2031913),
                 ],
               ),
             ),
@@ -500,8 +490,8 @@ class _DishCover extends StatelessWidget {
               alignment: Alignment.bottomLeft,
               padding: const EdgeInsets.fromLTRB(19, 68, 16, 16),
               constraints: BoxConstraints(
-                minHeight: (MediaQuery.sizeOf(context).width * .393).clamp(
-                  150,
+                minHeight: (MediaQuery.sizeOf(context).width * .445).clamp(
+                  161,
                   216,
                 ),
               ),
@@ -510,17 +500,27 @@ class _DishCover extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 250),
+                    constraints: const BoxConstraints(maxWidth: 288),
                     child: Text(
                       title,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: dayType(
-                        21.5,
-                        weight: FontWeight.w700,
-                        color: Colors.white,
-                        height: 1.13,
-                      ).copyWith(letterSpacing: -.8),
+                      style:
+                          dayType(
+                            22.5,
+                            weight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.13,
+                          ).copyWith(
+                            letterSpacing: -.8,
+                            shadows: const [
+                              Shadow(
+                                color: Color(0x94031510),
+                                offset: Offset(0, 1.5),
+                                blurRadius: 6,
+                              ),
+                            ],
+                          ),
                     ),
                   ),
                   const SizedBox(height: 10),

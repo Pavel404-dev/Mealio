@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../home/presentation/day_style.dart';
 import '../../starter/presentation/starter_art.dart';
 import '../domain/pantry_item.dart';
@@ -88,32 +90,112 @@ class IngredientCard extends StatelessWidget {
   final VoidCallback? onClear;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-    decoration: dayPanel(color: dayMint),
-    child: IngredientRow(
-      name: item.name,
-      description: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(item.name, style: dayType(18, weight: FontWeight.w700)),
-          if (item.category case final category?) ...[
-            const SizedBox(height: 5),
-            Text(
-              category,
-              style: dayType(14, color: dayMuted, weight: FontWeight.w500),
-            ),
-          ],
-        ],
+  Widget build(BuildContext context) => Arrive(
+    key: ValueKey(item.id),
+    offset: const Offset(0, 7),
+    child: TarelinoPanel(
+      radius: 23,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        child: IngredientRow(
+          name: item.name,
+          description: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.name, style: dayType(18, weight: FontWeight.w700)),
+              if (item.category case final category?) ...[
+                const SizedBox(height: 5),
+                Text(
+                  category,
+                  style: dayType(14, color: dayMuted, weight: FontWeight.w500),
+                ),
+              ],
+            ],
+          ),
+          trailing: onClear == null
+              ? null
+              : IconButton(
+                  key: const Key('pantry-change-ingredient'),
+                  onPressed: onClear,
+                  tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                  icon: const Icon(Icons.close_rounded, color: dayLeaf),
+                ),
+        ),
       ),
-      trailing: onClear == null
-          ? null
-          : IconButton(
-              key: const Key('pantry-change-ingredient'),
-              onPressed: onClear,
-              tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
-              icon: const Icon(Icons.close_rounded, color: dayLeaf),
-            ),
     ),
   );
+}
+
+/// Keep search results identical in the diary and the pantry. A missing
+/// nutrition value can disable logging without hiding a pantry item.
+class IngredientChoice extends StatelessWidget {
+  const IngredientChoice({
+    super.key,
+    required this.id,
+    required this.ingredient,
+    required this.onTap,
+    this.reason,
+    this.selected = false,
+  });
+  final String id;
+  final Ingredient ingredient;
+  final VoidCallback? onTap;
+  final String? reason;
+  final bool selected;
+  @override
+  Widget build(BuildContext context) {
+    final secondary = reason ?? ingredient.category;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 23;
+    return PressFeedback(
+      enabled: onTap != null,
+      depth: .019,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            key: Key(id),
+            onTap: onTap,
+            enabled: onTap != null,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: large ? 13 : 10,
+              vertical: 2,
+            ),
+            horizontalTitleGap: 12,
+            leading: large
+                ? null
+                : ExcludeSemantics(
+                    child: IngredientArt(ingredient.name, size: 46),
+                  ),
+            title: Text(
+              ingredient.name,
+              style: dayType(16, color: onTap == null ? dayMuted : dayInk),
+            ),
+            subtitle: secondary == null
+                ? null
+                : Text(
+                    secondary,
+                    style: dayType(
+                      13,
+                      color: dayMuted,
+                      weight: FontWeight.w500,
+                      height: 1.36,
+                    ),
+                  ),
+            trailing: selected
+                ? const Icon(Icons.check_circle_rounded, color: dayLeaf)
+                : onTap == null
+                ? null
+                : const CircleAvatar(
+                    radius: 15,
+                    backgroundColor: dayMint,
+                    child: Icon(Icons.add_rounded, size: 19, color: dayLeaf),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 }

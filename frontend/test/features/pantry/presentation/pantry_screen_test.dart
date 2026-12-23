@@ -278,7 +278,7 @@ void main() {
     );
     await tester.pumpWidget(createScreen(() async => [expiringItem]));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Expires 2026-10-01'), findsOneWidget);
+    expect(find.textContaining('Expires Oct 1, 2026'), findsOneWidget);
 
     await tester.pumpWidget(createScreen(() async => [pantryItem]));
     await tester.pumpAndSettle();

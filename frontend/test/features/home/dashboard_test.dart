@@ -297,6 +297,55 @@ void main() {
     },
   );
 
+  for (final reduced in [true, false]) {
+    testWidgets(
+      'a cancelled swipe stays on the meal, motion reduced: $reduced',
+      (tester) async {
+        await open(tester, reduced: reduced);
+        final cover = id('day-open-dish');
+        await tester.ensureVisible(cover);
+        await tester.pumpAndSettle();
+        await tester.timedDrag(
+          cover,
+          const Offset(150, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Garden toast'), findsOneWidget);
+        final start = tester.getCenter(cover);
+        final finger = await tester.startGesture(start);
+        await finger.moveBy(const Offset(-30, 0));
+        await finger.moveBy(const Offset(-112, 0));
+        await tester.pump();
+        final dx = tester.getCenter(cover.first).dx;
+        expect(dx, reduced ? closeTo(start.dx, .1) : lessThan(start.dx - 90));
+        await finger.cancel();
+        await tester.pumpAndSettle();
+        expect(find.text('Garden toast'), findsOneWidget);
+        expect(tester.getCenter(cover).dx, closeTo(start.dx, .1));
+        await tester.timedDrag(
+          cover,
+          const Offset(-147, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tomato stew'), findsOneWidget);
+        await tester.timedDrag(
+          cover,
+          const Offset(46, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tomato stew'), findsOneWidget);
+        await tester.fling(cover, const Offset(70, 0), 750);
+        await tester.pumpAndSettle();
+        expect(find.text('Garden toast'), findsOneWidget);
+        expect(id('day-meal-action'), findsOneWidget);
+        expect(plans.marks, isEmpty);
+      },
+    );
+  }
+
   for (final lost in [false, true]) {
     testWidgets(
       'two quick taps log once and reconcile both cards (lost response: $lost)',
@@ -621,6 +670,33 @@ void main() {
       expect(recipes.reads, isEmpty);
     },
   );
+
+  testWidgets('a short Milo recommendation keeps a full Android tap target', (
+    tester,
+  ) async {
+    plans.empty = true;
+    await open(tester);
+    await tap(tester, 'nav-more');
+    await tap(tester, 'shortcut-recipes');
+    tester.view.physicalSize = const Size(760, 1024);
+    tester.platformDispatcher.textScaleFactorTestValue = .85;
+    await tester.pumpAndSettle();
+    await tap(tester, 'book-shuffle');
+    final title = id('book-pick');
+    expect(tester.getSize(title).height, greaterThanOrEqualTo(48));
+    // The title starts at the edge. A stadium clip would crop its first letters.
+    final material = find.descendant(
+      of: title,
+      matching: find.byType(Material),
+    );
+    expect(tester.widget<Material>(material.first).clipBehavior, Clip.none);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await tester.tapAt(tester.getTopLeft(title) + const Offset(12, 4));
+    await tester.pumpAndSettle();
+    expect(id('starter-detail'), findsOneWidget);
+    expect(plans.marks, isEmpty);
+  });
 
   testWidgets('Slovak recipe search accepts typing without diacritics', (
     tester,

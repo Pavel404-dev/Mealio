@@ -1,10 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mealio/features/pantry/domain/pantry_item.dart';
 import 'package:mealio/features/pantry/presentation/pantry_catalog.dart';
 import 'package:mealio/features/starter/domain/starter_recipe.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   final today = DateTime.utc(2026, 12, 31, 23, 58);
+
+  test('stock quantities and use-by dates follow the UI locale', () {
+    final date = DateTime.parse('2026-10-01T22:30:00Z');
+    expect(formatStockDate(date, 'ru'), matches(r'^1 окт\. 2026\sг\.$'));
+    expect(formatStockQuantity(1250.5, 'sk'), '1250,5');
+    expect(formatStockQuantity(50, 'uk'), '50');
+  });
 
   StockEntry entry(String id, String? expiry, [String name = 'Rice']) =>
       StockEntry(
@@ -35,8 +44,8 @@ void main() {
     expect(entry('a', null).group, StockFilter.undated);
     expect(entry('a', '2026-12-31T00:15:00+01:00').group, StockFilter.expired);
     expect(
-      formatStockDate(DateTime.parse('2026-12-31T23:59:59-05:00')),
-      '2027-01-01',
+      formatStockDate(DateTime.parse('2026-12-31T23:59:59-05:00'), 'en'),
+      'Jan 1, 2027',
     );
   });
   test(
@@ -55,7 +64,7 @@ void main() {
             .map((e) => e.item.id),
         ['a', 'z'],
       );
-      expect(formatStockQuantity(rows.first.item.quantityG), '62.5');
+      expect(formatStockQuantity(rows.first.item.quantityG, 'en'), '62.5');
     },
   );
   test(

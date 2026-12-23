@@ -860,6 +860,26 @@
   "@shoppingListEmpty": {
     "description": "shoppingListEmpty"
   },
+  "basketProgress": "In the basket · {count} of {total}",
+  "@basketProgress": {
+    "description": "Number of items checked while viewing the shopping list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "basketHint": "Check items off as you shop. Marks reset on refresh or exit. Your pantry stays the same.",
+  "@basketHint": {
+    "description": "Explains when the temporary checklist resets."
+  },
+  "basketCovered": "Enough in the pantry",
+  "@basketCovered": {
+    "description": "This ingredient does not need to be purchased."
+  },
   "shoppingListOtherCategory": "Other ingredients",
   "@shoppingListOtherCategory": {
     "description": "shoppingListOtherCategory"
