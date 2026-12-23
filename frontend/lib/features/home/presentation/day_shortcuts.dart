@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/tarelino_motion.dart';
-import '../../starter/presentation/starter_art.dart';
-import '../../starter/domain/starter_recipe.dart';
 import 'day_preferences.dart';
 import 'day_style.dart';
 
@@ -20,13 +18,38 @@ extension _Appearance on DayShortcut {
     };
   }
 
-  (String, Color) get art => switch (this) {
-    DayShortcut.recipes => ('book', const Color(0xffffdfb7)),
-    DayShortcut.pantry => ('fridge', const Color(0xffc4eedc)),
-    DayShortcut.shopping => ('bag', const Color(0xffffe5a4)),
-    DayShortcut.favorites => ('heart', const Color(0xffffd5db)),
-    DayShortcut.plans => ('date', const Color(0xffcde7ff)),
-    DayShortcut.ideas => ('', const Color(0xffd8f697)),
+  ({String asset, Color tint, IconData icon}) get art => switch (this) {
+    DayShortcut.recipes => (
+      asset: 'tool-book',
+      tint: const Color(0xffffdfb7),
+      icon: Icons.menu_book_rounded,
+    ),
+    DayShortcut.pantry => (
+      asset: 'tool-fridge',
+      tint: const Color(0xffc4eedc),
+      icon: Icons.kitchen_rounded,
+    ),
+    DayShortcut.shopping => (
+      asset: 'tool-bag',
+      tint: const Color(0xffffe5a4),
+      icon: Icons.shopping_bag_outlined,
+    ),
+    DayShortcut.favorites => (
+      asset: 'tool-heart',
+      tint: const Color(0xffffd5db),
+      icon: Icons.favorite_border_rounded,
+    ),
+    DayShortcut.plans => (
+      asset: 'tool-date',
+      tint: const Color(0xffcde7ff),
+      icon: Icons.calendar_month_rounded,
+    ),
+    // A single icon avoids decoding the entire ingredient sheet for one badge.
+    DayShortcut.ideas => (
+      asset: 'avatar-avo',
+      tint: const Color(0xffd8f697),
+      icon: Icons.restaurant_rounded,
+    ),
   };
 }
 
@@ -43,16 +66,17 @@ class ToolArt extends StatelessWidget {
       padding: badge ? const EdgeInsets.all(3) : null,
       decoration: badge
           ? BoxDecoration(
-              color: item.art.$2.withValues(alpha: .72),
+              color: item.art.tint.withValues(alpha: .72),
               borderRadius: BorderRadius.circular(17),
             )
           : null,
-      child: item == DayShortcut.ideas
-          ? StarterArt.product(Product.avocado)
-          : Image.asset(
-              'assets/tarelino/tool-${item.art.$1}.webp',
-              filterQuality: FilterQuality.high,
-            ),
+      child: Image.asset(
+        'assets/tarelino/${item.art.asset}.webp',
+        filterQuality: FilterQuality.high,
+        frameBuilder: (context, child, frame, _) => frame == null
+            ? Icon(item.art.icon, color: dayLeaf, size: size * .54)
+            : child,
+      ),
     ),
   );
 }
@@ -95,7 +119,7 @@ class DayShortcuts extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context, DayShortcut item) {
-    final tint = item.art.$2;
+    final tint = item.art.tint;
     final count = preferences.favorites.length;
     return Semantics(
       identifier: 'shortcut-${item.name}',
