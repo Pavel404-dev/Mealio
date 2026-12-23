@@ -128,6 +128,7 @@ class _Item extends StatelessWidget {
     }
 
     return Semantics(
+      container: true,
       button: true,
       excludeSemantics: true,
       label: [name, details, if (status.isNotEmpty) status].join(', '),
@@ -171,38 +172,38 @@ class _Item extends StatelessWidget {
                   )
                 : Padding(
                     padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        IngredientArt(name, size: 60),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                style: dayType(17, weight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                details,
-                                style: dayType(
-                                  15,
-                                  color: dayMuted,
-                                  weight: FontWeight.w500,
-                                ),
-                              ),
-                              if (entry.group == StockFilter.expired ||
-                                  entry.group == StockFilter.soon) ...[
-                                const SizedBox(height: 7),
-                                _DatePill(entry: entry, label: status),
-                              ],
-                            ],
+                    child: IngredientRow(
+                      name: name,
+                      description: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: dayType(17, weight: FontWeight.w700),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            details,
+                            style: dayType(
+                              15,
+                              color: dayMuted,
+                              weight: FontWeight.w500,
+                            ),
+                          ),
+                          if (entry.group == StockFilter.expired ||
+                              entry.group == StockFilter.soon) ...[
+                            const SizedBox(height: 7),
+                            _DatePill(entry: entry, label: status),
+                          ],
+                        ],
+                      ),
+                      trailing: const Padding(
+                        padding: EdgeInsets.only(left: 5),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          color: dayLeaf,
                         ),
-                        const SizedBox(width: 5),
-                        const Icon(Icons.chevron_right_rounded, color: dayLeaf),
-                      ],
+                      ),
                     ),
                   ),
           ),

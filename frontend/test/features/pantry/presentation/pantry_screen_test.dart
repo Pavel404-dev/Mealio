@@ -213,6 +213,14 @@ void main() {
       expect(key('pantry-item-b'), findsOneWidget);
       expect(key('pantry-item-a'), findsNothing);
       expect(key('pantry-item-c'), findsNothing);
+      // Tools that tap the centre of an accessibility node must hit the
+      // remaining ingredient, even when two spaces on its shelf are empty.
+      final tile = key('pantry-item-b');
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      final node = tester.semantics.find(tile);
+      expect(node.label, contains('Авокадо'));
+      expect(node.rect.size, tester.getSize(tile));
       await tester.enterText(key('pantry-search'), 'BROKOLICA');
       await tester.pumpAndSettle();
       expect(key('pantry-reset'), findsOneWidget);
