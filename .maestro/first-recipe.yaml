@@ -39,9 +39,26 @@ name: First recipe from an empty verified account
     id: "cook-action"
 - assertVisible: "(?s).*Step 1 of 3.*"
 - takeScreenshot: "23-cooking"
+- scrollUntilVisible:
+    element:
+      id: "timer-3"
+    direction: DOWN
+- tapOn:
+    id: "timer-3"
+- assertVisible:
+    id: "timer-pause"
 - tapOn:
     id: "cook-action"
 - assertVisible: "(?s).*Step 2 of 3.*"
+- scrollUntilVisible:
+    element:
+      id: "timer-pause"
+    direction: DOWN
+- tapOn:
+    id: "timer-pause"
+- assertVisible:
+    id: "timer-resume"
+- takeScreenshot: "34-cooking-timer"
 - tapOn:
     id: "cook-action"
 - assertVisible: "(?s).*Step 3 of 3.*"
@@ -106,3 +123,25 @@ name: First recipe from an empty verified account
     id: "starter-show"
 - assertVisible: "(?s).*13 recipes.*"
 - takeScreenshot: "26-all-recipes"
+- scrollUntilVisible:
+    element:
+      id: "book-heart-toast"
+    direction: DOWN
+- tapOn:
+    id: "book-heart-toast"
+- tapOn:
+    id: "book-filter-favorite"
+- assertVisible: "(?s).*1 recipe$"
+- assertVisible:
+    id: "idea-toast"
+- takeScreenshot: "35-cookbook-favorites"
+- tapOn:
+    id: "idea-toast"
+- extendedWaitUntil:
+    visible:
+      id: "idea-heart"
+    timeout: 10000
+- tapOn:
+    id: "idea-heart"
+- back
+- assertVisible: "(?s).*Tap the heart on a recipe.*"

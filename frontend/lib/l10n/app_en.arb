@@ -2110,5 +2110,21 @@
   "dayMethod": "Only days with entries count towards the average. The dashed line marks your current daily goal.",
   "dayNoLog": "No entries",
   "dayNoWeek": "No entries for these seven days. Pick a date and add a meal.",
-  "dayMethodBasic": "Only days with entries count towards the average."
+  "dayMethodBasic": "Only days with entries count towards the average.",
+  "bookSaveFailed": "Couldn’t save changes on this device. Try again.",
+  "bookMyRecipes": "My recipes",
+  "bookQuery": "Dish or ingredient",
+  "bookPick": "Milo’s pick",
+  "bookShuffle": "Suggest another dish",
+  "bookFast": "15 min or less",
+  "bookReset": "Reset filters",
+  "bookNothing": "No matching dishes in this collection. Try another search.",
+  "bookNoHearts": "Tap the heart on a recipe from this collection to see it here.",
+  "chefTimer": "Timer",
+  "chefTimerDone": "Time’s up",
+  "chefTimerPause": "Pause timer",
+  "chefTimerPlay": "Resume timer",
+  "chefTimerReset": "Reset timer",
+  "chefTimerAdd": "Add one minute",
+  "chefClockNote": "The timer runs in cooking mode with no sound."
 }

@@ -61,6 +61,19 @@ Screenshots 32 and 33 show Add and More on this empty account. The profile
 avatar, favorites and preferred meal times are local to the account on the
 device. Scheduled times do not set alarms or change diary timestamps.
 
+The collection and the individual recipe pages share the same favorites as
+Today. Screenshot 34 shows a three-minute timer paused on the second step.
+It is a visual timer in cooking mode. It pauses on returning to the recipe
+overview and does not schedule an Android alarm. Screenshot 35 shows a single
+favorite from the collection. Unheart it on its detail page and go back to
+the filtered collection to see the empty state. The signed-in user's existing
+library remains available from **Recipes → My recipes** and the diary editor.
+
+On cold boots the Android 15 launcher can stop responding. Only Quickstep's
+exact system dialog can receive **Wait**, at most once before opening sign-in
+and once on the way to the email field. Never dismiss a Tarelino ANR or
+retry login submission. The welcome button and email field remain required.
+
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as
 **Android emulator UI QA** against that SHA.

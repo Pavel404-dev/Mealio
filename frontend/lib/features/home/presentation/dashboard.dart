@@ -27,6 +27,7 @@ import '../../starter/presentation/starter_widgets.dart';
 import 'day_account.dart';
 import 'day_calendar.dart';
 import 'day_data.dart';
+import 'day_preferences.dart';
 import 'day_meals.dart';
 import 'day_nutrition.dart';
 import 'day_shortcuts.dart';
@@ -58,9 +59,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
   late final AppLifecycleListener _lifecycle;
   Timer? _midnight;
   CancelToken? _saving;
-  bool _updating = false;
-  DayPreferences _prefs = const DayPreferences();
-  late final Future<void> _loaded;
+  DayPreferences get _prefs => ref.read(dayPreferencesProvider);
 
   bool get _active =>
       mounted &&
@@ -71,7 +70,6 @@ class _DashboardState extends ConsumerState<Dashboard> {
   @override
   void initState() {
     super.initState();
-    _loaded = _loadPreferences();
     _lifecycle = AppLifecycleListener(onResume: _resume);
     _scheduleMidnight();
   }
@@ -103,15 +101,6 @@ class _DashboardState extends ConsumerState<Dashboard> {
     super.dispose();
   }
 
-  Future<void> _loadPreferences() async {
-    try {
-      final preferences = await DayPreferences.read(ref, widget.user.id);
-      if (_active) setState(() => _prefs = preferences);
-    } catch (_) {
-      // A local artwork preference must never block access to the diary.
-    }
-  }
-
   Future<bool> _update({
     String? toggle,
     String? avatar,
@@ -119,30 +108,18 @@ class _DashboardState extends ConsumerState<Dashboard> {
     (String, TimeOfDay)? time,
     List<DayShortcut>? shortcuts,
   }) async {
-    await _loaded;
-    if (!_active || _updating) return false;
-    _updating = true;
-    final previous = _prefs;
-    final next = previous.change(
-      toggle: toggle,
-      avatar: avatar,
-      paused: paused,
-      time: time,
-      shortcuts: shortcuts,
+    if (!_active) return false;
+    return changeDayPreferences(
+      context,
+      ref,
+      (old) => old.change(
+        toggle: toggle,
+        avatar: avatar,
+        paused: paused,
+        time: time,
+        shortcuts: shortcuts,
+      ),
     );
-    setState(() => _prefs = next);
-    try {
-      await next.save(ref, widget.user.id);
-      return _active;
-    } catch (_) {
-      if (mounted && _active) {
-        setState(() => _prefs = previous);
-        _error(context.l10n.unexpectedError);
-      }
-      return false;
-    } finally {
-      _updating = false;
-    }
   }
 
   void _error(String message) {
@@ -549,6 +526,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
   @override
   Widget build(BuildContext context) {
     final request = _request;
+    final preferences = ref.watch(dayPreferencesProvider);
     final goals = ref.watch(dayTargetsProvider(widget.lifetime));
     final data = ref.watch(dayPlanProvider(request));
     final log = ref.watch(foodLogDayProvider(request));
@@ -627,7 +605,14 @@ class _DashboardState extends ConsumerState<Dashboard> {
                                 child: child,
                               ),
                             ),
-                        child: _content(context, actions, goals, data, log),
+                        child: _content(
+                          context,
+                          actions,
+                          goals,
+                          data,
+                          log,
+                          preferences,
+                        ),
                       ),
                     ),
                   ),
@@ -646,6 +631,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
     AsyncValue<NutritionTargets> goals,
     AsyncValue<DayPlan?> data,
     AsyncValue<FoodLogDay> log,
+    DayPreferences preferences,
   ) {
     final l = context.l10n;
     final diary = log.asData?.value;
@@ -662,13 +648,13 @@ class _DashboardState extends ConsumerState<Dashboard> {
     };
     void create() => _open('/meal-plan', extra: _date);
     void browse() => _open('/ideas/results', extra: const <Product>{});
-    void motion() => _update(paused: !_prefs.paused);
+    void motion() => _update(paused: !preferences.paused);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DayHeader(
           title: title,
-          avatar: _prefs.avatar,
+          avatar: preferences.avatar,
           profileLabel: label,
           onProfile: _avatar,
           onDate: _pickDate,
@@ -682,7 +668,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
             actual: diary?.nutrition,
             targets: targets,
             loading: log.isLoading || goals.isLoading,
-            paused: _prefs.paused,
+            paused: preferences.paused,
             onPause: motion,
             onGoal: () => _open('/nutrition/setup'),
             complete: plan?.complete == true,
@@ -697,10 +683,9 @@ class _DashboardState extends ConsumerState<Dashboard> {
           else
             DayMenu(
               plan: plan,
-              preferences: _prefs,
+              preferences: preferences,
               busy: _saving != null,
               onOpen: (dish) => _open(dish.location),
-              onFavorite: (dish) => _update(toggle: dish.reference),
               onMark: (dish) => _logMeal(plan, dish),
               onDetails: (dish) => _details(plan, dish, actions),
               onTime: _changeTime,
@@ -728,9 +713,10 @@ class _DashboardState extends ConsumerState<Dashboard> {
             name: name,
             email: widget.user.email,
             onCustomize: _customize,
-            preferences: _prefs,
+            preferences: preferences,
             onProfile: _avatar,
-            onOpen: _open,
+            onOpen: (route) =>
+                route == '/ideas/results' ? browse() : _open(route),
             onFavorites: _favorites,
             onMotion: motion,
             onLogout: widget.onLogout,

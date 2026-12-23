@@ -7,6 +7,8 @@ import '../../../core/localization/language_button.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../domain/starter_recipe.dart';
+import 'cooking_timer.dart';
+import 'recipe_heart.dart';
 import 'starter_art.dart';
 import 'starter_labels.dart';
 import 'starter_widgets.dart';
@@ -21,6 +23,19 @@ class StarterDetail extends ConsumerStatefulWidget {
 class _StarterDetailState extends ConsumerState<StarterDetail> {
   int _servings = 1;
   int _step = -1;
+  final _clock = CookingTimer();
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  void _leaveCooking() {
+    _clock.pause();
+    setState(() => _step = -1);
+  }
+
   void _back() {
     if (_step < 0) {
       if (context.canPop()) {
@@ -28,6 +43,8 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
       } else {
         context.go('/ideas');
       }
+    } else if (_step == 0) {
+      _leaveCooking();
     } else {
       setState(() => _step--);
     }
@@ -69,6 +86,7 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                   if (finished) {
                     finishStarter(context, ref);
                   } else {
+                    if (shownStep == steps.length - 1) _clock.reset();
                     setState(() => _step = shownStep + 1);
                   }
                 },
@@ -93,7 +111,8 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                           step: _step,
                           servings: _servings,
                           back: _back,
-                          close: () => setState(() => _step = -1),
+                          close: _leaveCooking,
+                          clock: _clock,
                         ),
                 ),
               ),
@@ -135,6 +154,12 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                         icon: Icons.arrow_back_rounded,
                         label: l.back,
                       ),
+                      const Spacer(),
+                      RecipeHeart(
+                        id: 'idea-heart',
+                        reference: 'idea:${recipe.name}',
+                      ),
+                      const SizedBox(width: 8),
                       const LanguageButton(),
                     ],
                   ),
@@ -346,12 +371,14 @@ class _CookingStep extends StatelessWidget {
     required this.servings,
     required this.back,
     required this.close,
+    required this.clock,
   });
   final StarterRecipe recipe;
   final int step;
   final int servings;
   final VoidCallback back;
   final VoidCallback close;
+  final CookingTimer clock;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -387,6 +414,10 @@ class _CookingStep extends StatelessWidget {
           Expanded(
             child: AnimatedSwitcher(
               duration: starterMotion(context),
+              layoutBuilder: (active, previous) => Stack(
+                alignment: finished ? Alignment.center : Alignment.topCenter,
+                children: [...previous, ?active],
+              ),
               child: SingleChildScrollView(
                 key: ValueKey(step),
                 padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
@@ -429,6 +460,7 @@ class _CookingStep extends StatelessWidget {
                       Row(
                         children: [
                           ClipRRect(
+                            key: const Key('step-dish'),
                             borderRadius: BorderRadius.circular(20),
                             child: SizedBox.square(
                               dimension: 68,
@@ -491,7 +523,10 @@ class _CookingStep extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 24),
+                      CookingTimerPanel(clock),
+                      const SizedBox(height: 8),
                       ExpansionTile(
+                        key: const Key('step-ingredients'),
                         tilePadding: EdgeInsets.zero,
                         expansionAnimationStyle: reduce
                             ? AnimationStyle.noAnimation

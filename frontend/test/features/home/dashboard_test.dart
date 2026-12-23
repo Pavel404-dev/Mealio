@@ -524,4 +524,82 @@ void main() {
       }
     });
   }
+
+  testWidgets('empty Today, collection and recipe share per-user favorites', (
+    tester,
+  ) async {
+    plans.empty = true;
+    await open(tester);
+    await tap(tester, 'day-slot-breakfast');
+    await tap(tester, 'day-favorite');
+    await tap(tester, 'nav-more');
+    await tap(tester, 'shortcut-recipes');
+    expect(find.text('13 recipes'), findsOneWidget);
+    await tap(tester, 'book-filter-favorite');
+    expect(find.text('1 recipe'), findsOneWidget);
+    await tap(tester, 'idea-toast');
+    expect(find.byTooltip('Remove from favorites'), findsOneWidget);
+    await tap(tester, 'idea-heart');
+    await tap(tester, 'recipe-back');
+    expect(find.textContaining('Tap the heart'), findsOneWidget);
+    await tap(tester, 'book-reset');
+    await tap(tester, 'book-heart-toast');
+    await tap(tester, 'ideas-back');
+    await tap(tester, 'nav-today');
+    await tap(tester, 'day-slot-breakfast');
+    expect(find.byTooltip('Remove from favorites'), findsOneWidget);
+    await open(tester, owner: 'B');
+    await tap(tester, 'nav-more');
+    await tap(tester, 'shortcut-recipes');
+    await tap(tester, 'book-filter-favorite');
+    expect(find.textContaining('Tap the heart'), findsOneWidget);
+    expect(plans.marks, isEmpty);
+    expect(recipes.reads, isEmpty);
+  });
+
+  testWidgets(
+    'collection search combines food, ingredient, time and favorites',
+    (tester) async {
+      plans.empty = true;
+      await open(tester);
+      await tap(tester, 'nav-more');
+      await tap(tester, 'shortcut-recipes');
+      await tap(tester, 'book-shuffle');
+      await tap(tester, 'book-open');
+      expect(id('starter-detail'), findsOneWidget);
+      await tap(tester, 'recipe-back');
+      await tester.enterText(id('book-search'), '  CHIcken   BROCCOLI ');
+      await tester.pumpAndSettle();
+      expect(find.text('1 recipe'), findsOneWidget);
+      await tap(tester, 'book-heart-greens');
+      await tap(tester, 'book-filter-favorite');
+      await tap(tester, 'book-filter-quick');
+      expect(find.textContaining('No matching dishes'), findsOneWidget);
+      await tap(tester, 'book-filter-quick');
+      await tap(tester, 'idea-greens');
+      await tap(tester, 'recipe-back');
+      expect(find.text('1 recipe'), findsOneWidget);
+      await tap(tester, 'book-reset');
+      expect(find.text('13 recipes'), findsOneWidget);
+      expect(plans.marks, isEmpty);
+      expect(recipes.reads, isEmpty);
+    },
+  );
+
+  testWidgets('Slovak recipe search accepts typing without diacritics', (
+    tester,
+  ) async {
+    plans.empty = true;
+    await open(tester, locale: 'sk');
+    await tap(tester, 'nav-more');
+    await tap(tester, 'shortcut-recipes');
+    await tester.enterText(id('book-search'), 'Pohanka brokolica');
+    await tester.pumpAndSettle();
+    expect(find.text('1 recept'), findsOneWidget);
+    expect(id('idea-greens'), findsOneWidget);
+    await tap(tester, 'book-reset');
+    await tester.enterText(id('book-search'), 'Avokado vajcia');
+    await tester.pumpAndSettle();
+    expect(id('idea-toast'), findsOneWidget);
+  });
 }

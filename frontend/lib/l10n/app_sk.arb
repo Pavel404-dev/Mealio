@@ -2110,5 +2110,21 @@
   "dayMethod": "Priemer zahŕňa iba dni so záznamami. Prerušovaná čiara označuje aktuálny denný cieľ.",
   "dayNoLog": "Bez záznamov",
   "dayNoWeek": "Za týchto sedem dní nie sú záznamy. Vyber dátum a pridaj jedlo.",
-  "dayMethodBasic": "Priemer zahŕňa len dni so záznamami."
+  "dayMethodBasic": "Priemer zahŕňa len dni so záznamami.",
+  "bookSaveFailed": "Zmeny sa nepodarilo uložiť do zariadenia. Skúste to znova.",
+  "bookMyRecipes": "Moje recepty",
+  "bookQuery": "Jedlo alebo surovina",
+  "bookPick": "Milov tip",
+  "bookShuffle": "Navrhnúť iné jedlo",
+  "bookFast": "Do 15 min",
+  "bookReset": "Zrušiť filtre",
+  "bookNothing": "V tejto zbierke sme také jedlá nenašli. Skúste iný výraz.",
+  "bookNoHearts": "Ťuknite na srdiečko pri recepte z tejto zbierky a uvidíte ho tu.",
+  "chefTimer": "Časovač",
+  "chefTimerDone": "Čas vypršal",
+  "chefTimerPause": "Pozastaviť časovač",
+  "chefTimerPlay": "Pokračovať v odpočte",
+  "chefTimerReset": "Vynulovať časovač",
+  "chefTimerAdd": "Pridať minútu",
+  "chefClockNote": "Časovač beží počas varenia bez zvuku."
 }

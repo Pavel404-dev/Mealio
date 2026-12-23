@@ -5,10 +5,12 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../meal_plan/presentation/meal_plan_result_widgets.dart';
 import '../../starter/domain/starter_recipe.dart';
+import '../../starter/presentation/recipe_heart.dart';
 import '../../starter/presentation/starter_art.dart';
 import '../../starter/presentation/starter_labels.dart';
 import '../../starter/presentation/starter_widgets.dart';
 import 'day_data.dart';
+import 'day_preferences.dart';
 import 'day_style.dart';
 
 class DayMenu extends StatefulWidget {
@@ -17,7 +19,6 @@ class DayMenu extends StatefulWidget {
     required this.plan,
     required this.preferences,
     required this.onOpen,
-    required this.onFavorite,
     required this.onMark,
     required this.onDetails,
     required this.onPlan,
@@ -26,7 +27,7 @@ class DayMenu extends StatefulWidget {
   });
   final DayPlan? plan;
   final DayPreferences preferences;
-  final ValueChanged<DayDish> onOpen, onFavorite, onMark, onDetails;
+  final ValueChanged<DayDish> onOpen, onMark, onDetails;
   final VoidCallback onPlan;
   final ValueChanged<DayDish> onTime;
   final bool busy;
@@ -166,9 +167,7 @@ class _DayMenuState extends State<DayMenu> {
                 onTime: () => widget.onTime(dish),
                 dish: dish,
                 busy: widget.busy,
-                favorite: widget.preferences.favorites.contains(dish.reference),
                 onOpen: () => widget.onOpen(dish),
-                onFavorite: () => widget.onFavorite(dish),
                 onMark: () => widget.onMark(dish),
                 onDetails: () => widget.onDetails(dish),
               ),
@@ -323,18 +322,16 @@ class DayMealCard extends StatelessWidget {
     required this.scheduled,
     required this.onTime,
     required this.dish,
-    required this.favorite,
     required this.busy,
     required this.onOpen,
-    required this.onFavorite,
     required this.onMark,
     required this.onDetails,
   });
   final DayDish dish;
   final TimeOfDay? scheduled;
   final VoidCallback onTime;
-  final bool favorite, busy;
-  final VoidCallback onOpen, onFavorite, onMark, onDetails;
+  final bool busy;
+  final VoidCallback onOpen, onMark, onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -357,8 +354,6 @@ class DayMealCard extends StatelessWidget {
             onTime: onTime,
             dish: dish,
             onOpen: onOpen,
-            onFavorite: onFavorite,
-            favorite: favorite,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
@@ -436,14 +431,11 @@ class _DishCover extends StatelessWidget {
     required this.onTime,
     required this.dish,
     required this.onOpen,
-    required this.onFavorite,
-    required this.favorite,
   });
   final DayDish dish;
   final TimeOfDay? scheduled;
   final VoidCallback onTime;
-  final VoidCallback onOpen, onFavorite;
-  final bool favorite;
+  final VoidCallback onOpen;
 
   Widget _meta(IconData icon, String label, {Color color = Colors.white}) =>
       Row(
@@ -564,26 +556,7 @@ class _DishCover extends StatelessWidget {
         Positioned(
           top: 8,
           right: 9,
-          child: IconButton.filled(
-            key: const Key('day-favorite'),
-            tooltip: favorite ? l.dayRemoveFav : l.dayAddFav,
-            onPressed: onFavorite,
-            style: IconButton.styleFrom(
-              minimumSize: const Size.square(46),
-              backgroundColor: const Color(0xfafdfdf7),
-            ),
-            icon: AnimatedSwitcher(
-              duration: starterMotion(context),
-              transitionBuilder: (child, a) =>
-                  ScaleTransition(scale: a, child: child),
-              child: Icon(
-                favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-                key: ValueKey(favorite),
-                size: 23,
-                color: favorite ? const Color(0xffc44234) : dayInk,
-              ),
-            ),
-          ),
+          child: RecipeHeart(id: 'day-favorite', reference: dish.reference),
         ),
       ],
     );

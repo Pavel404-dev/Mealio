@@ -4,7 +4,7 @@ import '../../../core/localization/l10n.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../../starter/presentation/starter_art.dart';
 import '../../starter/domain/starter_recipe.dart';
-import 'day_data.dart';
+import 'day_preferences.dart';
 import 'day_style.dart';
 
 extension _Appearance on DayShortcut {

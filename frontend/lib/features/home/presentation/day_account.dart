@@ -8,7 +8,7 @@ import '../../recipes/data/recipe_repository.dart';
 import '../../starter/domain/starter_recipe.dart';
 import '../../starter/presentation/starter_art.dart';
 import '../../starter/presentation/starter_labels.dart';
-import 'day_data.dart';
+import 'day_preferences.dart';
 import 'day_shortcuts.dart';
 import 'day_style.dart';
 
@@ -50,7 +50,7 @@ class _DayAccountState extends State<DayAccount> {
         key: const Key('recipes-card'),
         icon: CupertinoIcons.book,
         label: l.recipes,
-        onTap: () => widget.onOpen('/recipes'),
+        onTap: () => widget.onOpen('/ideas/results'),
       ),
       DayShortcut.pantry: DayLink(
         key: const Key('pantry-card'),
