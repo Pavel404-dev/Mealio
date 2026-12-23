@@ -19,6 +19,7 @@ if [[ ! "$serial" =~ ^emulator-[0-9]+$ ]]; then
   exit 2
 fi
 device=(adb -s "$serial")
+adjust_display=false
 
 today=$(date -u +%F)
 lunch_date=$(date -u -d "$today +2 days" +%F)
@@ -57,10 +58,26 @@ cleanup() {
   fi
   "${device[@]}" shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
   "${device[@]}" reverse --remove tcp:8120 >/dev/null 2>&1 || true
+  if [[ $adjust_display == true ]]; then
+    "${device[@]}" shell wm size reset >/dev/null 2>&1 || true
+    "${device[@]}" shell wm density reset >/dev/null 2>&1 || true
+  fi
   kill "$backend_pid" 2>/dev/null || true
   wait "$backend_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
+
+# Exercise the reported 384 dp phone layout on the disposable CI emulator.
+# Fewer pixels also keep software rendering practical during cold startup.
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  adjust_display=true
+  "${device[@]}" shell wm size 576x1280
+  "${device[@]}" shell wm density 240
+  {
+    "${device[@]}" shell wm size
+    "${device[@]}" shell wm density
+  } | tee "$reports/display.txt"
+fi
 
 wait_for_backend() {
   for ((attempt = 0; attempt < 25; attempt++)); do

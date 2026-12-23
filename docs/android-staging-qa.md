@@ -25,6 +25,12 @@ builds a debug APK from the checked-out SHA with an API origin of
 runner. The job starts FastAPI with a fresh PostgreSQL database, synthetic
 accounts with and without saved recipes, and a deterministic meal-plan provider.
 
+The disposable Actions emulator uses a 576 × 1280 viewport at 240 dpi
+(384 dp wide) to exercise the compact layout and limit software GPU load.
+`display.txt` records the size and density. Local runs keep their existing
+emulator settings. Use `adb -e shell wm size 576x1280` and
+`adb -e shell wm density 240` on a disposable emulator to reproduce it.
+
 Maestro drives the installed APK through login and Meal Plan. The calendar
 scenario generates lunch (82.5 kcal) and dinner (206.25 kcal) for different
 dates. The runner removes the ADB forwarding before Maestro enables airplane
