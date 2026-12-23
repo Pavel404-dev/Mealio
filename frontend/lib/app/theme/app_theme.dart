@@ -18,12 +18,25 @@ abstract final class AppTheme {
           outline: AppColors.border,
         );
 
+    const family = 'Onest';
+    const fallback = ['OnestCyr', 'OnestExt'];
+    const action = TextStyle(
+      fontFamily: family,
+      fontFamilyFallback: fallback,
+      fontSize: 16,
+      letterSpacing: -.24,
+      fontWeight: FontWeight.w600,
+    );
     final baseTextTheme = ThemeData(
+      fontFamily: family,
+      fontFamilyFallback: fallback,
       useMaterial3: true,
       brightness: Brightness.light,
     ).textTheme;
 
     return ThemeData(
+      fontFamily: family,
+      fontFamilyFallback: fallback,
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.cream,
@@ -53,11 +66,22 @@ abstract final class AppTheme {
         backgroundColor: AppColors.cream,
         foregroundColor: AppColors.ink,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: TextStyle(
+          fontFamily: family,
+          fontFamilyFallback: fallback,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -.65,
+          color: AppColors.ink,
+          height: 1.14,
+        ),
         centerTitle: false,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
+        errorMaxLines: 5,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 16,
@@ -81,7 +105,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: action,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -91,7 +115,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: action,
         ),
       ),
       cardTheme: const CardThemeData(

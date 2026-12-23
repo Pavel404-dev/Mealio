@@ -2126,5 +2126,17 @@
   "chefTimerPlay": "Pokračovať v odpočte",
   "chefTimerReset": "Vynulovať časovač",
   "chefTimerAdd": "Pridať minútu",
-  "chefClockNote": "Časovač beží počas varenia bez zvuku."
+  "chefClockNote": "Časovač beží počas varenia bez zvuku.",
+  "stockSoon": "Najbližšie 3 dni",
+  "stockExpired": "Po dátume",
+  "stockNoDate": "Bez dátumu",
+  "stockDateNote": "Dátumy aj výber receptov sa riadia časom UTC.",
+  "stockPastNote": "Tieto potraviny sa pri výbere receptov nezapočítavajú.",
+  "stockSee": "Nájsť recepty",
+  "stockQuestion": "Čo si uvariť?",
+  "stockShelves": "Zobraziť police",
+  "stockList": "Zobraziť zoznam",
+  "stockEmptyHelp": "Čo máte v kuchyni?",
+  "stockInPantry": "Na policiach",
+  "stockHint": "Porovnajte svoje recepty so zásobami."
 }

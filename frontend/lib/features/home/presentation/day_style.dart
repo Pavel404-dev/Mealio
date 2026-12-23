@@ -3,19 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../../starter/presentation/starter_widgets.dart';
 
-const dayPaper = Color(0xfff7f8f2);
-const dayInk = Color(0xff172e25);
-const dayLeaf = Color(0xff185942);
-const dayMuted = Color(0xff586b60);
+const dayPaper = AppColors.cream;
+const dayInk = AppColors.ink;
+const dayLeaf = AppColors.forest;
+const dayMuted = AppColors.muted;
 const dayMint = Color(0xffe2f1e2);
-const dayLine = Color(0xffe4e9e1);
+const dayLine = AppColors.border;
 const daySoft = Color(0xffeff3ea);
-const dayOrange = Color(0xfffa9b51);
+const dayOrange = AppColors.peach;
 const dayLime = Color(0xffd8f697);
 const dayEase = Cubic(.18, .77, .23, 1);
 

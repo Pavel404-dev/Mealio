@@ -1,0 +1,46 @@
+appId: com.mealio.app
+name: Pantry keeps use-by filters and the selected item when editing
+---
+- runFlow:
+    file: helpers/login.yaml
+    env:
+      EMAIL: "android-qa@example.com"
+- tapOn:
+    id: "starter-skip"
+- extendedWaitUntil:
+    visible: ".*Android QA.*"
+    timeout: 20000
+- tapOn:
+    id: "nav-more"
+- tapOn:
+    id: "shortcut-pantry"
+- extendedWaitUntil:
+    visible:
+      id: "pantry-filter-soon"
+    timeout: 15000
+- assertVisible: "(?s).*Tomatoes.*Expired.*"
+- assertVisible: "(?s).*Chicken.*180[.]5 g.*"
+- takeScreenshot: "38-shelves"
+- tapOn:
+    id: "pantry-filter-soon"
+- assertVisible: "(?s).*Chicken.*180[.]5 g.*"
+- assertNotVisible: "(?s).*Tomatoes.*"
+- takeScreenshot: "39-expiring"
+- tapOn: "(?s).*Chicken.*180[.]5 g.*"
+- extendedWaitUntil:
+    visible: "Edit ingredient"
+    timeout: 10000
+- assertVisible: "(?s).*Chicken.*"
+- takeScreenshot: "40-edit-ingredient"
+- back
+- assertNotVisible: "(?s).*Tomatoes.*"
+- tapOn:
+    id: "pantry-layout"
+- assertVisible: "(?s).*Chicken.*180[.]5 g.*"
+- takeScreenshot: "41-stock-list"
+- tapOn:
+    id: "pantry-filter-all"
+- assertVisible: "(?s).*Tomatoes.*Expired.*"
+- back
+- assertVisible:
+    id: "shortcut-pantry"

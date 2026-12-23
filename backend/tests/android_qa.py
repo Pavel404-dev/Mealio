@@ -2,7 +2,7 @@
 
 import json
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -59,12 +59,40 @@ async def seed_verified_account(*, account: dict[str, str], full_name: str) -> N
         await db.commit()
 
 
+async def seed_shelves(client: AsyncClient, headers: dict[str, str]) -> None:
+    # Separate IDs from the recipe fixture, so plan shopping totals are stable.
+    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    for name, grams, days in (
+        ("Tomatoes", "125", -2),
+        ("Chicken", "180.5", 1),
+        ("Yogurt", "150", 5),
+        ("Avocado", "80", None),
+        ("Eggs", "100", None),
+        ("Bread", "65", None),
+    ):
+        ingredient = await create_test_ingredient(
+            client, headers=headers, name=name, nutrition_value=None
+        )
+        expires = today + timedelta(days=days) if days is not None else None
+        response = await client.post(
+            "/api/v1/pantry",
+            headers=headers,
+            json={
+                "ingredient_id": ingredient["id"],
+                "quantity_g": grams,
+                "expires_at": expires.isoformat() if expires else None,
+            },
+        )
+        response.raise_for_status()
+
+
 async def seed_account_and_recipes(
     app: FastAPI,
     *,
     account: dict[str, str],
     full_name: str,
     profile_inputs: dict[str, str] | None = None,
+    with_pantry: bool = False,
 ) -> None:
     await seed_verified_account(account=account, full_name=full_name)
     async with AsyncClient(
@@ -112,6 +140,8 @@ async def seed_account_and_recipes(
                 },
             )
             recipe.raise_for_status()
+        if with_pantry:
+            await seed_shelves(client, headers)
 
 
 def create_app() -> FastAPI:
@@ -135,7 +165,9 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         async with api_lifespan(app):
-            await seed_account_and_recipes(app, account=ACCOUNT, full_name="Android QA")
+            await seed_account_and_recipes(
+                app, account=ACCOUNT, full_name="Android QA", with_pantry=True
+            )
             await seed_account_and_recipes(
                 app,
                 account=ONBOARDING_ACCOUNT,

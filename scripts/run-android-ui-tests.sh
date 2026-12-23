@@ -138,3 +138,4 @@ run_flow meal-plan-save
 run_flow meal-plan-onboarding
 run_flow meal-plan-eaten
 run_flow first-recipe
+run_flow pantry-shelves

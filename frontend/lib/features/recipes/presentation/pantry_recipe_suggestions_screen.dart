@@ -6,7 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_style.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../starter/presentation/starter_widgets.dart';
 import '../data/recipe_repository.dart';
 import '../domain/pantry_recipe_suggestion.dart';
 import '../domain/recipe_failure.dart';
@@ -37,8 +41,9 @@ class PantryRecipeSuggestionsScreen extends ConsumerWidget {
 
     return Scaffold(
       key: const Key('pantry-recipe-suggestions-screen'),
-      appBar: AppBar(
-        title: Text(l10n.cookFromPantry),
+      appBar: collectionBar(
+        context,
+        l10n.cookFromPantry,
         actions: [
           IconButton(
             key: const Key('pantry-recipe-suggestions-refresh'),
@@ -78,7 +83,14 @@ class PantryRecipeSuggestionsScreen extends ConsumerWidget {
               ? ListView(
                   key: const Key('pantry-recipe-suggestions-empty'),
                   padding: const EdgeInsets.all(24),
-                  children: [Text(l10n.pantryRecipesEmpty)],
+                  children: [
+                    CollectionEmpty(
+                      art: DayShortcut.recipes,
+                      title: l10n.pantryRecipesEmpty,
+                    ),
+                    const SizedBox(height: 18),
+                    const StarterCard(),
+                  ],
                 )
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
@@ -116,12 +128,25 @@ class _SuggestionCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(suggestion.title, style: theme.titleMedium),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      suggestion.title,
+                      style: dayType(20, weight: FontWeight.w700),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: dayLeaf),
+                ],
+              ),
               const SizedBox(height: 4),
               Text(l10n.recipeServings(suggestion.servings)),
               const SizedBox(height: 8),
               if (suggestion.missingIngredients.isEmpty)
-                Text(l10n.pantryRecipeFullyStocked)
+                Text(
+                  l10n.pantryRecipeFullyStocked,
+                  style: dayType(16, color: dayLeaf),
+                )
               else
                 for (final item in suggestion.missingIngredients)
                   Padding(

@@ -49,6 +49,51 @@ void main() {
     await tester.tap(submit);
   }
 
+  testWidgets(
+    'a translated alias selects the original catalogue ID and a new search clears it',
+    (tester) async {
+      String? sent;
+      final repository = _FakePantryRepository(
+        searchHandler: (query) async => query.isEmpty ? [rice] : [],
+        createHandler:
+            ({required ingredientId, required quantityG, expiresAt}) async {
+              sent = ingredientId;
+              throw PantryFailure.createBackend();
+            },
+      );
+      await tester.pumpWidget(createScreen(repository));
+      await tester.pumpAndSettle();
+      final query = find.byKey(const Key('ingredient-search-field'));
+      Future<void> type(String text) async {
+        await tester.enterText(query, text);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+      }
+
+      await type('ryza');
+      await tester.tap(find.byKey(Key('ingredient-result-${rice.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('selected-ingredient')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('pantry-quantity-field')),
+        '230',
+      );
+      await tapSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(sent, rice.id);
+      await type('pasta');
+      expect(find.byKey(const Key('selected-ingredient')), findsNothing);
+      expect(find.text('230'), findsOneWidget);
+      await tapSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(repository.createCalls, 1);
+      expect(
+        find.byKey(const Key('ingredient-validation-error')),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('loads initial ingredients and selects exactly one', (
     tester,
   ) async {

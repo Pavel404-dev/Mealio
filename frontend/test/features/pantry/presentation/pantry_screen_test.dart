@@ -28,14 +28,18 @@ void main() {
     ),
   );
 
-  Widget createScreen(Future<List<PantryItem>> Function() load) {
+  Widget createScreen(
+    Future<List<PantryItem>> Function() load, {
+    String locale = 'en',
+  }) {
     return ProviderScope(
       key: UniqueKey(),
       overrides: [pantryItemsProvider.overrideWith((ref) => load())],
-      child: const MaterialApp(
+      child: MaterialApp(
+        locale: Locale(locale),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: PantryScreen(),
+        home: const PantryScreen(),
       ),
     );
   }
@@ -107,6 +111,132 @@ void main() {
 
     expect(find.byKey(const Key('fake-add-screen')), findsOneWidget);
   });
+
+  for (final config in [
+    ('sk', const Size(740, 320), 1.0),
+    ('ru', const Size(320, 600), 2.0),
+  ]) {
+    final (locale, size, scale) = config;
+    testWidgets(
+      'short pantry pages scroll without covering content ($locale)',
+      (tester) async {
+        final view = tester.view;
+        view.devicePixelRatio = 1;
+        view.physicalSize = size;
+        view.padding = const FakeViewPadding(top: 32, bottom: 24);
+        view.viewPadding = const FakeViewPadding(top: 32, bottom: 24);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        final l = await AppLocalizations.delegate.load(Locale(locale));
+        await tester.pumpWidget(createScreen(() async => [], locale: locale));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final message = find.text(l.pantryEmptyDescription);
+        await tester.ensureVisible(message);
+        await tester.pumpAndSettle();
+        final add = find.byKey(const Key('pantry-add-button'));
+        expect(add.hitTestable(), findsOneWidget);
+        expect(tester.getRect(message).overlaps(tester.getRect(add)), isFalse);
+        expect(
+          tester.getRect(message).bottom,
+          lessThanOrEqualTo(size.height - 24 + .01),
+        );
+
+        await tester.pumpWidget(
+          createScreen(
+            () async => throw PantryFailure.connection(),
+            locale: locale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final retry = find.byKey(const Key('pantry-retry-button'));
+        await tester.ensureVisible(retry);
+        await tester.pumpAndSettle();
+        expect(retry.hitTestable(), findsOneWidget);
+        expect(tester.getRect(retry).overlaps(tester.getRect(add)), isFalse);
+      },
+    );
+  }
+
+  testWidgets(
+    'a shelf can be filtered, searched across locales, reset and read as a list',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 935);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.now().toUtc();
+      PantryItem make(String id, String name, int? days) => PantryItem(
+        id: id,
+        userId: 'u',
+        ingredientId: 'i-$id',
+        quantityG: 182.25,
+        expiresAt: days == null ? null : now.add(Duration(days: days)),
+        createdAt: now,
+        updatedAt: now,
+        ingredient: Ingredient(
+          id: 'i-$id',
+          name: name,
+          category: 'Food',
+          createdAt: now,
+          nutritionValue: null,
+        ),
+      );
+      final rows = [
+        make('a', 'Broccoli', -2),
+        make('b', 'Авокадо', 1),
+        make('c', 'Custom label', null),
+      ];
+      var loads = 0;
+      await tester.pumpWidget(
+        createScreen(() async {
+          loads++;
+          return rows;
+        }),
+      );
+      await tester.pumpAndSettle();
+      Finder key(String id) => find.byKey(Key(id));
+      Future<void> tap(String id) async {
+        await tester.ensureVisible(key(id));
+        await tester.pumpAndSettle();
+        await tester.tap(key(id));
+        await tester.pumpAndSettle();
+      }
+
+      for (final item in rows) {
+        expect(key('pantry-item-${item.id}'), findsOneWidget);
+      }
+      expect(find.text('Expired'), findsOneWidget);
+      await tap('pantry-filter-soon');
+      expect(key('pantry-item-b'), findsOneWidget);
+      expect(key('pantry-item-a'), findsNothing);
+      expect(key('pantry-item-c'), findsNothing);
+      await tester.enterText(key('pantry-search'), 'BROKOLICA');
+      await tester.pumpAndSettle();
+      expect(key('pantry-reset'), findsOneWidget);
+      await tap('pantry-reset');
+      expect(key('pantry-item-b'), findsOneWidget);
+      await tester.enterText(key('pantry-search'), 'avokado food');
+      await tester.pumpAndSettle();
+      expect(key('pantry-item-a'), findsNothing);
+      expect(key('pantry-item-b'), findsOneWidget);
+      await tester.enterText(key('pantry-search'), '');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      await tap('pantry-filter-undated');
+      expect(key('pantry-item-c'), findsOneWidget);
+      expect(key('pantry-item-b'), findsNothing);
+      await tap('pantry-filter-expired');
+      await tap('pantry-layout');
+      expect(key('pantry-item-a'), findsOneWidget);
+      expect(find.textContaining('Expires '), findsOneWidget);
+      expect(key('pantry-item-b'), findsNothing);
+      expect(loads, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('shows an empty state', (tester) async {
     await tester.pumpWidget(createScreen(() async => []));

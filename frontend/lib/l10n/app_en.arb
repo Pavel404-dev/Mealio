@@ -2126,5 +2126,17 @@
   "chefTimerPlay": "Resume timer",
   "chefTimerReset": "Reset timer",
   "chefTimerAdd": "Add one minute",
-  "chefClockNote": "The timer runs in cooking mode with no sound."
+  "chefClockNote": "The timer runs in cooking mode with no sound.",
+  "stockSoon": "Next 3 days",
+  "stockExpired": "Expired",
+  "stockNoDate": "No date",
+  "stockDateNote": "Dates are checked in UTC, just like recipe suggestions.",
+  "stockPastNote": "These items are excluded from recipe suggestions.",
+  "stockSee": "Find recipes",
+  "stockQuestion": "What can I cook?",
+  "stockShelves": "Show shelves",
+  "stockList": "Show list",
+  "stockEmptyHelp": "Start with what’s in your kitchen",
+  "stockInPantry": "On the shelves",
+  "stockHint": "Check your saved recipes against your pantry."
 }
