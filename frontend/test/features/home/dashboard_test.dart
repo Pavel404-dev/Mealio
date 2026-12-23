@@ -671,6 +671,27 @@ void main() {
     },
   );
 
+  testWidgets('a short Milo recommendation keeps a full Android tap target', (
+    tester,
+  ) async {
+    plans.empty = true;
+    await open(tester);
+    await tap(tester, 'nav-more');
+    await tap(tester, 'shortcut-recipes');
+    tester.view.physicalSize = const Size(760, 1024);
+    tester.platformDispatcher.textScaleFactorTestValue = .85;
+    await tester.pumpAndSettle();
+    await tap(tester, 'book-shuffle');
+    final title = id('book-pick');
+    expect(tester.getSize(title).height, greaterThanOrEqualTo(48));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await tester.tapAt(tester.getTopLeft(title) + const Offset(12, 4));
+    await tester.pumpAndSettle();
+    expect(id('starter-detail'), findsOneWidget);
+    expect(plans.marks, isEmpty);
+  });
+
   testWidgets('Slovak recipe search accepts typing without diacritics', (
     tester,
   ) async {

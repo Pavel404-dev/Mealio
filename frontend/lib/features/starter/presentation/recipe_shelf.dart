@@ -273,23 +273,24 @@ class _Pick extends StatelessWidget {
       ),
       label: l.bookPick,
       children: [
-        Semantics(
-          button: true,
-          child: GestureDetector(
-            key: const Key('book-pick'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => context.push('/ideas/cook/${recipe.name}'),
-            child: AnimatedSwitcher(
-              duration: starterMotion(context),
-              child: Text(
-                recipe.title(l),
-                key: ValueKey(recipe),
-                style: dayType(
-                  21,
-                  weight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
+        TextButton(
+          key: const Key('book-pick'),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: EdgeInsets.zero,
+            alignment: AlignmentDirectional.centerStart,
+          ),
+          onPressed: () => context.push('/ideas/cook/${recipe.name}'),
+          child: AnimatedSwitcher(
+            duration: starterMotion(context),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: AlignmentDirectional.centerStart,
+              children: [...previous, ?current],
+            ),
+            child: Text(
+              recipe.title(l),
+              key: ValueKey(recipe),
+              style: dayType(21, weight: FontWeight.w700, color: Colors.white),
             ),
           ),
         ),
