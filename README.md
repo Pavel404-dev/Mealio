@@ -1,14 +1,14 @@
-# Mealio
+# Tarelino
 
 [![Backend Tests](https://github.com/Pavel404-dev/Mealio/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/Pavel404-dev/Mealio/actions/workflows/backend-tests.yml)
 
-Mealio is an AI-powered meal planning application designed to help users manage ingredients, generate recipes, organize meal plans, and calculate nutrition summaries.
+Tarelino is an AI-powered meal planning application designed to help users manage ingredients, generate recipes, organize meal plans, and calculate nutrition summaries.
 
-Mealio is an independent product project maintained as a monorepo containing the FastAPI backend, Flutter mobile client, and technical documentation.
+Tarelino is an independent product project maintained as a monorepo containing the FastAPI backend, Flutter mobile client, and technical documentation.
 
 ## Overview
 
-Mealio aims to help users:
+Tarelino aims to help users:
 
 * manage ingredients available at home;
 * manage a personal pantry;
@@ -168,7 +168,7 @@ rollback behavior. Automatic target calculations are not implemented.
 
 ## Authentication Recovery
 
-Mealio supports both link-based and six-digit email OTP password recovery. Both
+Tarelino supports both link-based and six-digit email OTP password recovery. Both
 request endpoints return an account-agnostic response so callers cannot use them
 to discover registered emails. OTP codes are stored only as purpose-bound
 HMAC-SHA256 digests and are subject to expiry, resend, delivery, and failed-attempt
@@ -223,7 +223,7 @@ Mealio/
 └── .gitignore
 ```
 
-Mealio is maintained as a monorepo because the backend, mobile application, and documentation evolve as one product.
+Tarelino is maintained as a monorepo because the backend, mobile application, and documentation evolve as one product.
 
 ## Prerequisites
 
@@ -600,6 +600,6 @@ Then open a pull request into `main`.
 
 ## Notes
 
-Mealio is an independent product under active development.
+Tarelino is an independent product under active development.
 
 The current priority is building a stable backend foundation with clean architecture, database migrations, automated tests, Docker support, and CI checks before completing the mobile client and AI features.
