@@ -9,6 +9,7 @@ import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../starter/presentation/starter_widgets.dart';
 import '../data/recipe_repository.dart';
 import '../domain/recipe.dart';
 import '../domain/recipe_failure.dart';
@@ -118,6 +119,10 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
           ),
           const SizedBox(height: 8),
           Text(context.l10n.recipesEmptyDescription),
+          if (!widget.selectRecipe) ...[
+            const SizedBox(height: 20),
+            const StarterCard(),
+          ],
         ],
       );
     }

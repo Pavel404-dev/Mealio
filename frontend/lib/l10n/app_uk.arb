@@ -1814,5 +1814,197 @@
   "foodLogIngredientAlreadyAdded": "Уже у страві",
   "@foodLogIngredientAlreadyAdded": {
     "description": "foodLogIngredientAlreadyAdded"
-  }
+  },
+  "starterTitle": "Що є вдома?",
+  "starterHint": "Оберіть 2–3 продукти, і я підберу рецепт.",
+  "starterCard": "Підібрати рецепт зі своїх продуктів",
+  "starterSkip": "Пропустити",
+  "starterBrowse": "Усі рецепти",
+  "starterFind": "Показати {count, plural, one {{count} рецепт} few {{count} рецепти} many {{count} рецептів} other {{count} рецепту}}",
+  "@starterFind": {
+    "description": "starterFind",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSelected": "Вибрано {count}",
+  "@starterSelected": {
+    "description": "starterSelected",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterReset": "Скинути",
+  "starterAll": "Усі",
+  "starterProduce": "Овочі",
+  "starterFruit": "Фрукти",
+  "starterProtein": "Білкові",
+  "starterGrains": "Крупи й хліб",
+  "starterIdeas": "Ідеї для вас",
+  "starterCollection": "Прості рецепти",
+  "starterMatches": "{count, plural, one {{count} рецепт} few {{count} рецепти} many {{count} рецептів} other {{count} рецепту}}",
+  "@starterMatches": {
+    "description": "starterMatches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterTime": "{count} хв",
+  "@starterTime": {
+    "description": "starterTime",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterCoreReady": "Усі основні продукти вибрано",
+  "starterAlso": "Ще знадобиться",
+  "starterCook": "Готувати покроково",
+  "starterLess": "Зменшити кількість порцій",
+  "starterMore": "Збільшити кількість порцій",
+  "starterHow": "Як приготувати",
+  "starterStep": "Крок {step} із {total}",
+  "@starterStep": {
+    "description": "starterStep",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "starterNext": "Далі",
+  "starterFinish": "Готово",
+  "starterEnjoy": "Смачного!",
+  "starterHome": "На головну",
+  "starterGrams": "{count} г",
+  "@starterGrams": {
+    "description": "starterGrams",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterMl": "{count} мл",
+  "@starterMl": {
+    "description": "starterMl",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSlices": "{count, plural, one {{count} скибка} few {{count} скибки} many {{count} скибок} other {{count} скибки}}",
+  "@starterSlices": {
+    "description": "starterSlices",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterPieces": "{count} шт.",
+  "@starterPieces": {
+    "description": "starterPieces",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemEggs": "Яйця",
+  "itemTomato": "Помідори",
+  "itemBread": "Хліб",
+  "itemAvocado": "Авокадо",
+  "itemChicken": "Курка",
+  "itemCucumber": "Огірки",
+  "itemOats": "Вівсянка",
+  "itemBanana": "Банани",
+  "itemYogurt": "Йогурт",
+  "itemRice": "Рис",
+  "itemPasta": "Паста",
+  "itemBerries": "Ягоди",
+  "itemBroccoli": "Броколі",
+  "itemSalmon": "Лосось",
+  "itemChickpeas": "Нут",
+  "itemApple": "Яблука",
+  "itemHummus": "Хумус",
+  "itemCarrot": "Морква",
+  "itemBuckwheat": "Гречка",
+  "itemTofu": "Тофу",
+  "itemGranola": "Гранола",
+  "itemEdamame": "Едамаме",
+  "itemMango": "Манго",
+  "itemChia": "Насіння чіа",
+  "itemOil": "Оливкова олія",
+  "itemWater": "Вода",
+  "starterCookedChickpeas": "Варений нут",
+  "starterChickenFillet": "Куряче філе",
+  "starterDryRice": "Білий рис, сухий",
+  "starterDryBuckwheat": "Гречка, суха",
+  "starterDryPasta": "Паста, суха",
+  "starterShelledEdamame": "Очищені боби едамаме",
+  "starterSalmonFillet": "Філе лосося",
+  "dishToast": "Тости з авокадо та яйцем",
+  "dishToastOne": "Доведіть воду в невеликій каструлі до легкого кипіння. Розбийте кожне яйце в окрему чашку.",
+  "dishToastTwo": "Обережно вилийте яйця у воду. Варіть 5–7 хвилин до повного застигання білків і жовтків. Дістаньте шумівкою.",
+  "dishToastThree": "Підсмажте хліб. Розімніть м’якоть авокадо виделкою, намастіть тости й покладіть зверху по яйцю.",
+  "dishOatmeal": "Вівсянка з бананом і ягодами",
+  "dishOatmealOne": "Закип’ятіть воду в невеликій каструлі. Всипте пластівці, перемішайте й зменште вогонь.",
+  "dishOatmealTwo": "Варіть 5–7 хвилин, помішуючи до загустіння. Наріжте банан кружальцями та промийте свіжі ягоди.",
+  "dishOatmealThree": "Зніміть кашу з вогню і дайте постояти хвилину. Перекладіть у миску, додайте банан та ягоди.",
+  "dishRiceBowl": "Рис із куркою та овочами",
+  "dishRiceBowlOne": "Промийте рис, залийте водою й доведіть до кипіння. Варіть під кришкою на слабкому вогні 15–18 хвилин до м’якості.",
+  "dishRiceBowlTwo": "Помийте й наріжте огірки та помідори кубиками. На окремій дошці наріжте курку тонкими смужками.",
+  "dishRiceBowlThree": "Смажте курку на олії 8–10 хвилин, перевертаючи, до 74 °C усередині. Викладіть на рис і додайте овочі.",
+  "dishChickpeaSalad": "Салат із нутом та авокадо",
+  "dishChickpeaSaladOne": "Промийте варений нут і дайте воді стекти. Вимийте помідори й огірки.",
+  "dishChickpeaSaladTwo": "Наріжте помідори й огірки кубиками. Вийміть ложкою м’якоть авокадо й наріжте скибками.",
+  "dishChickpeaSaladThree": "Змішайте овочі з нутом і заправте оливковою олією. Зверху викладіть авокадо й одразу подавайте.",
+  "dishPastaDish": "Паста з томатами й нутом",
+  "dishPastaDishOne": "Зваріть пасту за інструкцією на пакованні. Перш ніж злити воду, залиште трохи для соусу.",
+  "dishPastaDishTwo": "Тим часом помийте й наріжте помідори. Тушкуйте на оливковій олії 7–8 хвилин на середньому вогні, розминаючи виделкою.",
+  "dishPastaDishThree": "Додайте нут без рідини, пасту й трохи води від варіння. Прогрійте ще 2 хвилини, помішуючи, щоб соус вкрив пасту.",
+  "dishYogurtBowl": "Йогурт з ягодами та гранолою",
+  "dishYogurtBowlOne": "Промийте й обсушіть свіжі ягоди. Великі наріжте.",
+  "dishYogurtBowlTwo": "Перекладіть йогурт у миску. Розімніть у ньому кілька ягід і злегка перемішайте.",
+  "dishYogurtBowlThree": "Зверху викладіть решту ягід. Додайте гранолу перед подачею, щоб вона залишилася хрусткою.",
+  "dishGreens": "Гречка з куркою та броколі",
+  "dishGreensOne": "Промийте гречку, залийте водою й доведіть до кипіння. Варіть під кришкою на слабкому вогні 15–18 хвилин до м’якості.",
+  "dishGreensTwo": "Промийте броколі й розділіть на невеликі суцвіття. На іншій дошці наріжте курку смужками. Смажте на олії 8–10 хвилин до 74 °C усередині.",
+  "dishGreensThree": "Додайте до курки броколі й трохи води. Готуйте під кришкою 5 хвилин. Подавайте з гречкою.",
+  "dishHummusToast": "Тости з хумусом та овочами",
+  "dishHummusToastOne": "Підрум’яньте хліб з обох боків на сухій пательні чи в тостері.",
+  "dishHummusToastTwo": "Помийте овочі. Наріжте огірки тонкими стрічками, а помідори невеликими часточками.",
+  "dishHummusToastThree": "Намастіть тости хумусом. Викладіть зверху стрічки огірка та помідори.",
+  "dishSoup": "Томатний суп з нутом",
+  "dishSoupOne": "Помийте овочі, наріжте моркву та помідори дрібними кубиками. Обсмажте моркву на олії в каструлі 4 хвилини.",
+  "dishSoupTwo": "Додайте помідори. Коли вони пустять сік, влийте воду й доведіть до кипіння.",
+  "dishSoupThree": "Всипте нут без рідини. Варіть 12–15 хвилин до м’якості моркви. Розімніть частину нуту, щоб суп став густішим.",
+  "dishSalmonBowl": "Боул із лососем та едамаме",
+  "dishSalmonBowlOne": "Промийте рис, залийте водою, доведіть до кипіння. Варіть під кришкою 15–18 хвилин на слабкому вогні до м’якості. Окремо зваріть едамаме за інструкцією на пакованні.",
+  "dishSalmonBowlTwo": "Вимийте моркву й огірки, наріжте тонкими стрічками овочечисткою. Промокніть філе лосося паперовим рушником.",
+  "dishSalmonBowlThree": "Смажте лосось на олії по 4–5 хвилин з кожного боку до 63 °C у центрі. Викладіть на рис разом з овочами й едамаме.",
+  "dishFruit": "Фрукти зі свіжими ягодами",
+  "dishFruitOne": "Вимийте яблуко та свіжі ягоди. Видаліть серцевину яблука й наріжте його тонкими скибками.",
+  "dishFruitTwo": "Очистьте банан і наріжте кружальцями. Великі ягоди розріжте навпіл.",
+  "dishFruitThree": "Викладіть яблуко та банан у миску. Додайте ягоди й подавайте одразу, поки фрукти не потемніли.",
+  "dishTofuBowl": "Хрусткий тофу з броколі",
+  "dishTofuBowlOne": "Промийте рис. Залийте водою й доведіть до кипіння. Накрийте та варіть на слабкому вогні 15–18 хвилин до м’якості.",
+  "dishTofuBowlTwo": "Вимийте овочі. Розділіть броколі на невеликі суцвіття, наріжте моркву соломкою. Обсушіть тофу й наріжте кубиками.",
+  "dishTofuBowlThree": "Обсмажте тофу на олії 6–8 хвилин до скоринки та перекладіть на тарілку. Обсмажте овочі 5–6 хвилин, помішуючи. Подавайте з тофу й рисом.",
+  "dishMangoBowl": "Йогурт з манго та чіа",
+  "dishMangoBowlOne": "Ретельно змішайте насіння чіа з йогуртом. Залиште на 5 хвилин і знову перемішайте.",
+  "dishMangoBowlTwo": "Поставте в холодильник ще на 15 хвилин. Вимийте манго та ягоди. Очистьте манго й наріжте кубиками.",
+  "dishMangoBowlThree": "Коли насіння розм’якне, перекладіть йогурт у миску. Додайте манго та ягоди."
 }

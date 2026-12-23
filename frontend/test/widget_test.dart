@@ -741,7 +741,9 @@ void main() {
     expect(find.text('Continue to Home'), findsNothing);
   });
 
-  testWidgets('Home keeps the AI recipe placeholder', (tester) async {
+  testWidgets('Home opens the starter collection and can return with Back', (
+    tester,
+  ) async {
     final repository = FakeAuthRepository(
       restoreHandler: () async => testAuthUser,
     );
@@ -751,22 +753,16 @@ void main() {
 
     expect(find.text('Pantry'), findsOneWidget);
 
-    for (final feature in const [('ai-recipe-card', 'AI Recipe')]) {
-      final card = find.byKey(Key(feature.$1));
-      await tester.scrollUntilVisible(card, 200);
-      await tester.pumpAndSettle();
-      expect(find.text(feature.$2), findsOneWidget);
-      await tester.tap(card);
-      await tester.pump();
-      expect(
-        find.text('${feature.$2} will be implemented in a future PR.'),
-        findsOneWidget,
-      );
-      ScaffoldMessenger.of(
-        tester.element(find.byKey(const Key('home-screen'))),
-      ).hideCurrentSnackBar();
-      await tester.pumpAndSettle();
-    }
+    expect(find.byKey(const Key('ai-recipe-card')), findsNothing);
+    final card = find.byKey(const Key('starter-card'));
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('starter-picker')), findsOneWidget);
+    expect(find.byKey(const Key('starter-skip')), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-screen')), findsOneWidget);
   });
 }
 

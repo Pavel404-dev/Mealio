@@ -7,26 +7,27 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/presentation/tarelino_header.dart';
+import '../../splash/presentation/splash_screen.dart';
+import '../../starter/presentation/starter_picker.dart';
+import '../../starter/presentation/starter_visit.dart';
+import '../../starter/presentation/starter_widgets.dart';
 
-enum _HomeFeature { aiRecipe }
+class HomeLanding extends ConsumerWidget {
+  const HomeLanding({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visit = ref.watch(starterVisitProvider);
+    if (visit.isLoading) return const SplashScreen();
+    if (visit.asData?.value == true) {
+      return const StarterPicker(firstVisit: true);
+    }
+    return const HomeScreen();
+  }
+}
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
-
-  void _showPlaceholder(BuildContext context, _HomeFeature feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Builder(
-          builder: (context) {
-            final name = switch (feature) {
-              _HomeFeature.aiRecipe => context.l10n.aiRecipe,
-            };
-            return Text(context.l10n.featureComingSoon(name));
-          },
-        ),
-      ),
-    );
-  }
 
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
     try {
@@ -68,8 +69,16 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       key: const Key('home-screen'),
+      backgroundColor: sheet,
       appBar: AppBar(
-        title: const Text('Mealio'),
+        backgroundColor: sheet,
+        surfaceTintColor: sheet,
+        title: Image.asset(
+          'assets/tarelino/logo.png',
+          semanticLabel: 'Tarelino',
+          width: 116,
+          filterQuality: FilterQuality.high,
+        ),
         actions: [
           const LanguageButton(),
           IconButton(
@@ -92,7 +101,7 @@ class HomeScreen extends ConsumerWidget {
                   ? context.l10n.greeting
                   : context.l10n.greetingNamed(greetingTarget),
               key: const Key('home-greeting'),
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: starterType(26, weight: FontWeight.w800),
             ),
             if (user != null && !user.emailVerified) ...[
               const SizedBox(height: 4),
@@ -122,14 +131,10 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => context.push('/verify-email'),
               ),
               const SizedBox(height: 8),
-            ] else ...[
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.dashboardDescription,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 28),
             ],
+            const SizedBox(height: 18),
+            const StarterCard(),
+            const SizedBox(height: 14),
             _FeatureCard(
               key: const Key('nutrition-setup-card'),
               title: context.l10n.nutritionSetup,
@@ -155,15 +160,6 @@ class HomeScreen extends ConsumerWidget {
               icon: Icons.menu_book_outlined,
               accentColor: AppColors.peach,
               onTap: () => context.push('/recipes'),
-            ),
-            const SizedBox(height: 14),
-            _FeatureCard(
-              key: const Key('ai-recipe-card'),
-              title: context.l10n.aiRecipe,
-              description: context.l10n.aiRecipeDescription,
-              icon: Icons.auto_awesome_rounded,
-              accentColor: AppColors.peach,
-              onTap: () => _showPlaceholder(context, _HomeFeature.aiRecipe),
             ),
             const SizedBox(height: 14),
             Semantics(
@@ -235,25 +231,33 @@ class _FeatureCard extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Row(
             children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(18),
+              if (MediaQuery.sizeOf(context).width >
+                  MediaQuery.textScalerOf(context).scale(14) * 18) ...[
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Icon(icon, color: AppColors.ink, size: 30),
                 ),
-                child: Icon(icon, color: AppColors.ink, size: 30),
-              ),
-              const SizedBox(width: 16),
+                const SizedBox(width: 16),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: Theme.of(context).textTheme.titleLarge),
+                    Text(title, style: starterType(20)),
                     const SizedBox(height: 4),
                     Text(
                       description,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: starterType(
+                        14,
+                        weight: FontWeight.w500,
+                        color: softInk,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                 ),

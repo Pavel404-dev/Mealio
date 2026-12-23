@@ -107,6 +107,13 @@ void main() {
       GoRouter.of(tester.element(key('home-screen'))).go('/recipes');
       await tester.pumpAndSettle();
       expect(key('recipes-empty-state'), findsOneWidget);
+      await tester.ensureVisible(key('starter-card'));
+      await tester.tap(key('starter-card'));
+      await tester.pumpAndSettle();
+      expect(key('starter-picker'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(key('recipes-empty-state'), findsOneWidget);
       expect(adapter.requests, hasLength(1));
     },
   );

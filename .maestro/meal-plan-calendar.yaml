@@ -1,27 +1,12 @@
 appId: com.mealio.app
 name: Meal Plan generates a preview for each date
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "welcome-login-button"
-    timeout: 30000
+- runFlow:
+    file: helpers/login.yaml
+    env:
+      EMAIL: "android-qa@example.com"
 - tapOn:
-    id: "welcome-login-button"
-- extendedWaitUntil:
-    visible:
-      id: "login-email-field"
-    timeout: 30000
-- tapOn:
-    id: "login-email-field"
-- inputText: "android-qa@example.com"
-- tapOn:
-    id: "login-password-field"
-- inputText: "Mealio-Android-QA-123"
-- hideKeyboard
-- tapOn:
-    id: "login-button"
+    id: "starter-skip"
 - extendedWaitUntil:
     visible: ".*Android QA.*"
     timeout: 15000

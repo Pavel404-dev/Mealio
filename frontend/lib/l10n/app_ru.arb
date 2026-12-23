@@ -1814,5 +1814,197 @@
   "foodLogIngredientAlreadyAdded": "Уже в блюде",
   "@foodLogIngredientAlreadyAdded": {
     "description": "foodLogIngredientAlreadyAdded"
-  }
+  },
+  "starterTitle": "Что есть дома?",
+  "starterHint": "Выберите 2–3 продукта, и я подберу рецепт.",
+  "starterCard": "Подобрать рецепт из своих продуктов",
+  "starterSkip": "Пропустить",
+  "starterBrowse": "Смотреть все рецепты",
+  "starterFind": "Показать {count, plural, one {{count} рецепт} few {{count} рецепта} many {{count} рецептов} other {{count} рецепта}}",
+  "@starterFind": {
+    "description": "starterFind",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSelected": "Выбрано {count}",
+  "@starterSelected": {
+    "description": "starterSelected",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterReset": "Сбросить",
+  "starterAll": "Все",
+  "starterProduce": "Овощи",
+  "starterFruit": "Фрукты",
+  "starterProtein": "Белковые",
+  "starterGrains": "Крупы и хлеб",
+  "starterIdeas": "Идеи для вас",
+  "starterCollection": "Простые рецепты",
+  "starterMatches": "{count, plural, one {{count} рецепт} few {{count} рецепта} many {{count} рецептов} other {{count} рецепта}}",
+  "@starterMatches": {
+    "description": "starterMatches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterTime": "{count} мин",
+  "@starterTime": {
+    "description": "starterTime",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterCoreReady": "Все основные продукты выбраны",
+  "starterAlso": "Ещё понадобится",
+  "starterCook": "Готовить по шагам",
+  "starterLess": "Уменьшить число порций",
+  "starterMore": "Увеличить число порций",
+  "starterHow": "Как приготовить",
+  "starterStep": "Шаг {step} из {total}",
+  "@starterStep": {
+    "description": "starterStep",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "starterNext": "Дальше",
+  "starterFinish": "Готово",
+  "starterEnjoy": "Приятного аппетита!",
+  "starterHome": "На главную",
+  "starterGrams": "{count} г",
+  "@starterGrams": {
+    "description": "starterGrams",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterMl": "{count} мл",
+  "@starterMl": {
+    "description": "starterMl",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSlices": "{count, plural, one {{count} ломтик} few {{count} ломтика} many {{count} ломтиков} other {{count} ломтика}}",
+  "@starterSlices": {
+    "description": "starterSlices",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterPieces": "{count} шт.",
+  "@starterPieces": {
+    "description": "starterPieces",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemEggs": "Яйца",
+  "itemTomato": "Помидоры",
+  "itemBread": "Хлеб",
+  "itemAvocado": "Авокадо",
+  "itemChicken": "Курица",
+  "itemCucumber": "Огурцы",
+  "itemOats": "Овсянка",
+  "itemBanana": "Бананы",
+  "itemYogurt": "Йогурт",
+  "itemRice": "Рис",
+  "itemPasta": "Паста",
+  "itemBerries": "Ягоды",
+  "itemBroccoli": "Брокколи",
+  "itemSalmon": "Лосось",
+  "itemChickpeas": "Нут",
+  "itemApple": "Яблоки",
+  "itemHummus": "Хумус",
+  "itemCarrot": "Морковь",
+  "itemBuckwheat": "Гречка",
+  "itemTofu": "Тофу",
+  "itemGranola": "Гранола",
+  "itemEdamame": "Эдамаме",
+  "itemMango": "Манго",
+  "itemChia": "Семена чиа",
+  "itemOil": "Оливковое масло",
+  "itemWater": "Вода",
+  "starterCookedChickpeas": "Варёный нут",
+  "starterChickenFillet": "Куриное филе",
+  "starterDryRice": "Белый рис, сухой",
+  "starterDryBuckwheat": "Гречка, сухая",
+  "starterDryPasta": "Паста, сухая",
+  "starterShelledEdamame": "Очищенные бобы эдамаме",
+  "starterSalmonFillet": "Филе лосося",
+  "dishToast": "Тосты с авокадо и яйцом",
+  "dishToastOne": "Доведите воду в небольшом сотейнике до слабого кипения. Разбейте каждое яйцо в отдельную чашку.",
+  "dishToastTwo": "Опустите яйца из чашек в воду. Варите 5–7 минут до полного застывания белков и желтков. Достаньте шумовкой.",
+  "dishToastThree": "Подрумяньте хлеб. Разомните мякоть авокадо вилкой, намажьте тосты и положите сверху по яйцу.",
+  "dishOatmeal": "Овсянка с бананом и ягодами",
+  "dishOatmealOne": "Вскипятите воду в небольшой кастрюле. Всыпьте хлопья, перемешайте и убавьте огонь.",
+  "dishOatmealTwo": "Варите 5–7 минут, помешивая до загустения. Нарежьте банан кружочками и промойте свежие ягоды.",
+  "dishOatmealThree": "Снимите кашу с огня и дайте постоять минуту. Переложите в миску, добавьте банан и ягоды.",
+  "dishRiceBowl": "Рис с курицей и овощами",
+  "dishRiceBowlOne": "Промойте рис, залейте водой и доведите до кипения. Варите под крышкой на слабом огне 15–18 минут до мягкости.",
+  "dishRiceBowlTwo": "Вымойте и нарежьте огурцы и помидоры кубиками. На отдельной доске нарежьте курицу тонкими полосками.",
+  "dishRiceBowlThree": "Обжаривайте курицу на масле 8–10 минут, переворачивая, до 74 °C внутри. Выложите на рис и добавьте овощи.",
+  "dishChickpeaSalad": "Салат с нутом и авокадо",
+  "dishChickpeaSaladOne": "Промойте варёный нут и дайте воде стечь. Вымойте помидоры и огурцы.",
+  "dishChickpeaSaladTwo": "Нарежьте помидоры и огурцы кубиками. Выньте ложкой мякоть авокадо и нарежьте дольками.",
+  "dishChickpeaSaladThree": "Смешайте овощи с нутом, заправьте оливковым маслом. Выложите авокадо сверху и сразу подавайте.",
+  "dishPastaDish": "Паста с томатами и нутом",
+  "dishPastaDishOne": "Отварите пасту по инструкции на упаковке. Перед тем как слить воду, оставьте немного для соуса.",
+  "dishPastaDishTwo": "Пока варится паста, вымойте и нарежьте помидоры. Тушите на оливковом масле 7–8 минут на среднем огне, разминая вилкой.",
+  "dishPastaDishThree": "Добавьте нут без жидкости, пасту и немного воды от варки. Прогрейте ещё 2 минуты, помешивая, чтобы соус обволок пасту.",
+  "dishYogurtBowl": "Йогурт с ягодами и гранолой",
+  "dishYogurtBowlOne": "Промойте и обсушите свежие ягоды. Крупные нарежьте.",
+  "dishYogurtBowlTwo": "Переложите йогурт в миску. Разомните в нём несколько ягод и слегка перемешайте.",
+  "dishYogurtBowlThree": "Сверху выложите остальные ягоды. Добавьте гранолу перед подачей, чтобы она осталась хрустящей.",
+  "dishGreens": "Гречка с курицей и брокколи",
+  "dishGreensOne": "Промойте гречку, залейте водой и доведите до кипения. Варите под крышкой на слабом огне 15–18 минут до мягкости.",
+  "dishGreensTwo": "Промойте брокколи и разделите на маленькие соцветия. На другой доске нарежьте курицу полосками. Обжарьте на масле 8–10 минут до 74 °C внутри.",
+  "dishGreensThree": "Добавьте к курице брокколи и немного воды. Готовьте под крышкой 5 минут. Подавайте с гречкой.",
+  "dishHummusToast": "Тосты с хумусом и овощами",
+  "dishHummusToastOne": "Подрумяньте хлеб с двух сторон на сухой сковороде или в тостере.",
+  "dishHummusToastTwo": "Вымойте овощи. Нарежьте огурцы тонкими лентами, а помидоры небольшими дольками.",
+  "dishHummusToastThree": "Намажьте тосты хумусом. Выложите сверху ленты огурца и помидоры.",
+  "dishSoup": "Томатный суп с нутом",
+  "dishSoupOne": "Вымойте овощи, нарежьте морковь и помидоры мелкими кубиками. Обжарьте морковь на масле в кастрюле 4 минуты.",
+  "dishSoupTwo": "Добавьте помидоры. Когда они дадут сок, влейте воду и доведите до кипения.",
+  "dishSoupThree": "Всыпьте нут без жидкости. Варите 12–15 минут до мягкости моркови. Разомните часть нута, чтобы суп стал гуще.",
+  "dishSalmonBowl": "Боул с лососем и эдамаме",
+  "dishSalmonBowlOne": "Промойте рис, залейте водой, доведите до кипения. Варите под крышкой 15–18 минут на слабом огне до мягкости. Отдельно сварите эдамаме по инструкции на упаковке.",
+  "dishSalmonBowlTwo": "Вымойте морковь и огурцы, нарежьте тонкими лентами овощечисткой. Промокните филе лосося бумажным полотенцем.",
+  "dishSalmonBowlThree": "Обжаривайте лосося на масле по 4–5 минут с каждой стороны до 63 °C в центре. Выложите на рис вместе с овощами и эдамаме.",
+  "dishFruit": "Фрукты со свежими ягодами",
+  "dishFruitOne": "Вымойте яблоко и свежие ягоды. Удалите сердцевину яблока и нарежьте его тонкими дольками.",
+  "dishFruitTwo": "Очистите банан, нарежьте кружочками. Крупные ягоды разрежьте пополам.",
+  "dishFruitThree": "Выложите яблоко и банан в миску. Добавьте ягоды и подавайте сразу, пока фрукты не потемнели.",
+  "dishTofuBowl": "Хрустящий тофу с брокколи",
+  "dishTofuBowlOne": "Промойте рис. Залейте водой и доведите до кипения. Накройте и варите на слабом огне 15–18 минут до мягкости.",
+  "dishTofuBowlTwo": "Вымойте овощи. Разделите брокколи на небольшие соцветия, нарежьте морковь соломкой. Обсушите тофу и нарежьте кубиками.",
+  "dishTofuBowlThree": "Обжарьте тофу на масле 6–8 минут до корочки и переложите на тарелку. Обжарьте овощи 5–6 минут, помешивая. Подавайте с тофу и рисом.",
+  "dishMangoBowl": "Йогурт с манго и чиа",
+  "dishMangoBowlOne": "Тщательно перемешайте семена чиа с йогуртом. Оставьте на 5 минут и перемешайте ещё раз.",
+  "dishMangoBowlTwo": "Уберите в холодильник ещё на 15 минут. Вымойте манго и ягоды. Очистите манго и нарежьте кубиками.",
+  "dishMangoBowlThree": "Когда семена размягчатся, переложите йогурт в миску. Добавьте манго и ягоды."
 }

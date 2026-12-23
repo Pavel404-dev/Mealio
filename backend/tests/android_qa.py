@@ -24,6 +24,10 @@ ONBOARDING_ACCOUNT = {
     "email": "android-onboarding-qa@example.com",
     "password": ACCOUNT["password"],
 }
+FIRST_RECIPE_ACCOUNT = {
+    "email": "android-starter-qa@example.com",
+    "password": ACCOUNT["password"],
+}
 
 
 class FixtureMealPlanProvider:
@@ -46,13 +50,7 @@ class FixtureMealPlanProvider:
         return MealPlanProviderResult({"items": items})
 
 
-async def seed_account_and_recipes(
-    app: FastAPI,
-    *,
-    account: dict[str, str],
-    full_name: str,
-    profile_inputs: dict[str, str] | None = None,
-) -> None:
+async def seed_verified_account(*, account: dict[str, str], full_name: str) -> None:
     async with get_sessionmaker()() as db:
         registration = await AuthService(db).register_user(
             UserRegister(full_name=full_name, **account)
@@ -60,6 +58,15 @@ async def seed_account_and_recipes(
         registration.user.email_verified_at = datetime.now(UTC)
         await db.commit()
 
+
+async def seed_account_and_recipes(
+    app: FastAPI,
+    *,
+    account: dict[str, str],
+    full_name: str,
+    profile_inputs: dict[str, str] | None = None,
+) -> None:
+    await seed_verified_account(account=account, full_name=full_name)
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://localhost"
     ) as client:
@@ -141,6 +148,9 @@ def create_app() -> FastAPI:
                     "weight_kg": "75",
                     "activity_level": "sedentary",
                 },
+            )
+            await seed_verified_account(
+                account=FIRST_RECIPE_ACCOUNT, full_name="First Recipe QA"
             )
             yield
 
