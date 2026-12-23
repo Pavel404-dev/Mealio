@@ -25,6 +25,17 @@ record_runner_memory() {
     {
       grep -E '^(MemTotal|MemAvailable|SwapFree|SwapTotal):' /proc/meminfo
       grep '^oom_kill ' /proc/vmstat
+      if [[ $1 == start ]]; then
+        "${device[@]}" shell cat /proc/meminfo |
+          grep -E '^(MemTotal|MemAvailable|SwapFree|SwapTotal):' |
+          sed 's/^/guest /' || true
+      else
+        # Record only the failure type, never raw kernel or application logs.
+        journalctl -k --no-pager -q 2>/dev/null |
+          grep -Ei 'qemu-system|qemu-kvm|emulator64' |
+          grep -Eio 'segfault|general protection fault|invalid opcode|killed process' |
+          sort | uniq -c || true
+      fi
     } > "$reports/memory-$1.txt" || true
   fi
 }

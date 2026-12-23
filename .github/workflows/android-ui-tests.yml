@@ -124,16 +124,12 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_6
-          avd-name: tarelino
+          # Give the guest enough headroom for the system launcher, Maestro
+          # and the debug APK on a hosted runner with software graphics.
+          ram-size: 4096M
+          heap-size: 512M
           disable-animations: true
-          # Configure the compact display before boot. Changing size and density
-          # on a running emulator restarts Quickstep during the welcome test.
-          pre-emulator-launch-script: |
-            sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.(name|path|dynamic)|showDeviceFrame)\s*=/d' "$ANDROID_AVD_HOME/tarelino.avd/config.ini"
-            printf '%s\n' hw.lcd.width=576 hw.lcd.height=1280 hw.lcd.density=240 skin.dynamic=yes showDeviceFrame=no >> "$ANDROID_AVD_HOME/tarelino.avd/config.ini"
-          # SwiftShader intermittently terminates the whole AVD on the hosted
-          # runner. Keep Flutter and Milo on their normal Android rendering paths.
-          emulator-options: -no-window -no-snapshot -gpu lavapipe -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/run-android-ui-tests.sh frontend/build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/android-ui"
 
       - name: Upload UI reports and screenshots
