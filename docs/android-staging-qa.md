@@ -25,14 +25,13 @@ builds a debug APK from the checked-out SHA with an API origin of
 runner. The job starts FastAPI with a fresh PostgreSQL database, synthetic
 accounts with and without saved recipes, and a deterministic meal-plan provider.
 
-The disposable Actions emulator uses SwiftShader with Vulkan disabled
-and a 576 × 1280 viewport at 240 dpi
-(384 dp wide) to exercise the compact layout and limit software GPU load.
-`display.txt` records the size and density. On Linux cgroup v2 runners,
-`memory-start.txt` and `memory-end.txt` record memory pressure and OOM
-counters for debugging emulator disconnections. Local runs keep their existing
-emulator settings. Use `adb -e shell wm size 576x1280` and
-`adb -e shell wm density 240` on a disposable emulator to reproduce it.
+The disposable Actions emulator boots with a 576 × 1280 display at 240 dpi
+(384 dp wide) and uses SwiftShader with Vulkan disabled. Configuring the screen
+before boot avoids restarting the launcher during sign-in. The runner waits
+for Android to process startup and install broadcasts before starting Maestro.
+`display.txt` records the actual size and density. `memory-start.txt` and
+`memory-end.txt` capture host memory and the OOM kill count for diagnosis.
+Local runs keep their existing emulator settings.
 
 Maestro drives the installed APK through login and Meal Plan. The calendar
 scenario generates lunch (82.5 kcal) and dinner (206.25 kcal) for different

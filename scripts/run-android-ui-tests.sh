@@ -19,11 +19,13 @@ if [[ ! "$serial" =~ ^emulator-[0-9]+$ ]]; then
   exit 2
 fi
 device=(adb -s "$serial")
-adjust_display=false
 
 record_runner_memory() {
-  if [[ ${GITHUB_ACTIONS:-} == true && -r /sys/fs/cgroup/memory.events ]]; then
-    cat /sys/fs/cgroup/memory.events > "$reports/memory-$1.txt" || true
+  if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    {
+      grep -E '^(MemTotal|MemAvailable|SwapFree|SwapTotal):' /proc/meminfo
+      grep '^oom_kill ' /proc/vmstat
+    } > "$reports/memory-$1.txt" || true
   fi
 }
 
@@ -65,22 +67,13 @@ cleanup() {
   fi
   "${device[@]}" shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
   "${device[@]}" reverse --remove tcp:8120 >/dev/null 2>&1 || true
-  if [[ $adjust_display == true ]]; then
-    "${device[@]}" shell wm size reset >/dev/null 2>&1 || true
-    "${device[@]}" shell wm density reset >/dev/null 2>&1 || true
-  fi
   kill "$backend_pid" 2>/dev/null || true
   wait "$backend_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-# Exercise the reported 384 dp phone layout on the disposable CI emulator.
-# Fewer pixels also keep software rendering practical during cold startup.
 if [[ ${GITHUB_ACTIONS:-} == true ]]; then
   record_runner_memory start
-  adjust_display=true
-  "${device[@]}" shell wm size 576x1280
-  "${device[@]}" shell wm density 240
   {
     "${device[@]}" shell wm size
     "${device[@]}" shell wm density
@@ -115,6 +108,10 @@ wait_for_backend
 "${device[@]}" shell cmd connectivity airplane-mode disable
 "${device[@]}" reverse tcp:8120 tcp:8120
 "${device[@]}" install -r "$apk"
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  # Let startup and package-install broadcasts finish before launching Maestro.
+  timeout 60 "${device[@]}" shell am wait-for-broadcast-idle
+fi
 run_flow meal-plan-calendar
 
 # ADB forwarding stays active in airplane mode until the runner removes it.
