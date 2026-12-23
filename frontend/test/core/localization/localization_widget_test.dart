@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mealio/app/app.dart';
 import 'package:mealio/app/router/app_router.dart';
 import 'package:mealio/core/localization/locale_controller.dart';
@@ -303,7 +304,12 @@ void main() {
         );
         await tap(tester, 'pantry-card');
         expect(
-          find.text(l10n.quantityWithExpiry('250.5', '2026-10-01')),
+          find.text(
+            l10n.quantityWithExpiry(
+              code == 'en' ? '250.5' : '250,5',
+              DateFormat.yMMMd(code).format(DateTime.utc(2026, 10, 1)),
+            ),
+          ),
           findsOneWidget,
         );
         expect(find.text('Server Oats'), findsOneWidget);
@@ -338,7 +344,15 @@ void main() {
       await changeLocale(tester, container, 'uk');
       final uk = await AppLocalizations.delegate.load(const Locale('uk'));
       expect(find.text(uk.starterTitle), findsOneWidget);
-      expect(find.text(uk.itemEggs), findsOneWidget);
+      for (final id in ['starter-eggs', 'starter-remove-eggs']) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key(id)),
+            matching: find.text(uk.itemEggs),
+          ),
+          findsOneWidget,
+        );
+      }
       expect(find.text(uk.starterFind(1)), findsOneWidget);
       container.read(appRouterProvider).pop();
       await tester.pumpAndSettle();
@@ -577,7 +591,10 @@ void main() {
           .text,
       '123,45',
     );
-    expect(find.text('2026-10-01'), findsOneWidget);
+    expect(
+      find.text(DateFormat.yMMMd('ru').format(DateTime.utc(2026, 10, 1))),
+      findsOneWidget,
+    );
     expect(container.read(appRouterProvider), same(router));
     expect(router.state.uri.path, '/pantry/pantry-1/edit');
   });

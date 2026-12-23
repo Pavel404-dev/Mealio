@@ -112,10 +112,10 @@ class _Item extends StatelessWidget {
     final item = entry.item;
     final name = item.ingredient.name;
     final date = entry.expiry;
-    final grams = formatStockQuantity(item.quantityG);
+    final grams = formatStockQuantity(item.quantityG, l.localeName);
     final details = date == null
         ? l.quantityGrams(grams)
-        : l.quantityWithExpiry(grams, formatStockDate(date));
+        : l.quantityWithExpiry(grams, formatStockDate(date, l.localeName));
     final status = switch (entry.group) {
       StockFilter.undated => l.stockNoDate,
       StockFilter.expired => l.stockExpired,

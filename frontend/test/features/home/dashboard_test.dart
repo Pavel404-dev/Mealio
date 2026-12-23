@@ -297,6 +297,55 @@ void main() {
     },
   );
 
+  for (final reduced in [true, false]) {
+    testWidgets(
+      'a cancelled swipe stays on the meal, motion reduced: $reduced',
+      (tester) async {
+        await open(tester, reduced: reduced);
+        final cover = id('day-open-dish');
+        await tester.ensureVisible(cover);
+        await tester.pumpAndSettle();
+        await tester.timedDrag(
+          cover,
+          const Offset(150, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Garden toast'), findsOneWidget);
+        final start = tester.getCenter(cover);
+        final finger = await tester.startGesture(start);
+        await finger.moveBy(const Offset(-30, 0));
+        await finger.moveBy(const Offset(-112, 0));
+        await tester.pump();
+        final dx = tester.getCenter(cover.first).dx;
+        expect(dx, reduced ? closeTo(start.dx, .1) : lessThan(start.dx - 90));
+        await finger.cancel();
+        await tester.pumpAndSettle();
+        expect(find.text('Garden toast'), findsOneWidget);
+        expect(tester.getCenter(cover).dx, closeTo(start.dx, .1));
+        await tester.timedDrag(
+          cover,
+          const Offset(-147, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tomato stew'), findsOneWidget);
+        await tester.timedDrag(
+          cover,
+          const Offset(46, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tomato stew'), findsOneWidget);
+        await tester.fling(cover, const Offset(70, 0), 750);
+        await tester.pumpAndSettle();
+        expect(find.text('Garden toast'), findsOneWidget);
+        expect(id('day-meal-action'), findsOneWidget);
+        expect(plans.marks, isEmpty);
+      },
+    );
+  }
+
   for (final lost in [false, true]) {
     testWidgets(
       'two quick taps log once and reconcile both cards (lost response: $lost)',

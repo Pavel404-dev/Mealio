@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/amount_presets.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../home/presentation/collection_page.dart';
@@ -263,7 +264,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     labelText: context.l10n.searchIngredients,
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -311,9 +312,22 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                   decoration: InputDecoration(
                     labelText: context.l10n.quantityLabel,
                     hintText: context.l10n.quantityHint,
-                    prefixIcon: Icon(Icons.scale_outlined),
+                    prefixIcon: const Icon(Icons.scale_outlined),
                   ),
                 ),
+                if (_selectedIngredient != null) ...[
+                  const SizedBox(height: 6),
+                  AmountPresets(
+                    controller: _quantityController,
+                    enabled: !_isSubmitting,
+                    onSelected: () {
+                      _formKey.currentState?.validate();
+                      if (_submitFailure != null) {
+                        setState(() => _submitFailure = null);
+                      }
+                    },
+                  ),
+                ],
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   key: const Key('pantry-expiry-button'),
@@ -322,7 +336,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                   label: Text(
                     _expiresAt == null
                         ? context.l10n.expiryOptional
-                        : formatStockDate(_expiresAt!),
+                        : formatStockDate(_expiresAt!, context.l10n.localeName),
                   ),
                 ),
                 if (_expiresAt != null)
@@ -409,16 +423,9 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       itemCount: _ingredients.length,
       itemBuilder: (context, index) {
         final ingredient = _ingredients[index];
-        return ListTile(
-          key: Key('ingredient-result-${ingredient.id}'),
-          leading: ExcludeSemantics(
-            child: IngredientArt(ingredient.name, size: 45),
-          ),
-          trailing: const Icon(Icons.add_circle_outline_rounded),
-          title: Text(ingredient.name),
-          subtitle: ingredient.category == null
-              ? null
-              : Text(ingredient.category!),
+        return IngredientChoice(
+          id: 'ingredient-result-${ingredient.id}',
+          ingredient: ingredient,
           onTap: _isSubmitting ? null : () => _selectIngredient(ingredient),
         );
       },

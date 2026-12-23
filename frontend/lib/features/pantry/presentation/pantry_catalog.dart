@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../../../core/localization/search_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../starter/domain/starter_recipe.dart';
@@ -114,20 +116,11 @@ Map<Product, Set<String>> _localizedNames() {
   };
 }
 
-String formatStockDate(DateTime date) {
-  final utcDate = date.toUtc();
-  return '${utcDate.year.toString().padLeft(4, '0')}-'
-      '${utcDate.month.toString().padLeft(2, '0')}-'
-      '${utcDate.day.toString().padLeft(2, '0')}';
-}
+String formatStockDate(DateTime date, String locale) =>
+    DateFormat.yMMMd(locale).format(stockDay(date));
 
-String formatStockQuantity(double quantity) {
-  if (quantity == quantity.truncateToDouble()) {
-    return quantity.toStringAsFixed(0);
-  }
-
-  return quantity
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+String formatStockQuantity(double quantity, String locale) =>
+    (NumberFormat.decimalPattern(locale)
+          ..maximumFractionDigits = 2
+          ..turnOffGrouping())
+        .format(quantity);

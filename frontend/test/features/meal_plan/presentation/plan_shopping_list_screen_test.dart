@@ -162,6 +162,54 @@ void main() {
     },
   );
 
+  testWidgets(
+    'only missing items can be checked and refresh resets the basket without writes',
+    (tester) async {
+      adapter.responseHandler = (request) {
+        expect(request.method, 'GET');
+        return FakeHttpResponse(
+          statusCode: 200,
+          body: request.uri.path == _planPath
+              ? savedPlan()
+              : [
+                  shoppingItem(),
+                  {
+                    ...shoppingItem(id: 'rice', name: 'Rice'),
+                    'pantry_quantity_g': '20',
+                    'missing_quantity_g': 0,
+                  },
+                ],
+        );
+      };
+      await pumpApp(tester);
+      await openDirect(tester);
+      final calls = adapter.requests.length;
+      expect(find.text('In the basket · 0 of 1'), findsOneWidget);
+      final oats = key('shopping-ingredient-ingredient-1');
+      Future<void> check() async {
+        await tester.ensureVisible(oats);
+        await tester.tap(oats);
+        await tester.pumpAndSettle();
+      }
+
+      await check();
+      expect(find.text('In the basket · 1 of 1'), findsOneWidget);
+      await check();
+      expect(find.text('In the basket · 0 of 1'), findsOneWidget);
+      await check();
+      final stock = key('shopping-ingredient-rice');
+      await tester.ensureVisible(stock);
+      await tester.tap(stock);
+      await tester.pumpAndSettle();
+      expect(find.text('Enough in the pantry'), findsOneWidget);
+      expect(find.text('In the basket · 1 of 1'), findsOneWidget);
+      expect(adapter.requests, hasLength(calls));
+      await tester.tap(key('shopping-list-refresh'));
+      await tester.pumpAndSettle();
+      expect(find.text('In the basket · 0 of 1'), findsOneWidget);
+    },
+  );
+
   testWidgets('Home explains that a saved plan is needed when no plans exist', (
     tester,
   ) async {

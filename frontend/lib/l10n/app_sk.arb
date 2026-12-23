@@ -860,6 +860,26 @@
   "@shoppingListEmpty": {
     "description": "shoppingListEmpty"
   },
+  "basketProgress": "V košíku · {count} z {total}",
+  "@basketProgress": {
+    "description": "Number of items checked while viewing the shopping list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "basketHint": "Označ si položky pri nákupe. Po obnovení alebo zatvorení zoznamu sa označenia zrušia. Zásoby sa nezmenia.",
+  "@basketHint": {
+    "description": "Explains when the temporary checklist resets."
+  },
+  "basketCovered": "V zásobách je dosť",
+  "@basketCovered": {
+    "description": "This ingredient does not need to be purchased."
+  },
   "shoppingListOtherCategory": "Ostatné suroviny",
   "@shoppingListOtherCategory": {
     "description": "shoppingListOtherCategory"

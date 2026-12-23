@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
-import '../../auth/presentation/tarelino_header.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../starter/presentation/starter_art.dart';
 import '../../starter/domain/starter_recipe.dart';
 import 'day_preferences.dart';
@@ -31,13 +31,22 @@ extension _Appearance on DayShortcut {
 }
 
 class ToolArt extends StatelessWidget {
-  const ToolArt(this.item, {super.key, this.size = 46});
+  const ToolArt(this.item, {super.key, this.size = 46, this.badge = false});
+  final bool badge;
   final DayShortcut item;
   final double size;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
+    child: Container(
+      width: size,
+      height: size,
+      padding: badge ? const EdgeInsets.all(3) : null,
+      decoration: badge
+          ? BoxDecoration(
+              color: item.art.$2.withValues(alpha: .72),
+              borderRadius: BorderRadius.circular(17),
+            )
+          : null,
       child: item == DayShortcut.ideas
           ? StarterArt.product(Product.avocado)
           : Image.asset(
@@ -70,7 +79,14 @@ class DayShortcuts extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final item in items.skip(i).take(2))
-                  Expanded(child: _tile(context, item)),
+                  Expanded(
+                    child: Arrive(
+                      key: ValueKey(item),
+                      delay: items.indexOf(item) * 32,
+                      offset: const Offset(0, 15),
+                      child: _tile(context, item),
+                    ),
+                  ),
               ],
             ),
           ),

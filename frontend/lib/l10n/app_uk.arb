@@ -860,6 +860,26 @@
   "@shoppingListEmpty": {
     "description": "shoppingListEmpty"
   },
+  "basketProgress": "У кошику · {count} із {total}",
+  "@basketProgress": {
+    "description": "Number of items checked while viewing the shopping list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "basketHint": "Відмічай покупки в магазині. Після оновлення або виходу позначки зникнуть. Запаси не зміняться.",
+  "@basketHint": {
+    "description": "Explains when the temporary checklist resets."
+  },
+  "basketCovered": "У запасах достатньо",
+  "@basketCovered": {
+    "description": "This ingredient does not need to be purchased."
+  },
   "shoppingListOtherCategory": "Інші інгредієнти",
   "@shoppingListOtherCategory": {
     "description": "shoppingListOtherCategory"

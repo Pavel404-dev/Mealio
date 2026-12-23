@@ -296,15 +296,25 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
         children: [
           if (widget.showBackdrop)
             Positioned.fill(
-              child: RepaintBoundary(child: CustomPaint(painter: _Sky(_sky))),
+              child: RepaintBoundary(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: widget.pose == MiloPose.shy ? 1 : 0),
+                  duration: _reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 370),
+                  curve: Curves.easeInOut,
+                  builder: (context, quiet, child) =>
+                      CustomPaint(painter: _Sky(_sky, _burst, quiet)),
+                ),
+              ),
             ),
           if (widget.showBackdrop && h > 113 && room > 1.13) ...[
-            _fruit('strawberry', -.81, .625, h * .135, -.38, h),
+            _fruit('strawberry', -.81, .48, h * .135, -.38, h),
             _fruit('citrus', .82, .265, h * .151, .32, h),
           ],
           if (widget.showBackdrop && h > 113 && room <= 1.13) ...[
             _fruit('citrus', -.9, .145, h * .12, -.46, h),
-            _fruit('blueberries', .9, .605, h * .12, .32, h),
+            _fruit('blueberries', .9, .51, h * .12, .32, h),
           ],
           Positioned(
             left: snap((size.width - art.width) / 2),
@@ -379,16 +389,19 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
     right: side > 0 ? 13 : null,
     child: ExcludeSemantics(
       child: AnimatedBuilder(
-        animation: _sky,
+        animation: Listenable.merge([_sky, _burst]),
         builder: (context, child) {
           final t = _sky.value * math.pi * 2;
+          final jump = _burst.isCompleted
+              ? 0.0
+              : math.sin(math.pi * math.sqrt(_burst.value));
           return Transform.translate(
             offset: Offset(
-              5 * math.sin(2 * t + side),
-              8 * math.cos(3 * t + side * 2),
+              5 * math.sin(2 * t + side) + side * jump * 7,
+              8 * math.cos(3 * t + side * 2) - jump * 17,
             ),
             child: Transform.rotate(
-              angle: tilt + .14 * math.sin(2 * t + side),
+              angle: tilt + .14 * math.sin(2 * t + side) + .56 * side * jump,
               child: child,
             ),
           );
@@ -413,38 +426,49 @@ void _glint(Canvas canvas, Offset p, double r, Paint paint) {
 }
 
 class _Sky extends CustomPainter {
-  _Sky(this.clock) : super(repaint: clock);
-  final Animation<double> clock;
+  _Sky(this.clock, this.pulse, this.quiet)
+    : super(repaint: Listenable.merge([clock, pulse]));
+  final Animation<double> clock, pulse;
+  final double quiet;
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock.value * math.pi * 2;
     final rect = Offset.zero & size;
     final w = size.width, h = size.height;
-    const aqua = Color(0xff74e4d1);
+    final lift = math.sin(math.pi * math.sqrt(pulse.value));
+    final aqua = Color.lerp(
+      const Color(0xff83e4c4),
+      const Color(0xffa4ded6),
+      quiet,
+    )!;
     final background = Paint()
       ..shader = LinearGradient(
         begin: Alignment(-.9 + math.sin(t) * .5, -1),
         end: Alignment(1, .7 + .22 * math.cos(t)),
-        colors: const [Color(0xffc7f6eb), aqua, Color(0xff50ceb5)],
+        colors: [const Color(0xffe6f8d4), aqua, const Color(0xff5ad5c1)],
       ).createShader(rect);
     canvas.drawRect(rect, background);
-    final golden = paintGlow(
-      Alignment(-.72 + .38 * math.sin(t), .84 + .24 * math.cos(t)),
-      const Color(0xfffaffac),
-      rect,
-    );
-    canvas.drawRect(rect, golden);
     canvas.drawRect(
       rect,
       paintGlow(
-        Alignment(.44 + .26 * math.sin(t), .08),
-        const Color(0x75eeffa6),
+        Alignment(-.7 + .28 * math.sin(t), .73 + .17 * math.cos(t)),
+        Color.lerp(const Color(0xfffeffa6), const Color(0xffd5f3d9), quiet)!,
         rect,
       ),
     );
-    final center = Offset(w * .5, h * .83);
-    final light = Paint()..color = const Color(0x44ffffff);
-    canvas.drawCircle(center, h * .595, light);
+    final center = Offset(w * .5, h * .825);
+    final light = Paint()..color = const Color(0x3cffffff);
+    canvas.drawCircle(center, h * (.6 + lift * .045), light);
+    if (lift > .001) {
+      canvas.drawCircle(
+        center,
+        (.33 + pulse.value * .52) * h,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = Colors.white.withValues(alpha: .44 * lift),
+      );
+    }
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-.27 + .045 * math.cos(t));
@@ -457,6 +481,10 @@ class _Sky extends CustomPainter {
       line,
     );
     canvas.restore();
+    if (h > 184 && w >= 295) {
+      _sprig(canvas, size, t, lift, false);
+      _sprig(canvas, size, t, lift, true);
+    }
     final dots = Paint();
     for (final (x, y, r) in const [
       (0.235, .32, 9.0),
@@ -477,6 +505,58 @@ class _Sky extends CustomPainter {
     }
   }
 
+  // Three asymmetrical leaves along each edge, behind the character and
+  // outside the space reserved for the back button and language switcher.
+  void _sprig(Canvas canvas, Size size, double t, double lift, bool right) {
+    final scale = (math.min(
+      size.width / 415,
+      size.height / 345,
+    )).clamp(0.0, 1.18);
+    canvas.save();
+    canvas.translate(right ? size.width + 12 : -13, size.height - 19);
+    canvas.scale(right ? -scale : scale, scale);
+    final sway = .047 * math.sin(t * 2 + (right ? .8 : 3.2)) + lift * .097;
+    void leaf(double angle, double length, double width, int a, int b) {
+      canvas.save();
+      canvas.rotate(angle + sway);
+      final leaf = Path()
+        ..moveTo(0, 0)
+        ..cubicTo(
+          -width * .94,
+          -length * .4,
+          -width * .4,
+          -length * .82,
+          3,
+          -length,
+        )
+        ..cubicTo(width * .78, -length * .69, width * .91, -length * .22, 0, 0)
+        ..close();
+      final paint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(a), Color(b)],
+        ).createShader(leaf.getBounds());
+      canvas.drawPath(leaf, paint);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..quadraticBezierTo(1, -length * .55, 3, -length * .84),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.35
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0x55ffffff),
+      );
+      canvas.restore();
+    }
+
+    leaf(.31, right ? 104 : 92, 40, 0x9a8dd269, 0xb723ac7f);
+    leaf(.92, right ? 88 : 95, 39, 0xefb7ed76, 0xdf64ca7b);
+    leaf(1.38, right ? 118 : 97, 40, 0xef6cdaa1, 0xec20a884);
+    canvas.restore();
+  }
+
   Paint paintGlow(Alignment center, Color color, Rect rect) => Paint()
     ..shader = RadialGradient(
       center: center,
@@ -484,7 +564,10 @@ class _Sky extends CustomPainter {
       colors: [color, color.withAlpha(0)],
     ).createShader(rect);
   @override
-  bool shouldRepaint(_Sky oldDelegate) => oldDelegate.clock != clock;
+  bool shouldRepaint(_Sky oldDelegate) =>
+      oldDelegate.clock != clock ||
+      oldDelegate.pulse != pulse ||
+      oldDelegate.quiet != quiet;
 }
 
 class _Spark extends CustomPainter {

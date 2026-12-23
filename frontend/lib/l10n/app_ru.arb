@@ -860,6 +860,26 @@
   "@shoppingListEmpty": {
     "description": "shoppingListEmpty"
   },
+  "basketProgress": "В корзине · {count} из {total}",
+  "@basketProgress": {
+    "description": "Number of items checked while viewing the shopping list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "basketHint": "Отмечай покупки по пути. При обновлении или выходе отметки исчезнут. Запасы не изменятся.",
+  "@basketHint": {
+    "description": "Explains when the temporary checklist resets."
+  },
+  "basketCovered": "В запасах достаточно",
+  "@basketCovered": {
+    "description": "This ingredient does not need to be purchased."
+  },
   "shoppingListOtherCategory": "Другие ингредиенты",
   "@shoppingListOtherCategory": {
     "description": "shoppingListOtherCategory"
@@ -2090,7 +2110,7 @@
   "dayAskShort": "Что ищем?",
   "dayShortcuts": "Быстрый доступ",
   "dayCustomize": "Настроить",
-  "dayWhat": "Что ты ел?",
+  "dayWhat": "Что было на тарелке?",
   "dayCollectionHint": "Из своей коллекции",
   "dayByWeight": "По весу в граммах",
   "dayCombine": "Несколько ингредиентов вместе",

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../home/presentation/day_style.dart';
 import '../../starter/presentation/collection_controls.dart';
 import '../domain/pantry_item.dart';
@@ -253,14 +254,19 @@ class _PantryInventoryState extends State<PantryInventory> {
               );
             }
             final start = (index - 1) * columns;
-            return PantryShelf(
-              columns: columns,
-              entries: visible.sublist(
-                start,
-                (start + columns).clamp(0, visible.length),
+            return Arrive(
+              key: ValueKey((columns, visible[start].item.id)),
+              offset: const Offset(0, 10),
+              delay: index.clamp(1, 3) * 33,
+              child: PantryShelf(
+                columns: columns,
+                entries: visible.sublist(
+                  start,
+                  (start + columns).clamp(0, visible.length),
+                ),
+                first: index == 1,
+                last: index == rows,
               ),
-              first: index == 1,
-              last: index == rows,
             );
           },
         );

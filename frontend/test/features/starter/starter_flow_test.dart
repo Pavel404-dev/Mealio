@@ -173,6 +173,56 @@ void main() {
     expect(id('home-screen'), findsOneWidget);
   });
 
+  testWidgets('the selection stays visible and removable across filters', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await launch(tester);
+    final header = tester.getTopLeft(id('starter-filter-all')).dy;
+    final button = tester.getTopLeft(id('starter-show')).dy;
+    await tap(tester, 'starter-eggs');
+    await tap(tester, 'starter-filter-produce');
+    expect(tester.getTopLeft(id('starter-filter-produce')).dy, header);
+    expect(tester.getTopLeft(id('starter-show')).dy, button);
+    expect(id('starter-eggs'), findsNothing);
+    expect(id('starter-remove-eggs').hitTestable(), findsOneWidget);
+    await tap(tester, 'starter-avocado');
+    await tap(tester, 'starter-remove-eggs');
+    expect(id('starter-remove-avocado'), findsOneWidget);
+    expect(id('starter-remove-eggs'), findsNothing);
+    await tap(tester, 'starter-remove-avocado');
+    expect(id('starter-clear'), findsNothing);
+    expect(id('starter-avocado'), findsOneWidget);
+    expect(find.text('See all recipes'), findsOneWidget);
+  });
+  testWidgets(
+    'ingredients are shared with the steps and reset when portions change',
+    (tester) async {
+      tester.view.physicalSize = const Size(384, 853);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await launch(tester);
+      await tap(tester, 'starter-eggs');
+      await tap(tester, 'starter-show');
+      await tap(tester, 'idea-toast');
+      expect(find.text('0/3'), findsOneWidget);
+      await tap(tester, 'prepare-bread');
+      expect(find.text('1/3'), findsOneWidget);
+      await tap(tester, 'cook-action');
+      await tap(tester, 'step-ingredients');
+      await tap(tester, 'prepare-avocado');
+      await tap(tester, 'cook-close');
+      expect(find.text('2/3'), findsOneWidget);
+      await tap(tester, 'more-portions');
+      expect(find.text('0/3'), findsOneWidget);
+      await tap(tester, 'prepare-bread');
+      expect(find.text('1/3'), findsOneWidget);
+      await tap(tester, 'fewer-portions');
+      expect(find.text('0/3'), findsOneWidget);
+    },
+  );
   testWidgets('the timer follows cooking steps and pauses back on overview', (
     tester,
   ) async {

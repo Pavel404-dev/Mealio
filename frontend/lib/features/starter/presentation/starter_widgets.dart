@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../domain/starter_recipe.dart';
 import 'starter_art.dart';
@@ -13,9 +14,7 @@ const mintBorder = Color(0xffdce9e2);
 const paleMint = Color(0xffe6f5eb);
 
 Duration starterMotion(BuildContext context, [int ms = 220]) =>
-    MediaQuery.disableAnimationsOf(context)
-    ? Duration.zero
-    : Duration(milliseconds: ms);
+    motionTime(context, ms);
 
 TextStyle starterType(
   double size, {

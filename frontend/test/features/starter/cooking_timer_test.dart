@@ -41,13 +41,16 @@ void main() {
       timer.pause();
       now = now.add(const Duration(hours: 12));
       expect(timer.label, '00:47');
+      expect(timer.fraction, closeTo(47 / 60, .0001));
       timer.addMinute();
       expect(timer.running, isFalse);
       expect(timer.label, '01:47');
+      expect(timer.fraction, closeTo(107 / 120, .0001));
       timer.resume();
       now = now.add(const Duration(seconds: 40));
       timer.addMinute();
       expect(timer.label, '02:07');
+      expect(timer.fraction, closeTo(127 / 180, .0001));
       expect(timer.running, isTrue);
       for (int i = 0; i < 60; i++) {
         timer.addMinute();
@@ -55,6 +58,7 @@ void main() {
       expect(timer.label, '60:00');
       expect(timer.canAdd, isFalse);
       timer.reset();
+      expect(timer.fraction, 0);
       expect(timer.running, isFalse);
       expect(timer.active, isFalse);
       expect(timer.done, isFalse);

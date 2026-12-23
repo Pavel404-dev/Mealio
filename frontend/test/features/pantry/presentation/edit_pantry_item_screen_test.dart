@@ -63,7 +63,7 @@ void main() {
             ?.text,
         '250.5',
       );
-      expect(find.text('2026-10-01'), findsOneWidget);
+      expect(find.text('Oct 1, 2026'), findsOneWidget);
       expect(
         find.byKey(const Key('edit-pantry-expiry-clear-button')),
         findsOneWidget,
@@ -321,7 +321,7 @@ void main() {
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.text(_dateLabel(expiresAt)), findsOneWidget);
+      expect(find.text('Jun 15, ${expiresAt.year}'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('edit-pantry-expiry-button')));
       await tester.pumpAndSettle();
@@ -827,13 +827,6 @@ Future<void> _selectDate(WidgetTester tester, DateTime selected) async {
   await tester.pump();
   await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
-}
-
-String _dateLabel(DateTime date) {
-  final utcDate = date.toUtc();
-  return '${utcDate.year.toString().padLeft(4, '0')}-'
-      '${utcDate.month.toString().padLeft(2, '0')}-'
-      '${utcDate.day.toString().padLeft(2, '0')}';
 }
 
 typedef _UpdateHandler = Future<PantryItem> Function(String, String, DateTime?);

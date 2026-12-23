@@ -134,6 +134,24 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a recipe without totals has a short card without invented zeros',
+    (tester) async {
+      final recipe = recipeJson()
+        ..['total_calories'] = null
+        ..['total_protein_g'] = null
+        ..['total_fat_g'] = null
+        ..['total_carbs_g'] = null;
+      repository.handler = (_) => [Recipe.fromJson(recipe)];
+      await pumpScreen(tester);
+      final l = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text(l.recipeServings(4)), findsOneWidget);
+      expect(find.text(l.recipeWholeNutrition), findsNothing);
+      expect(find.text(l.recipeNoNutrition), findsNothing);
+      expect(find.text(l.recipeCalories('0')), findsNothing);
+    },
+  );
+
   for (final code in ['en', 'ru', 'uk', 'sk']) {
     testWidgets(
       '$code renders empty state and recipe null/zero with localized numbers',

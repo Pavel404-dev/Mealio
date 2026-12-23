@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../meal_plan/domain/meal_plan_nutrition.dart';
 import '../../nutrition/domain/nutrition_preferences.dart';
@@ -46,6 +47,12 @@ class _DayNutritionState extends State<DayNutrition> {
     final balance = compare && _balance;
     final shown = balance ? (goal - value).abs() : value;
     final text = shown == null ? '—' : dayNumber(context, shown);
+    final excess = compare && value > goal;
+    final accent = excess
+        ? const Color(0xffffb677)
+        : balance
+        ? const Color(0xff93f0d8)
+        : dayLime;
     final dayLabel = balance
         ? (value > goal ? l.dayAboveGoal : l.dayEnergyLeft)
         : l.dayEaten;
@@ -145,13 +152,13 @@ class _DayNutritionState extends State<DayNutrition> {
                                       child: TweenAnimationBuilder<double>(
                                         tween: Tween(
                                           begin: 0,
-                                          end: _fraction(value, goal),
+                                          end: _fraction(shown, goal),
                                         ),
-                                        duration: starterMotion(context, 820),
+                                        duration: starterMotion(context, 590),
                                         curve: dayEase,
                                         builder: (context, v, child) =>
                                             CustomPaint(
-                                              painter: _Ring(v),
+                                              painter: _Ring(v, accent),
                                               child: child,
                                             ),
                                         child: Center(
@@ -218,18 +225,18 @@ class _DayNutritionState extends State<DayNutrition> {
                                                         const SizedBox(
                                                           height: 3,
                                                         ),
-                                                        AnimatedSwitcher(
-                                                          duration:
-                                                              starterMotion(
-                                                                context,
-                                                                200,
-                                                              ),
+                                                        Arrive(
+                                                          key: ValueKey((
+                                                            text,
+                                                            balance,
+                                                          )),
+                                                          milliseconds: 235,
+                                                          offset: const Offset(
+                                                            0,
+                                                            7,
+                                                          ),
                                                           child: Text(
                                                             text,
-                                                            key: ValueKey((
-                                                              text,
-                                                              balance,
-                                                            )),
                                                             style: dayType(
                                                               text.length > 5
                                                                   ? 25
@@ -372,32 +379,52 @@ class DayNutrients extends StatelessWidget {
               final goalText = goal == null
                   ? ' ${l.dayGram}'
                   : ' / ${dayNumber(context, goal)} ${l.dayGram}';
-              final label = Text(
-                name,
-                style: dayType(
-                  14,
-                  color: const Color(0xffe3f0e5),
-                  weight: FontWeight.w500,
-                ),
-              );
-              final amountText = Text.rich(
-                TextSpan(
-                  text: quantity,
-                  style: dayType(
-                    16.5,
-                    color: Colors.white,
-                    weight: FontWeight.w700,
+              final label = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color,
+                    ),
+                    child: const SizedBox.square(dimension: 6),
                   ),
-                  children: [
-                    TextSpan(
-                      text: goalText,
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      name,
                       style: dayType(
-                        13.5,
-                        color: const Color(0xffd9ece3),
+                        14,
+                        color: const Color(0xffe3f0e5),
                         weight: FontWeight.w500,
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              );
+              final amountText = Arrive(
+                key: ValueKey((quantity, change)),
+                milliseconds: 255,
+                offset: const Offset(0, 5),
+                child: Text.rich(
+                  TextSpan(
+                    text: quantity,
+                    style: dayType(
+                      16.5,
+                      color: Colors.white,
+                      weight: FontWeight.w700,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: goalText,
+                        style: dayType(
+                          13.5,
+                          color: const Color(0xffd9ece3),
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
               bars.add(
@@ -432,26 +459,28 @@ class DayNutrients extends StatelessWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: ColoredBox(
-                          color: const Color(0x29ffffff),
-                          child: AnimatedFractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: _fraction(amount, goal),
-                            duration: starterMotion(context, 750),
-                            curve: dayEase,
-                            child: Container(
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: color,
-                                borderRadius: BorderRadius.circular(8),
+                      if (goal != null && amount != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: ColoredBox(
+                            color: const Color(0x29ffffff),
+                            child: AnimatedFractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: _fraction(value, goal),
+                              duration: starterMotion(context, 560),
+                              curve: dayEase,
+                              child: Container(
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -473,7 +502,8 @@ class DayNutrients extends StatelessWidget {
 }
 
 class _Ring extends CustomPainter {
-  const _Ring(this.fraction);
+  const _Ring(this.fraction, this.accent);
+  final Color accent;
   final double fraction;
   @override
   void paint(Canvas canvas, Size size) {
@@ -485,6 +515,14 @@ class _Ring extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = const Color(0x29ffffff);
     canvas.drawCircle(center, 73 * unit, paint);
+    for (var i = 0; i < 24; i++) {
+      final angle = math.pi * 2 * i / 24 - math.pi / 2;
+      canvas.drawCircle(
+        center + Offset.fromDirection(angle, 64.5 * unit),
+        unit * (i.isEven ? 1.05 : .68),
+        Paint()..color = const Color(0x55ffffff),
+      );
+    }
     if (fraction <= 0) return;
     final sweep = math.pi * 2 * fraction;
     canvas.drawArc(
@@ -492,9 +530,14 @@ class _Ring extends CustomPainter {
       -math.pi / 2,
       sweep,
       false,
-      paint..color = dayLime,
+      paint..color = accent,
     );
     final tip = center + Offset.fromDirection(sweep - math.pi / 2, 73 * unit);
+    canvas.drawCircle(
+      tip,
+      10 * unit,
+      Paint()..color = accent.withValues(alpha: .21),
+    );
     canvas.drawCircle(
       tip,
       4.25 * unit,
@@ -508,12 +551,13 @@ class _Ring extends CustomPainter {
       paint
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * unit
-        ..color = dayLime,
+        ..color = accent,
     );
   }
 
   @override
-  bool shouldRepaint(_Ring oldDelegate) => oldDelegate.fraction != fraction;
+  bool shouldRepaint(_Ring oldDelegate) =>
+      oldDelegate.fraction != fraction || oldDelegate.accent != accent;
 }
 
 class _Halo extends CustomPainter {

@@ -171,12 +171,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final available = media.size.height - media.viewPadding.vertical;
+    final available =
+        media.size.height -
+        media.viewPadding.vertical -
+        media.viewInsets.bottom;
     final google = ref.watch(googleSignInEnabledProvider);
     final busy = _isSubmitting || ref.watch(googleInProgressProvider);
-    final heroHeight =
-        (available - (google ? 514 : 448) - media.viewInsets.bottom * .69)
-            .clamp(138.0, 372.0);
+    final heroHeight = (available - (google ? 514 : 448)).clamp(138.0, 372.0);
     final theme = tarelinoAuthTheme(context);
 
     final shy = _pw.hasFocus || !_obscurePassword;
@@ -237,6 +238,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Widget _fields(ThemeData theme, {required bool google, required bool busy}) {
     final l = context.l10n;
+    final media = MediaQuery.of(context);
+    final compact = media.size.height - media.viewInsets.bottom < 680;
     final uncertain = _failure?.type == AuthFailureType.connection;
     final common = _failure?.type == AuthFailureType.passwordTooCommon;
     return Column(
@@ -249,7 +252,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineMedium!.copyWith(
               color: ink,
-              fontSize: 32,
+              fontSize: compact ? 29 : 32,
               fontWeight: FontWeight.w800,
               height: 1.15,
               letterSpacing: -1.25,
@@ -257,7 +260,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
         if (google) ...[
-          SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 14 : 22),
+          SizedBox(height: compact ? 14 : 22),
           GoogleSignInButton(emailBusy: () => _isSubmitting),
         ] else ...[
           const SizedBox(height: 6),
@@ -271,7 +274,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               letterSpacing: -.2,
             ),
           ),
-          SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 16 : 27),
+          SizedBox(height: compact ? 16 : 27),
         ],
         TextFormField(
           key: const Key('register-email-field'),
@@ -316,6 +319,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           controller: _passwordController,
           readOnly: busy,
           focusNode: _pw,
+          scrollPadding: passwordScrollPadding(media),
           autocorrect: false,
           enableSuggestions: false,
           smartQuotesType: SmartQuotesType.disabled,
@@ -406,7 +410,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: Text(l.registrationEditEmail),
             ),
         ],
-        SizedBox(height: MediaQuery.sizeOf(context).height < 680 ? 16 : 28),
+        SizedBox(height: compact ? 16 : 28),
         AuthSubmit(
           buttonKey: const Key('register-button'),
           progressKey: const Key('register-loading-indicator'),

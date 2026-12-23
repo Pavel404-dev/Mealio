@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../home/presentation/collection_page.dart';
 import '../../home/presentation/day_preferences.dart';
@@ -174,35 +176,59 @@ class SavedMealPlansScreen extends ConsumerWidget {
             if (forShopping && index == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    const ToolArt(DayShortcut.shopping, size: 56),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        context.l10n.shoppingListChoosePlan,
-                        style: dayType(18),
-                      ),
+                child: TarelinoPanel(
+                  radius: 23,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        const ToolArt(DayShortcut.shopping, size: 56),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            context.l10n.shoppingListChoosePlan,
+                            style: dayType(18),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               );
             }
             final plan = plans[index - (forShopping ? 1 : 0)];
-            return Semantics(
-              identifier: 'saved-meal-plan-item-${plan.id}',
-              child: Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  title: Text(
-                    plan.title,
-                    style: dayType(17, weight: FontWeight.w700),
-                  ),
-                  subtitle: Text(_dateRange(context, plan)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push(
-                    '/meal-plan/saved/${Uri.encodeComponent(plan.id)}${forShopping ? '/shopping-list' : ''}',
+            return Arrive(
+              key: ValueKey(plan.id),
+              delay: index.clamp(0, 3) * 35,
+              child: PressFeedback(
+                depth: .017,
+                child: Semantics(
+                  identifier: 'saved-meal-plan-item-${plan.id}',
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 9,
+                      ),
+                      leading: MediaQuery.textScalerOf(context).scale(16) > 23
+                          ? null
+                          : const ToolArt(
+                              DayShortcut.plans,
+                              size: 51,
+                              badge: true,
+                            ),
+                      title: Text(
+                        plan.title,
+                        style: dayType(17, weight: FontWeight.w700),
+                      ),
+                      subtitle: Text(_dateRange(context, plan)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(
+                        '/meal-plan/saved/${Uri.encodeComponent(plan.id)}${forShopping ? '/shopping-list' : ''}',
+                      ),
+                    ),
                   ),
                 ),
               ),

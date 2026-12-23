@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/amount_presets.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../home/presentation/day_style.dart';
+import '../../pantry/presentation/ingredient_art.dart';
 import '../data/food_log_repository.dart';
 import '../domain/food_log.dart';
+import 'log_time_controls.dart';
 
 Future<DateTime?> pickFoodLogDate(BuildContext context, DateTime initial) {
   final today = DateUtils.dateOnly(DateTime.now());
@@ -209,12 +213,17 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
-    final material = MaterialLocalizations.of(context);
     final locked = _saving != null || _retryOnly;
     return PopScope(
       canPop: _saving == null,
       child: AlertDialog(
         scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+        backgroundColor: dayPaper,
+        titlePadding: const EdgeInsets.fromLTRB(20, 21, 20, 0),
+        titleTextStyle: dayType(22, weight: FontWeight.w700),
+        contentPadding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 6, 20, 17),
         title: Text(
           widget.entry != null
               ? l10n.foodLogEdit
@@ -222,56 +231,79 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
               ? l10n.foodLogAddIngredient
               : l10n.foodLogAddRecipe,
         ),
-        content: Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.title,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('food-log-entry-date'),
-                onPressed: locked ? null : _pickDate,
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(material.formatMediumDate(_time)),
-              ),
-              OutlinedButton.icon(
-                key: const Key('food-log-entry-time'),
-                onPressed: locked ? null : _pickTime,
-                icon: const Icon(Icons.schedule_outlined),
-                label: Text(TimeOfDay.fromDateTime(_time).format(context)),
-              ),
-              TextFormField(
-                key: Key(
-                  widget.inGrams ? 'food-log-grams' : 'food-log-servings',
+        content: SizedBox(
+          width: 370,
+          child: Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  spacing: 10,
+                  children: [
+                    if (widget.inGrams)
+                      ExcludeSemantics(
+                        child: IngredientArt(widget.title, size: 45),
+                      ),
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: dayType(17, color: dayLeaf),
+                      ),
+                    ),
+                  ],
                 ),
-                controller: _amount,
-                readOnly: locked,
-                decoration: InputDecoration(
-                  labelText: widget.inGrams
-                      ? l10n.quantityLabel
-                      : l10n.foodLogServings,
+                const SizedBox(height: 12),
+                LogTimeControls(
+                  scope: 'entry',
+                  time: _time,
+                  onDate: locked ? null : _pickDate,
+                  onTime: locked ? null : _pickTime,
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: _validateAmount,
-              ),
-              if (_failure case final failure?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    _retryOnly
-                        ? l10n.foodLogSaveUnconfirmed
-                        : failure.localized(l10n, inGrams: widget.inGrams),
-                    key: const Key('food-log-save-error'),
+                const SizedBox(height: 17),
+                TextFormField(
+                  key: Key(
+                    widget.inGrams ? 'food-log-grams' : 'food-log-servings',
                   ),
+                  controller: _amount,
+                  readOnly: locked,
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(
+                      widget.inGrams
+                          ? Icons.scale_outlined
+                          : Icons.restaurant_rounded,
+                    ),
+                    labelText: widget.inGrams
+                        ? l10n.quantityLabel
+                        : l10n.foodLogServings,
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: _validateAmount,
                 ),
-            ],
+                const SizedBox(height: 7),
+                AmountPresets(
+                  controller: _amount,
+                  enabled: !locked,
+                  grams: widget.inGrams,
+                  onSelected: () {
+                    _form.currentState?.validate();
+                  },
+                ),
+                if (_failure case final failure?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      _retryOnly
+                          ? l10n.foodLogSaveUnconfirmed
+                          : failure.localized(l10n, inGrams: widget.inGrams),
+                      key: const Key('food-log-save-error'),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -286,7 +318,11 @@ class _FoodLogEditorState extends ConsumerState<FoodLogEditor> {
             onPressed: _saving == null ? _save : null,
             child: InlineAction(
               busy: _saving != null,
-              label: _retryOnly ? l10n.retry : l10n.saveChanges,
+              label: _retryOnly
+                  ? l10n.retry
+                  : widget.entry == null
+                  ? l10n.dayAddEntry
+                  : l10n.saveChanges,
             ),
           ),
         ],

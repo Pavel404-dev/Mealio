@@ -8,8 +8,13 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../../core/widgets/tarelino_motion.dart';
+import '../../../core/widgets/tarelino_panel.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_style.dart';
+import '../../starter/domain/starter_recipe.dart';
+import '../../starter/presentation/starter_art.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/nutrition_profile.dart';
 import '../domain/nutrition_preferences.dart';
@@ -142,6 +147,8 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
           ),
           body: SafeArea(
             child: ListView(
+              key: ValueKey((_controller.step, _confirmExit)),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: _confirmExit
                   ? [
@@ -168,8 +175,10 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
                       ),
                     ]
                   : [
-                      Text(l10n.nutritionDescription),
-                      const SizedBox(height: 20),
+                      if (!_controller.loaded) ...[
+                        Text(l10n.nutritionDescription),
+                        const SizedBox(height: 20),
+                      ],
                       if (_controller.loading) ...[
                         ExcludeSemantics(child: Text(l10n.nutritionLoading)),
                         const SizedBox(height: 12),
@@ -179,34 +188,40 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
                         ),
                       ],
                       if (_controller.loaded) ...[
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            l10n.nutritionStep(
-                              _controller.step + 1,
-                              NutritionSetupController.stepCount,
+                        _SetupProgress(step: _controller.step),
+                        if (_controller.step == 0) ...[
+                          const SizedBox(height: 14),
+                          Text(
+                            l10n.nutritionDescription,
+                            style: dayType(
+                              14,
+                              color: dayMuted,
+                              weight: FontWeight.w500,
+                              height: 1.42,
                             ),
-                            key: const Key('nutrition-step'),
-                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(switch (_controller.step) {
-                          0 => l10n.nutritionGoal,
-                          1 => l10n.nutritionBody,
-                          2 => l10n.nutritionActivity,
-                          3 => l10n.nutritionFood,
-                          4 => l10n.nutritionPractical,
-                          _ => l10n.nutritionSummary,
-                        }, style: Theme.of(context).textTheme.headlineSmall),
+                        ],
                         if (_controller.lastSaveWrote != null) ...[
                           const SizedBox(height: 12),
                           Semantics(
                             liveRegion: true,
-                            child: Text(
-                              _controller.lastSaveWrote!
-                                  ? l10n.nutritionStepSaved
-                                  : l10n.nutritionNoChanges,
+                            child: Row(
+                              spacing: 6,
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  color: dayLeaf,
+                                  size: 18,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    _controller.lastSaveWrote!
+                                        ? l10n.nutritionStepSaved
+                                        : l10n.nutritionNoChanges,
+                                    style: dayType(14, color: dayLeaf),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -454,6 +469,83 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
       textInputAction: TextInputAction.next,
       autocorrect: false,
       onChanged: (value) => _controller.edit(field, value),
+    );
+  }
+}
+
+class _SetupProgress extends StatelessWidget {
+  const _SetupProgress({required this.step});
+  final int step;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    const count = NutritionSetupController.stepCount;
+    final title = switch (step) {
+      0 => l.nutritionGoal,
+      1 => l.nutritionBody,
+      2 => l.nutritionActivity,
+      3 => l.nutritionFood,
+      4 => l.nutritionPractical,
+      _ => l.nutritionSummary,
+    };
+    final art = switch (step) {
+      0 => Product.avocado,
+      1 => Product.apple,
+      2 => Product.banana,
+      3 => Product.broccoli,
+      4 => Product.oats,
+      _ => Product.berries,
+    };
+    final large = MediaQuery.textScalerOf(context).scale(16) > 21;
+    return Arrive(
+      key: ValueKey(step),
+      offset: const Offset(11, 0),
+      child: TarelinoPanel(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(17, 14, 17, 17),
+          child: Column(
+            children: [
+              Row(
+                spacing: 7,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            l.nutritionStep(step + 1, count),
+                            key: const Key('nutrition-step'),
+                            style: dayType(15, color: dayLeaf),
+                          ),
+                        ),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: dayType(25, weight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!large)
+                    ExcludeSemantics(
+                      child: SizedBox.square(
+                        dimension: 81,
+                        child: StarterArt.product(art),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              StepSegments(step: step, count: count),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

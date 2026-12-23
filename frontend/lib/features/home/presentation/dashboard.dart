@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/loading_motion.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import '../../auth/domain/auth_user.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../../food_log/domain/food_log.dart';
@@ -27,6 +28,7 @@ import '../../starter/presentation/starter_widgets.dart';
 import 'day_account.dart';
 import 'day_calendar.dart';
 import 'day_data.dart';
+import 'day_dock.dart';
 import 'day_preferences.dart';
 import 'day_meals.dart';
 import 'day_nutrition.dart';
@@ -53,6 +55,8 @@ class Dashboard extends ConsumerStatefulWidget {
 
 class _DashboardState extends ConsumerState<Dashboard> {
   DayTab _tab = DayTab.today;
+  bool _adding = false;
+  double _entrySide = 0;
   bool _weekly = false;
   DateTime _date = DateUtils.dateOnly(DateTime.now());
   final _scroll = ScrollController();
@@ -147,6 +151,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
     final chosen = DateUtils.dateOnly(date ?? _date);
     final today = _today;
     setState(() {
+      if (_tab != tab) _entrySide = (tab.index - _tab.index).sign.toDouble();
       _tab = tab;
       _weekly = tab == DayTab.diary && weekly;
       _date =
@@ -193,6 +198,13 @@ class _DashboardState extends ConsumerState<Dashboard> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: dayPaper,
+      barrierColor: const Color(0x7510251e),
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : const AnimationStyle(
+              duration: Duration(milliseconds: 315),
+              reverseDuration: Duration(milliseconds: 230),
+            ),
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
@@ -201,23 +213,31 @@ class _DashboardState extends ConsumerState<Dashboard> {
         top: false,
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .76,
+            maxHeight: MediaQuery.sizeOf(context).height * .87,
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(19, 1, 19, 24),
+            padding: EdgeInsets.fromLTRB(19, 1, scroll ? 6 : 19, 19),
             child: scroll
-                ? SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: dayType(24, weight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 17),
-                        child,
-                      ],
+                ? RawScrollbar(
+                    thumbVisibility: true,
+                    thumbColor: dayLeaf.withValues(alpha: .42),
+                    radius: const Radius.circular(4),
+                    thickness: 3,
+                    child: SingleChildScrollView(
+                      primary: true,
+                      padding: const EdgeInsets.only(right: 13),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            style: dayType(24, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 17),
+                          child,
+                        ],
+                      ),
                     ),
                   )
                 : Column(
@@ -279,66 +299,110 @@ class _DashboardState extends ConsumerState<Dashboard> {
   }
 
   Future<void> _add(FoodLogControls actions) async {
-    if (actions.busy || _saving != null) return;
+    if (actions.busy || _saving != null || _adding) return;
+    setState(() => _adding = true);
     final l = context.l10n;
     final date = _date.isAfter(_today) ? _today : _date;
     final plan = ref.read(dayPlanProvider(_request)).asData?.value;
-    final result = await _sheet<_Add>(
-      l.dayWhat,
-      Builder(
-        builder: (sheet) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Text(
-              MaterialLocalizations.of(context).formatFullDate(date),
-              style: dayType(15, color: dayLeaf),
-            ),
-            DayGroup(
-              children: [
-                DayLink(
-                  identifier: 'add-recipe',
-                  icon: CupertinoIcons.book,
-                  leading: const ToolArt(DayShortcut.recipes),
-                  label: l.foodLogChooseRecipe,
-                  subtitle: l.dayCollectionHint,
-                  onTap: () => Navigator.pop(sheet, _Add.recipe),
-                ),
-                DayLink(
-                  identifier: 'add-product',
-                  icon: Icons.eco_outlined,
-                  leading: const ToolArt(DayShortcut.pantry),
-                  label: l.foodLogAddIngredient,
-                  subtitle: l.dayByWeight,
-                  onTap: () => Navigator.pop(sheet, _Add.ingredient),
-                ),
-                DayLink(
-                  identifier: 'add-meal',
-                  icon: Icons.restaurant_rounded,
-                  leading: const ToolArt(DayShortcut.ideas),
-                  label: l.foodLogComposeMeal,
-                  subtitle: l.dayCombine,
-                  onTap: () => Navigator.pop(sheet, _Add.meal),
-                ),
-              ],
-            ),
-            if (plan != null && !plan.complete && _date == _today)
-              DayGroup(
+    final _Add? result;
+    try {
+      result = await _sheet<_Add>(
+        l.dayWhat,
+        Builder(
+          builder: (sheet) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Row(
                 children: [
-                  DayLink(
-                    identifier: 'add-plan',
-                    key: const Key('add-plan'),
-                    icon: CupertinoIcons.calendar,
-                    leading: const ToolArt(DayShortcut.plans),
-                    label: l.dayFromPlan,
-                    onTap: () => Navigator.pop(sheet, _Add.planned),
+                  const Icon(CupertinoIcons.calendar, size: 19, color: dayLeaf),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      MediaQuery.textScalerOf(context).scale(15) > 20
+                          ? MaterialLocalizations.of(
+                              context,
+                            ).formatMediumDate(date)
+                          : MaterialLocalizations.of(
+                              context,
+                            ).formatFullDate(date),
+                      style: dayType(15, color: dayLeaf),
+                    ),
                   ),
                 ],
               ),
-          ],
+              DayGroup(
+                children: [
+                  DayLink(
+                    identifier: 'add-recipe',
+                    icon: CupertinoIcons.book,
+                    leading: const Arrive(
+                      delay: 0,
+                      offset: Offset(-14, 0),
+                      child: ToolArt(
+                        DayShortcut.recipes,
+                        size: 50,
+                        badge: true,
+                      ),
+                    ),
+                    label: l.foodLogChooseRecipe,
+                    subtitle: l.dayCollectionHint,
+                    onTap: () => Navigator.pop(sheet, _Add.recipe),
+                  ),
+                  DayLink(
+                    identifier: 'add-product',
+                    icon: Icons.eco_outlined,
+                    leading: const Arrive(
+                      delay: 44,
+                      offset: Offset(-14, 0),
+                      child: ToolArt(DayShortcut.pantry, size: 50, badge: true),
+                    ),
+                    label: l.foodLogAddIngredient,
+                    subtitle: l.dayByWeight,
+                    onTap: () => Navigator.pop(sheet, _Add.ingredient),
+                  ),
+                  DayLink(
+                    identifier: 'add-meal',
+                    icon: Icons.restaurant_rounded,
+                    leading: const Arrive(
+                      delay: 88,
+                      offset: Offset(-14, 0),
+                      child: ToolArt(DayShortcut.ideas, size: 50, badge: true),
+                    ),
+                    label: l.foodLogComposeMeal,
+                    subtitle: l.dayCombine,
+                    onTap: () => Navigator.pop(sheet, _Add.meal),
+                  ),
+                ],
+              ),
+              if (plan != null && !plan.complete && _date == _today)
+                DayGroup(
+                  children: [
+                    DayLink(
+                      identifier: 'add-plan',
+                      key: const Key('add-plan'),
+                      icon: CupertinoIcons.calendar,
+                      leading: const Arrive(
+                        delay: 132,
+                        offset: Offset(-14, 0),
+                        child: ToolArt(
+                          DayShortcut.plans,
+                          size: 50,
+                          badge: true,
+                        ),
+                      ),
+                      label: l.dayFromPlan,
+                      onTap: () => Navigator.pop(sheet, _Add.planned),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
     if (!_active || result == null) return;
     switch (result) {
       case _Add.recipe:
@@ -551,6 +615,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
             backgroundColor: dayPaper,
             bottomNavigationBar: DayDock(
               tab: _tab,
+              adding: _adding,
               onTap: (next) {
                 if (actions.busy || _saving != null) return;
                 if (next == DayTab.add) {
@@ -599,7 +664,10 @@ class _DashboardState extends ConsumerState<Dashboard> {
                         curve: dayEase,
                         builder: (context, progress, child) =>
                             Transform.translate(
-                              offset: Offset(0, 8 * (1 - progress)),
+                              offset: Offset(
+                                _entrySide * 21 * (1 - progress),
+                                _entrySide == 0 ? 8 * (1 - progress) : 0,
+                              ),
                               child: Opacity(
                                 opacity: .55 + progress * .45,
                                 child: child,
@@ -667,7 +735,9 @@ class _DashboardState extends ConsumerState<Dashboard> {
           DayNutrition(
             actual: diary?.nutrition,
             targets: targets,
-            loading: log.isLoading || goals.isLoading,
+            loading:
+                (log.isLoading && !log.hasValue) ||
+                (goals.isLoading && !goals.hasValue),
             paused: preferences.paused,
             onPause: motion,
             onGoal: () => _open('/nutrition/setup'),
@@ -676,7 +746,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
           if (log.hasError || goals.hasError)
             _retry(_failure(log.error ?? goals.error!)),
           const SizedBox(height: 3),
-          if (data.isLoading)
+          if (data.isLoading && !data.hasValue)
             const _MenuSkeleton()
           else if (data.hasError)
             _retry(_failure(data.error!))
@@ -684,7 +754,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
             DayMenu(
               plan: plan,
               preferences: preferences,
-              busy: _saving != null,
+              busy: _saving != null || data.isLoading || log.isLoading,
               onOpen: (dish) => _open(dish.location),
               onMark: (dish) => _logMeal(plan, dish),
               onDetails: (dish) => _details(plan, dish, actions),
@@ -744,13 +814,14 @@ class _DashboardState extends ConsumerState<Dashboard> {
             ),
             const SizedBox(height: 15),
             if (_tab == DayTab.plan) ...[
-              if (data.isLoading)
+              if (data.isLoading && !data.hasValue)
                 const _MenuSkeleton()
               else if (data.hasError)
                 _retry(_failure(data.error!))
               else
                 DayAgenda(
                   plan: plan,
+                  preferences: preferences,
                   onDish: (dish) => _details(plan, dish, actions),
                   onFullPlan: () => _openPlan(plan!),
                   onCreate: create,
@@ -761,7 +832,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
                         : '/meal-plan/saved/${Uri.encodeComponent(plan.id)}/shopping-list',
                   ),
                 ),
-            ] else if (log.isLoading)
+            ] else if (log.isLoading && !log.hasValue)
               const _MenuSkeleton()
             else if (diary == null)
               _retry(_failure(log.error!))

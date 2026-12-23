@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/widgets/tarelino_motion.dart';
 import 'tarelino_header.dart';
 
 const _minimum = 15;
@@ -48,38 +49,42 @@ class NewPasswordGuidance extends StatelessWidget {
             ExcludeSemantics(
               child: Padding(
                 padding: const EdgeInsets.only(right: 7, top: 2),
-                child: SizedBox.square(
-                  dimension: 15,
-                  child: switch (count) {
-                    0 => const Icon(
-                      Icons.info_outline_rounded,
-                      size: 15,
-                      color: Color(0xff5d766d),
-                    ),
-                    < _minimum => TweenAnimationBuilder<double>(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 170),
-                      tween: Tween(begin: 0, end: count / _minimum),
-                      builder: (context, progress, child) =>
-                          CircularProgressIndicator(
-                            value: progress,
-                            strokeWidth: 2,
-                            backgroundColor: const Color(0xffdce7df),
-                            color: spruce,
-                          ),
-                    ),
-                    _ when warning => Icon(
-                      Icons.error_outline_rounded,
-                      color: theme.colorScheme.error,
-                      size: 15,
-                    ),
-                    _ => const Icon(
-                      Icons.check_circle_rounded,
-                      color: spruce,
-                      size: 15,
-                    ),
-                  },
+                child: SelectionSpark(
+                  selected: valid,
+                  color: spruce,
+                  child: SizedBox.square(
+                    dimension: 15,
+                    child: switch (count) {
+                      0 => const Icon(
+                        Icons.info_outline_rounded,
+                        size: 15,
+                        color: Color(0xff5d766d),
+                      ),
+                      < _minimum => TweenAnimationBuilder<double>(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 170),
+                        tween: Tween(begin: 0, end: count / _minimum),
+                        builder: (context, progress, child) =>
+                            CircularProgressIndicator(
+                              value: progress,
+                              strokeWidth: 2,
+                              backgroundColor: const Color(0xffdce7df),
+                              color: spruce,
+                            ),
+                      ),
+                      _ when warning => Icon(
+                        Icons.error_outline_rounded,
+                        color: theme.colorScheme.error,
+                        size: 15,
+                      ),
+                      _ => const Icon(
+                        Icons.check_circle_rounded,
+                        color: spruce,
+                        size: 15,
+                      ),
+                    },
+                  ),
                 ),
               ),
             ),

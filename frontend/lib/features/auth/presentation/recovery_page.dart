@@ -189,6 +189,14 @@ class ResetPasswordFields extends StatefulWidget {
 class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
   bool _hidePassword = true;
   bool _hideConfirmation = true;
+  final _first = FocusNode();
+  final _second = FocusNode();
+  @override
+  void dispose() {
+    _first.dispose();
+    _second.dispose();
+    super.dispose();
+  }
 
   String? _validateConfirmation(String? value) {
     if (value == null || value.isEmpty) {
@@ -202,15 +210,22 @@ class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
     final l = context.l10n;
     final hidden = confirmation ? _hideConfirmation : _hidePassword;
     final label = confirmation ? l.confirmNewPassword : l.newPassword;
+    final focus = confirmation ? _second : _first;
+    final external =
+        MediaQuery.sizeOf(context).width < 365 ||
+        MediaQuery.textScalerOf(context).scale(16) > 18;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AuthFieldLabel(label),
-        const SizedBox(height: 7),
+        if (external) ...[
+          ExcludeSemantics(child: AuthFieldLabel(label)),
+          const SizedBox(height: 7),
+        ],
         Semantics(
-          label: label,
+          label: external ? label : null,
           child: TextFormField(
             key: confirmation ? widget.confirmationKey : widget.passwordKey,
+            focusNode: focus,
             controller: confirmation ? widget.confirmation : widget.password,
             validator: confirmation
                 ? _validateConfirmation
@@ -236,6 +251,7 @@ class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
             autofillHints: const [AutofillHints.newPassword],
             onFieldSubmitted: confirmation ? (_) => widget.onSubmit() : null,
             decoration: InputDecoration(
+              labelText: external ? null : label,
               hintText: confirmation
                   ? l.confirmPassword
                   : l.registrationPasswordPlaceholder,
@@ -245,10 +261,11 @@ class _ResetPasswordFieldsState extends State<ResetPasswordFields> {
                       widget.password,
                       emptyHint: l.passwordHint,
                     ),
-              prefixIcon: Icon(
+              prefixIcon: AuthIcon(
                 confirmation
                     ? Icons.lock_reset_rounded
                     : Icons.lock_outline_rounded,
+                focus,
               ),
               suffixIcon: IconButton(
                 tooltip: confirmation

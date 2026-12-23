@@ -8,6 +8,8 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../pantry/presentation/ingredient_art.dart';
 import '../../pantry/data/pantry_repository.dart';
 import '../../pantry/domain/pantry_failure.dart';
 import '../../pantry/domain/pantry_item.dart';
@@ -92,19 +94,19 @@ class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
     final results = ref.watch(provider);
     return Scaffold(
       key: const Key('food-log-ingredient-picker'),
-      appBar: AppBar(title: Text(l10n.foodLogChooseIngredient)),
+      appBar: collectionBar(context, l10n.foodLogChooseIngredient),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(17, 9, 17, 14),
               child: TextField(
                 key: const Key('food-log-ingredient-search'),
                 controller: _search,
                 onChanged: _onSearch,
                 decoration: InputDecoration(
                   labelText: l10n.searchIngredients,
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search_rounded),
                 ),
               ),
             ),
@@ -136,6 +138,9 @@ class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
                       data: (ingredients) => ingredients.isEmpty
                           ? Center(child: Text(l10n.noIngredients))
                           : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(17, 2, 17, 25),
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
                               itemCount: ingredients.length,
                               itemBuilder: (context, index) {
                                 final ingredient = ingredients[index];
@@ -145,21 +150,15 @@ class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
                                   ingredient.id,
                                 );
                                 final available = hasNutrition && !selected;
-                                return ListTile(
-                                  key: Key(
-                                    'food-log-ingredient-${ingredient.id}',
-                                  ),
-                                  title: Text(ingredient.name),
-                                  subtitle: selected
-                                      ? Text(l10n.foodLogIngredientAlreadyAdded)
+                                return IngredientChoice(
+                                  id: 'food-log-ingredient-${ingredient.id}',
+                                  ingredient: ingredient,
+                                  selected: selected,
+                                  reason: selected
+                                      ? l10n.foodLogIngredientAlreadyAdded
                                       : !hasNutrition
-                                      ? Text(
-                                          l10n.foodLogIncompleteIngredientNutrition,
-                                        )
-                                      : ingredient.category == null
-                                      ? null
-                                      : Text(ingredient.category!),
-                                  enabled: available,
+                                      ? l10n.foodLogIncompleteIngredientNutrition
+                                      : null,
                                   onTap: !available
                                       ? null
                                       : () {

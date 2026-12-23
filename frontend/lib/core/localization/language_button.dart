@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/tarelino_motion.dart';
 import 'l10n.dart';
 import 'locale_controller.dart';
 
@@ -195,7 +196,9 @@ class _LanguageSheetState extends State<_LanguageSheet> {
 
   void _select(String code) {
     if (_choice != null || ModalRoute.isCurrentOf(context) != true) return;
-    HapticFeedback.selectionClick();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      HapticFeedback.selectionClick();
+    }
     setState(() => _choice = code);
     Navigator.of(context).pop(code);
   }
@@ -295,70 +298,83 @@ class _LanguageOption extends StatelessWidget {
       key: Key('language-option-$code'),
       selected: selected,
       button: true,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOut,
-        margin: const EdgeInsets.only(top: 5),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xffe6f8de) : const Color(0x00e6f8de),
-          borderRadius: radius,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
+      child: PressFeedback(
+        depth: .018,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.only(top: 5),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: selected
+                  ? const [Color(0xffeffaca), Color(0xffccf6e8)]
+                  : const [Color(0x00effaca), Color(0x00ccf6e8)],
+            ),
             borderRadius: radius,
-            splashFactory: reduce ? NoSplash.splashFactory : null,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 18, 12),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: AnimatedContainer(
-                      duration: duration,
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected ? _lime : const Color(0xffeef3ed),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        code.toUpperCase(),
-                        textScaler: TextScaler.noScaling,
-                        style: _type.copyWith(fontSize: 13),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(name, style: _type.copyWith(fontSize: 17)),
-                  ),
-                  const SizedBox(width: 8),
-                  AnimatedContainer(
-                    duration: duration,
-                    width: 25,
-                    height: 25,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? _emerald : Colors.transparent,
-                      border: Border.all(
-                        width: 1.5,
-                        color: selected ? _emerald : const Color(0xff90a79d),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: radius,
+              splashFactory: reduce ? NoSplash.splashFactory : null,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 18, 12),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: AnimatedContainer(
+                        duration: duration,
+                        width: 42,
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? _lime : const Color(0xffeef3ed),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          code.toUpperCase(),
+                          textScaler: TextScaler.noScaling,
+                          style: _type.copyWith(fontSize: 13),
+                        ),
                       ),
                     ),
-                    child: AnimatedScale(
-                      scale: selected ? 1 : 0,
-                      curve: Curves.easeOutBack,
-                      duration: duration,
-                      child: const Icon(
-                        Icons.check_rounded,
-                        size: 18,
-                        color: Colors.white,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(name, style: _type.copyWith(fontSize: 17)),
+                    ),
+                    const SizedBox(width: 8),
+                    SelectionSpark(
+                      selected: selected,
+                      color: _emerald,
+                      child: AnimatedContainer(
+                        duration: duration,
+                        width: 25,
+                        height: 25,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected ? _emerald : Colors.transparent,
+                          border: Border.all(
+                            width: 1.5,
+                            color: selected
+                                ? _emerald
+                                : const Color(0xff90a79d),
+                          ),
+                        ),
+                        child: AnimatedScale(
+                          scale: selected ? 1 : 0,
+                          curve: Curves.easeOutBack,
+                          duration: duration,
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
