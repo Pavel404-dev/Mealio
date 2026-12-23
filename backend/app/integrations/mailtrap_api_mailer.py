@@ -9,6 +9,7 @@ from pydantic import SecretStr
 from app.integrations.email_verification_otp_mailer import (
     EmailVerificationOtpDeliveryError,
 )
+from app.integrations.tarelino_mail import render_otp_email
 from app.integrations.password_reset_otp_mailer import (
     PasswordResetOtpDeliveryError,
 )
@@ -91,6 +92,7 @@ class MailtrapApiMailer:
         *,
         recipient_email: str,
         verification_code: SecretStr,
+        issued_at: datetime | None = None,
         expires_at: datetime,
     ) -> None:
         expiration = self._format_expiration(
@@ -147,6 +149,7 @@ class MailtrapApiMailer:
         *,
         recipient_email: str,
         reset_code: SecretStr,
+        issued_at: datetime | None = None,
         expires_at: datetime,
     ) -> None:
         expiration = self._format_expiration(
@@ -173,56 +176,18 @@ class MailtrapApiMailer:
             ) from None
 
     def _send(self, *, recipient_email: str, message: _Message, text: str) -> None:
-        try:
-            response = httpx.post(
-                f"{_MAILTRAP_API_BASE_URL}/api/send/{self._sandbox_id}",
-                headers={
-                    "Api-Token": self._api_token,
-                    "User-Agent": "Mealio Backend",
-                },
-                json={
-                    "from": {"email": self._from_email, "name": "Tarelino"},
-                    "to": [{"email": recipient_email}],
-                    "subject": message.value,
-                    "text": text,
-                    "category": "Mealio authentication",
-                },
-                timeout=_MAILTRAP_API_TIMEOUT_SECONDS,
-            )
-            response.raise_for_status()
-            result = response.json()
-        except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code
-            if status == 429:
-                category = "rate_limited"
-            elif status in (401, 403):
-                category = "provider_auth"
-            elif exc.response.is_server_error:
-                category = "server_error"
-            else:
-                category = "http_error"
-        except httpx.TimeoutException:
-            category = "timeout"
-        except httpx.HTTPError:
-            category = "transport"
-        except ValueError:
-            category = "invalid_response"
-        else:
-            if isinstance(result, dict) and result.get("success") is True:
-                return
-            category = (
-                "rejected"
-                if isinstance(result, dict) and result.get("success") is False
-                else "invalid_response"
-            )
-
-        # Provider errors can contain the sandbox URL or echo message content.
-        _logger.error(
-            "Mailtrap delivery failed purpose=%s category=%s",
-            message.name.lower(),
-            category,
+        _post_mail(
+            url=f"{_MAILTRAP_API_BASE_URL}/api/send/{self._sandbox_id}",
+            headers={"Api-Token": self._api_token, "User-Agent": "Mealio Backend"},
+            payload={
+                "from": {"email": self._from_email, "name": "Tarelino"},
+                "to": [{"email": recipient_email}],
+                "subject": message.value,
+                "text": text,
+                "category": "Mealio authentication",
+            },
+            purpose=message.name.lower(),
         )
-        raise MailtrapApiDeliveryError("Mailtrap API delivery failed")
 
     @staticmethod
     def _build_url(base_url: str, *, key: str, value: str) -> str:
@@ -262,3 +227,135 @@ class MailtrapApiMailer:
         if expires_at.tzinfo is None or expires_at.utcoffset() is None:
             raise ValueError(f"{label} must be timezone-aware")
         return expires_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _post_mail(
+    *, url: str, headers: dict[str, str], payload: dict[str, object], purpose: str
+) -> None:
+    try:
+        response = httpx.post(
+            url,
+            headers=headers,
+            json=payload,
+            timeout=_MAILTRAP_API_TIMEOUT_SECONDS,
+            follow_redirects=False,
+        )
+        response.raise_for_status()
+        result = response.json()
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        if status == 429:
+            category = "rate_limited"
+        elif status in (401, 403):
+            category = "provider_auth"
+        elif exc.response.is_server_error:
+            category = "server_error"
+        else:
+            category = "http_error"
+    except httpx.TimeoutException:
+        category = "timeout"
+    except httpx.HTTPError:
+        category = "transport"
+    except ValueError:
+        category = "invalid_response"
+    else:
+        if isinstance(result, dict) and result.get("success") is True:
+            return
+        category = (
+            "rejected"
+            if isinstance(result, dict) and result.get("success") is False
+            else "invalid_response"
+        )
+
+    # Provider errors can contain the sandbox URL or echo message content.
+    _logger.error(
+        "Mailtrap delivery failed purpose=%s category=%s",
+        purpose,
+        category,
+    )
+    raise MailtrapApiDeliveryError("Mailtrap API delivery failed")
+
+
+class MailtrapLiveOtpMailer:
+    """Transactional stream only. No link, sandbox or secondary delivery path."""
+
+    def __init__(
+        self, *, token: SecretStr, recipients: frozenset[str], locale: str
+    ) -> None:
+        self._token = token
+        self._recipients = recipients
+        self._locale = locale
+
+    def send_email_verification_otp(
+        self,
+        *,
+        recipient_email: str,
+        verification_code: SecretStr,
+        issued_at: datetime,
+        expires_at: datetime,
+    ) -> None:
+        self._send(
+            recipient_email,
+            verification_code,
+            issued_at=issued_at,
+            expires_at=expires_at,
+            reset=False,
+        )
+
+    def send_password_reset_otp(
+        self,
+        *,
+        recipient_email: str,
+        reset_code: SecretStr,
+        issued_at: datetime,
+        expires_at: datetime,
+    ) -> None:
+        self._send(
+            recipient_email,
+            reset_code,
+            issued_at=issued_at,
+            expires_at=expires_at,
+            reset=True,
+        )
+
+    def _send(
+        self,
+        recipient: str,
+        code: SecretStr,
+        *,
+        issued_at: datetime,
+        expires_at: datetime,
+        reset: bool,
+    ) -> None:
+        error = (
+            PasswordResetOtpDeliveryError
+            if reset
+            else EmailVerificationOtpDeliveryError
+        )
+        if recipient not in self._recipients:
+            raise error("Delivery outside Mailtrap pilot")
+        purpose = "reset_code" if reset else "verification_code"
+        try:
+            content = render_otp_email(
+                reset=reset,
+                code=code.get_secret_value(),
+                issued_at=issued_at,
+                expires_at=expires_at,
+                locale=self._locale,
+            )
+            _post_mail(
+                url="https://send.api.mailtrap.io/api/send",
+                headers={
+                    "Authorization": f"Bearer {self._token.get_secret_value()}",
+                    "User-Agent": "Tarelino Backend",
+                },
+                payload={
+                    "from": {"name": "Tarelino", "email": "noreply@tarelino.app"},
+                    "to": [{"email": recipient}],
+                    "category": f"Tarelino {purpose}",
+                    **content,
+                },
+                purpose=purpose,
+            )
+        except (MailtrapApiDeliveryError, ValueError, OSError):
+            raise error("Mailtrap OTP delivery failed") from None

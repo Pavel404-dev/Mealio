@@ -14,5 +14,6 @@ class PasswordResetOtpMailer(Protocol):
         *,
         recipient_email: str,
         reset_code: SecretStr,
+        issued_at: datetime,
         expires_at: datetime,
     ) -> None: ...

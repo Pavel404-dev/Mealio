@@ -187,6 +187,11 @@ class AuthService:
             self._ensure_email_otp_configured()
         email = str(data.email)
         password = data.password.get_secret_value()
+        if not get_settings().otp_recipient_allowed(email):
+            # Keep the same password work and opaque response, without reserving
+            # an address that cannot complete signup during the pilot.
+            await run_in_threadpool(hash_password, password)
+            return None
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(email)
             # Do one password hash or verification on every ordinary path.
@@ -249,8 +254,6 @@ class AuthService:
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-        settings = get_settings()
-
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
@@ -267,18 +270,23 @@ class AuthService:
             if not is_password_valid or user.registration_expired(datetime.now(UTC)):
                 raise invalid_credentials_exception
 
-            refresh_token = generate_refresh_token()
-            refresh_token_hash = hash_refresh_token(refresh_token)
-            refresh_token_lifetime = timedelta(days=settings.refresh_token_expire_days)
-            expires_at = datetime.now(UTC) + refresh_token_lifetime
-            user_id = user.id
-            access_token = create_access_token(subject=str(user_id))
+            return self.issue_session(user)
 
-            self.sessions_repository.add(
-                user_id=user_id,
-                refresh_token_hash=refresh_token_hash,
-                expires_at=expires_at,
-            )
+    def issue_session(self, user: User) -> TokenPairResponse:
+        """Stage a session in the caller's authentication transaction."""
+        settings = get_settings()
+        refresh_token = generate_refresh_token()
+        refresh_token_hash = hash_refresh_token(refresh_token)
+        refresh_token_lifetime = timedelta(days=settings.refresh_token_expire_days)
+        expires_at = datetime.now(UTC) + refresh_token_lifetime
+        user_id = user.id
+        access_token = create_access_token(subject=str(user_id))
+
+        self.sessions_repository.add(
+            user_id=user_id,
+            refresh_token_hash=refresh_token_hash,
+            expires_at=expires_at,
+        )
 
         return TokenPairResponse(
             access_token=access_token,
@@ -332,6 +340,8 @@ class AuthService:
         self,
         data: EmailVerificationRequest,
     ) -> EmailVerificationDelivery | None:
+        if get_settings().mailtrap_live_otp_enabled:
+            return None
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
 
@@ -356,6 +366,8 @@ class AuthService:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired email verification token.",
         )
+        if get_settings().mailtrap_live_otp_enabled:
+            raise invalid_token_exception
         verification_token = data.token.get_secret_value()
         token_hash = hash_email_verification_token(verification_token)
 
@@ -449,6 +461,8 @@ class AuthService:
         data: PasswordResetRequest,
     ) -> PasswordResetDelivery | None:
         settings = get_settings()
+        if settings.mailtrap_live_otp_enabled:
+            return None
 
         async with self.db.begin():
             user = await self.repository.get_by_email_for_update(str(data.email))
@@ -513,6 +527,8 @@ class AuthService:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired password reset token.",
         )
+        if get_settings().mailtrap_live_otp_enabled:
+            raise invalid_reset_token_exception
         reset_token = data.token.get_secret_value()
         reset_token_hash = hash_password_reset_token(reset_token)
         new_password = data.new_password.get_secret_value()

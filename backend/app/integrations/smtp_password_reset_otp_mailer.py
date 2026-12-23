@@ -37,6 +37,7 @@ class SmtpPasswordResetOtpMailer(PasswordResetOtpMailer):
         *,
         recipient_email: str,
         reset_code: SecretStr,
+        issued_at: datetime | None = None,
         expires_at: datetime,
     ) -> None:
         if expires_at.tzinfo is None or expires_at.utcoffset() is None:

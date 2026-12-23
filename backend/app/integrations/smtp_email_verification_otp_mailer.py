@@ -37,6 +37,7 @@ class SmtpEmailVerificationOtpMailer(EmailVerificationOtpMailer):
         *,
         recipient_email: str,
         verification_code: SecretStr,
+        issued_at: datetime | None = None,
         expires_at: datetime,
     ) -> None:
         if expires_at.tzinfo is None or expires_at.utcoffset() is None:

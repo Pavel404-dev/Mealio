@@ -91,6 +91,23 @@ class UserLogin(BaseModel):
         return _normalize_email(value)
 
 
+class GoogleClientConfig(BaseModel):
+    web_client_id: str | None
+
+
+class GoogleSignInRequest(BaseModel):
+    id_token: SecretStr = Field(min_length=1, max_length=8192)
+    password: SecretStr | None = Field(
+        default=None, min_length=1, max_length=PASSWORD_MAX_LENGTH
+    )
+
+    model_config = ConfigDict(hide_input_in_errors=True, extra="forbid")
+
+
+class GoogleChallengeResponse(BaseModel):
+    nonce: str = Field(pattern=r"^[a-zA-Z0-9_-]{43}$")
+
+
 class RefreshTokenRequest(BaseModel):
     refresh_token: SecretStr = Field(
         min_length=1,

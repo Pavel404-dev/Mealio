@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from app.integrations.email_verification_mailer import EmailVerificationMailer
 from app.integrations.email_verification_otp_mailer import EmailVerificationOtpMailer
+from app.integrations.password_reset_otp_mailer import PasswordResetOtpMailer
 
 if TYPE_CHECKING:
     from app.services.auth import EmailVerificationDelivery
@@ -36,9 +37,26 @@ def dispatch_code(
         mailer.send_email_verification_otp(
             recipient_email=delivery.recipient_email,
             verification_code=delivery.code,
+            issued_at=delivery.issued_at,
             expires_at=delivery.expires_at,
         )
     except Exception:
         logger.error("verification_code_dispatch_failed")
     else:
         logger.info("verification_code_dispatch_accepted")
+
+
+def dispatch_reset_code(
+    mailer: PasswordResetOtpMailer, delivery: "EmailOtpDelivery"
+) -> None:
+    try:
+        mailer.send_password_reset_otp(
+            recipient_email=delivery.recipient_email,
+            reset_code=delivery.code,
+            issued_at=delivery.issued_at,
+            expires_at=delivery.expires_at,
+        )
+    except Exception:
+        logger.error("reset_code_dispatch_failed")
+    else:
+        logger.info("reset_code_dispatch_accepted")

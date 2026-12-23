@@ -46,6 +46,7 @@ class FakePasswordResetOtpMailer:
         *,
         recipient_email: str,
         reset_code: SecretStr,
+        issued_at,
         expires_at,
     ) -> None:
         self.calls.append(recipient_email)
