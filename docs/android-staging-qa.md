@@ -25,8 +25,9 @@ builds a debug APK from the checked-out SHA with an API origin of
 runner. The job starts FastAPI with a fresh PostgreSQL database, synthetic
 accounts with and without saved recipes, and a deterministic meal-plan provider.
 
-The disposable Actions emulator keeps the standard Pixel 6 display. The runner
-waits for Android to process startup and install broadcasts before starting Maestro.
+The disposable Actions emulator keeps the standard Pixel 6 display. It uses
+Mesa software OpenGL on an isolated Xvfb display. The runner waits for Android
+to process startup and install broadcasts before starting Maestro.
 `display.txt` records the actual size and density. `memory-start.txt` and
 `memory-end.txt` capture host and initial guest memory, the host OOM kill count
 and known emulator fault types for diagnosis. Local runs keep their existing
