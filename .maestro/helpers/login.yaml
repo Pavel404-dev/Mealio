@@ -2,6 +2,23 @@ appId: com.mealio.app
 ---
 - launchApp:
     clearState: true
+# Android 15 can show a launcher ANR over the first frame after a cold boot.
+# Only wait for Quickstep once. App ANRs must still fail the welcome check.
+- extendedWaitUntil:
+    visible:
+      id: "welcome-login-button|android:id/aerr_wait"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "android:id/alertTitle"
+        text: "Quickstep isn't responding"
+    commands:
+      - tapOn:
+          id: "android:id/aerr_wait"
+          text: "Wait"
+          below: "Quickstep isn't responding"
+          retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: "welcome-login-button"
