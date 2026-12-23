@@ -171,6 +171,54 @@ void main() {
     expect(id('home-screen'), findsOneWidget);
   });
 
+  testWidgets('short filters keep the header and first row in place', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(384, 853);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 32, bottom: 13);
+    addTearDown(tester.view.reset);
+    visits.values[marker] = '1';
+    await launch(tester);
+    await tap(tester, 'starter-card');
+
+    double top(String key) => tester.getTopLeft(id(key)).dy;
+    final header = top('language-button');
+    final filters = top('starter-filter-all');
+    final firstRow = top('starter-eggs');
+    final action = top('starter-show');
+
+    for (final (group, first) in [
+      ('produce', 'tomato'),
+      ('protein', 'eggs'),
+      ('grains', 'bread'),
+      ('fruit', 'banana'),
+      ('all', 'eggs'),
+    ]) {
+      final chip = id('starter-filter-$group');
+      if (chip.hitTestable().evaluate().isEmpty) {
+        await tester.drag(
+          find.byType(ChoiceChip).hitTestable().first,
+          Offset(group == 'all' ? 350 : -250, 0),
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+      expect(top('language-button'), header, reason: group);
+      expect(top('starter-filter-$group'), filters, reason: group);
+      expect(top('starter-$first'), firstRow, reason: group);
+      expect(top('starter-show'), action, reason: group);
+    }
+
+    expect(id('starter-chia').hitTestable(), findsNothing);
+    await tester.ensureVisible(id('starter-chia'));
+    await tester.pumpAndSettle();
+    expect(id('starter-chia').hitTestable(), findsOneWidget);
+    expect(top('starter-show'), action);
+  });
+
   testWidgets('filter, change picks on return, see what is missing and clear', (
     tester,
   ) async {

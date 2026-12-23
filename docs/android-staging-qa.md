@@ -49,7 +49,9 @@ The meal plan flows skip the first recipe picker. The final flow,
 `first-recipe`, signs in to an empty verified profile and selects eggs, bread
 and avocado. It checks the suggested toast, two servings, four slices of bread,
 all three cooking steps and the completion screen. After restarting it verifies
-Home and reopens the full collection without selecting any ingredients.
+Home, switches between All, Vegetables and Protein, and reopens the full
+collection without selecting any ingredients. Compare the three `26-filter-*`
+screenshots for a consistent header, filter row and first tile position.
 Screenshots 19–26 cover this flow. The collection is local and does not create
 pantry entries, saved recipes or diary records.
 

@@ -170,7 +170,8 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
           body: SafeArea(
             top: false,
             bottom: false,
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 620),
                 child: SingleChildScrollView(
