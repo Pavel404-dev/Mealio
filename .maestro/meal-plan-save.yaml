@@ -18,6 +18,8 @@ name: Meal Plan replaces a future meal and refreshes its shopping list
 - extendedWaitUntil:
     visible: ".*Android QA.*"
     timeout: 30000
+- tapOn:
+    id: "nav-plan"
 - scrollUntilVisible:
     element:
       id: "meal-plan-card"

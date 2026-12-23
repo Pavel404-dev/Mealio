@@ -2006,5 +2006,125 @@
   "dishMangoBowl": "Йогурт с манго и чиа",
   "dishMangoBowlOne": "Тщательно перемешайте семена чиа с йогуртом. Оставьте на 5 минут и перемешайте ещё раз.",
   "dishMangoBowlTwo": "Уберите в холодильник ещё на 15 минут. Вымойте манго и ягоды. Очистите манго и нарежьте кубиками.",
-  "dishMangoBowlThree": "Когда семена размягчатся, переложите йогурт в миску. Добавьте манго и ягоды."
+  "dishMangoBowlThree": "Когда семена размягчатся, переложите йогурт в миску. Добавьте манго и ягоды.",
+  "dayToday": "Сегодня",
+  "dayPlan": "План",
+  "dayAddEntry": "Добавить запись",
+  "dayDiary": "Дневник",
+  "dayMore": "Ещё",
+  "dayProfile": "Профиль",
+  "dayMyPlan": "Мой план",
+  "dayPickDay": "Выбери день",
+  "dayEaten": "Съедено",
+  "dayEnergyLeft": "Осталось",
+  "dayAboveGoal": "Сверх цели",
+  "dayEnergyGoal": "из {amount} ккал",
+  "@dayEnergyGoal": {
+    "description": "Daily calorie target",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayViewBalance": "Показать остаток до дневной цели",
+  "dayViewEaten": "Показать съеденное за день",
+  "dayProtein": "Белки",
+  "dayFat": "Жиры",
+  "dayCarbs": "Углеводы",
+  "dayGram": "г",
+  "dayKcal": "ккал",
+  "dayPlayMotion": "Возобновить анимацию",
+  "dayPauseMotion": "Приостановить анимацию",
+  "dayTodayPlan": "План на сегодня",
+  "dayComplete": "Весь день в дневнике!",
+  "dayFullPlan": "Весь план",
+  "dayMakePlan": "Составить план",
+  "dayNotifications": "Уведомления",
+  "dayAddFav": "В избранное",
+  "dayRemoveFav": "Убрать из избранного",
+  "dayFavorites": "Избранное",
+  "dayChooseAvatar": "Выбери аватар",
+  "daySearch": "Поиск по Tarelino",
+  "dayIdeas": "Идеи на день",
+  "dayGoal": "Задать цель",
+  "dayAllRecipes": "Все рецепты",
+  "dayNoFavorites": "Нажмите на сердечко на блюде, чтобы сохранить его здесь.",
+  "dayNoPlan": "На этот день пока нет плана",
+  "dayServings": "{amount} порц.",
+  "@dayServings": {
+    "description": "Number of portions",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOneServing": "1 порция",
+  "dayThisDevice": "На этом устройстве",
+  "dayCaughtUp": "Всё готово на сегодня",
+  "dayLogged": "Записи за день",
+  "dayNext": "Следующий приём пищи",
+  "dayDetails": "О блюде",
+  "dayPortion": "Изменить порцию в дневнике",
+  "dayPlanNote": "В дневнике учитываются только отмеченные блюда.",
+  "dayUnknown": "Нет данных",
+  "dayProfileTip": "Настройте дневную цель",
+  "dayAvatarBlue": "Черника",
+  "dayAvatarBerry": "Клубника",
+  "dayAvatarOrange": "Апельсин",
+  "dayAvatarMilo": "Мило",
+  "dayNothingFound": "Ничего не найдено",
+  "dayOpenPlan": "Открыть план",
+  "dayUsualTime": "Обычное время",
+  "dayChooseFour": "Выбери четыре раздела. Чтобы заменить один, сначала сними с него отметку.",
+  "dayAsk": "Что ищем, {name}?",
+  "@dayAsk": {
+    "description": "Personalized search prompt on More",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAskShort": "Что ищем?",
+  "dayShortcuts": "Быстрый доступ",
+  "dayCustomize": "Настроить",
+  "dayWhat": "Что ты ел?",
+  "dayCollectionHint": "Из своей коллекции",
+  "dayByWeight": "По весу в граммах",
+  "dayCombine": "Несколько ингредиентов вместе",
+  "dayFromPlan": "Взять из плана",
+  "daySingle": "День",
+  "dayWeek": "7 дней",
+  "dayAverage": "В среднем за день",
+  "dayLoggedDays": "Дней с записями — {amount} из 7",
+  "@dayLoggedDays": {
+    "description": "Number of days with diary entries out of seven",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMethod": "Среднее учитывает только дни с записями. Пунктир показывает текущую дневную цель.",
+  "dayNoLog": "Без записей",
+  "dayNoWeek": "За эти семь дней записей нет. Выбери дату и добавь блюдо.",
+  "dayMethodBasic": "Среднее учитывает только дни с записями.",
+  "bookSaveFailed": "Не удалось сохранить изменения на устройстве. Попробуйте ещё раз.",
+  "bookMyRecipes": "Мои рецепты",
+  "bookQuery": "Блюдо или продукт",
+  "bookPick": "Выбор Мило",
+  "bookShuffle": "Предложить другое блюдо",
+  "bookFast": "До 15 мин",
+  "bookReset": "Сбросить фильтры",
+  "bookNothing": "Таких блюд в подборке пока нет. Попробуйте другой запрос.",
+  "bookNoHearts": "Отметьте сердечком блюдо из подборки, и оно появится здесь.",
+  "chefTimer": "Таймер",
+  "chefTimerDone": "Время вышло",
+  "chefTimerPause": "Приостановить таймер",
+  "chefTimerPlay": "Продолжить отсчёт",
+  "chefTimerReset": "Сбросить таймер",
+  "chefTimerAdd": "Добавить минуту",
+  "chefClockNote": "Таймер работает в режиме готовки. Звукового сигнала нет."
 }

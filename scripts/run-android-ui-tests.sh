@@ -20,6 +20,26 @@ if [[ ! "$serial" =~ ^emulator-[0-9]+$ ]]; then
 fi
 device=(adb -s "$serial")
 
+record_runner_memory() {
+  if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    {
+      grep -E '^(MemTotal|MemAvailable|SwapFree|SwapTotal):' /proc/meminfo
+      grep '^oom_kill ' /proc/vmstat
+      if [[ $1 == start ]]; then
+        "${device[@]}" shell cat /proc/meminfo |
+          grep -E '^(MemTotal|MemAvailable|SwapFree|SwapTotal):' |
+          sed 's/^/guest /' || true
+      else
+        # Record only the failure type, never raw kernel or application logs.
+        journalctl -k --no-pager -q 2>/dev/null |
+          grep -Ei 'qemu-system|qemu-kvm|emulator64' |
+          grep -Eio 'segfault|general protection fault|invalid opcode|killed process' |
+          sort | uniq -c || true
+      fi
+    } > "$reports/memory-$1.txt" || true
+  fi
+}
+
 today=$(date -u +%F)
 lunch_date=$(date -u -d "$today +2 days" +%F)
 dinner_date=$(date -u -d "$today +3 days" +%F)
@@ -50,6 +70,7 @@ backend_pid=$!
 
 cleanup() {
   local status=$?
+  record_runner_memory end
   if (( status != 0 )); then
     "${device[@]}" exec-out screencap -p > "$reports/failure.png" || true
     "${device[@]}" reverse --list > "$reports/adb-reverse.txt" || true
@@ -61,6 +82,14 @@ cleanup() {
   wait "$backend_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
+
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  record_runner_memory start
+  {
+    "${device[@]}" shell wm size
+    "${device[@]}" shell wm density
+  } | tee "$reports/display.txt"
+fi
 
 wait_for_backend() {
   for ((attempt = 0; attempt < 25; attempt++)); do
@@ -90,6 +119,10 @@ wait_for_backend
 "${device[@]}" shell cmd connectivity airplane-mode disable
 "${device[@]}" reverse tcp:8120 tcp:8120
 "${device[@]}" install -r "$apk"
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  # Let startup and package-install broadcasts finish before launching Maestro.
+  timeout 60 "${device[@]}" shell am wait-for-broadcast-idle
+fi
 run_flow meal-plan-calendar
 
 # ADB forwarding stays active in airplane mode until the runner removes it.

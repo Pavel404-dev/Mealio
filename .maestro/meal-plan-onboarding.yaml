@@ -11,6 +11,8 @@ name: Meal Plan shows meal nutrition after onboarding and saving
     visible: ".*Android Onboarding QA.*"
     timeout: 20000
 
+- tapOn:
+    id: "nav-more"
 - scrollUntilVisible:
     element:
       text: "(?s).*Nutrition setup.*"
@@ -46,6 +48,8 @@ name: Meal Plan shows meal nutrition after onboarding and saving
     visible: ".*Android Onboarding QA.*"
     timeout: 20000
 
+- tapOn:
+    id: "nav-plan"
 - scrollUntilVisible:
     element:
       id: "meal-plan-card"

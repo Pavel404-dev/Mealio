@@ -10,6 +10,7 @@ import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
 import 'package:mealio/l10n/generated/app_localizations.dart';
 import 'helpers/auth_test_fakes.dart';
+import 'helpers/empty_dashboard.dart';
 
 Finder byId(String id) => find.byKey(Key(id));
 Future<void> tapId(WidgetTester tester, String id) async {
@@ -41,7 +42,10 @@ Future<FakeAuthRepository> home(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        ...emptyDashboard,
+        authRepositoryProvider.overrideWithValue(repo),
+      ],
       child: const MealioApp(),
     ),
   );
@@ -72,7 +76,10 @@ Future<FakeAuthRepository> _openVerification(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        ...emptyDashboard,
+        authRepositoryProvider.overrideWithValue(repo),
+      ],
       child: const MealioApp(),
     ),
   );

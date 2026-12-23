@@ -15,6 +15,7 @@ import 'package:mealio/features/auth/presentation/welcome_screen.dart';
 import 'package:mealio/features/starter/presentation/starter_visit.dart';
 
 import '../../helpers/auth_test_fakes.dart';
+import '../../helpers/empty_dashboard.dart';
 import '../../helpers/locale_test_fakes.dart';
 
 AuthUser profile(String name, {bool verified = true}) => AuthUser(
@@ -88,6 +89,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     container = ProviderContainer(
       overrides: [
+        ...emptyDashboard,
         authRepositoryProvider.overrideWithValue(auth),
         flutterSecureStorageProvider.overrideWithValue(visits),
         showWelcomeProvider.overrideWith((ref) async => false),
@@ -169,6 +171,40 @@ void main() {
     expect(id('starter-skip'), findsNothing);
     await back(tester);
     expect(id('home-screen'), findsOneWidget);
+  });
+
+  testWidgets('the timer follows cooking steps and pauses back on overview', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(384, 853);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await launch(tester);
+    await tap(tester, 'starter-eggs');
+    await tap(tester, 'starter-show');
+    await tap(tester, 'idea-toast');
+    await tap(tester, 'cook-action');
+    await tap(tester, 'timer-3');
+    expect(find.text('03:00'), findsOneWidget);
+    final top = tester.getTopLeft(id('step-dish'));
+    await tap(tester, 'cook-action');
+    expect(tester.getTopLeft(id('step-dish')), top);
+    expect(find.byTooltip('Pause timer'), findsOneWidget);
+    await tap(tester, 'timer-toggle');
+    await tap(tester, 'timer-plus');
+    expect(find.text('04:00'), findsOneWidget);
+    await tap(tester, 'timer-toggle');
+    await tap(tester, 'cook-close');
+    await tap(tester, 'cook-action');
+    expect(find.byTooltip('Resume timer'), findsOneWidget);
+    await tap(tester, 'timer-reset');
+    expect(find.text('00:00'), findsOneWidget);
+    await tap(tester, 'timer-10');
+    await tap(tester, 'step-back');
+    await tap(tester, 'recipe-back');
+    await tap(tester, 'idea-toast');
+    await tap(tester, 'cook-action');
+    expect(find.text('00:00'), findsOneWidget);
   });
 
   testWidgets('short filters keep the header and first row in place', (
@@ -269,9 +305,10 @@ void main() {
       expect(find.text('160 g'), findsOneWidget);
       await tap(tester, 'cook-action');
       expect(find.text('Step 1 of 3'), findsOneWidget);
-      await tester.tap(find.byType(ExpansionTile));
+      await tap(tester, 'step-ingredients');
+      await tester.ensureVisible(find.text('4 slices'));
       await tester.pumpAndSettle();
-      expect(find.text('4 slices'), findsOneWidget);
+      expect(find.text('4 slices').hitTestable(), findsOneWidget);
       await tap(tester, 'cook-action');
       expect(find.text('Step 2 of 3'), findsOneWidget);
       await back(tester);
@@ -388,4 +425,84 @@ void main() {
     expect(id('starter-card'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'a failed favorite write restores the previous heart and settings',
+    (tester) async {
+      const key = 'tarelino_day_v1_Anne';
+      const original =
+          '{"favorites":["idea:toast"],"paused":true,"avatar":"egg"}';
+      visits.values[key] = original;
+      await launch(tester);
+      await tap(tester, 'starter-show');
+      await tap(tester, 'book-filter-favorite');
+      expect(find.text('1 recipe'), findsOneWidget);
+      visits.failWrite = true;
+      await tap(tester, 'book-heart-toast');
+      expect(find.textContaining('Couldn’t save changes'), findsOneWidget);
+      expect(visits.values[key], original);
+      expect(find.text('1 recipe'), findsOneWidget);
+      visits.failWrite = false;
+      await tap(tester, 'book-heart-toast');
+      expect(find.textContaining('Tap the heart'), findsOneWidget);
+      expect(visits.values[key], contains('"paused":true'));
+      expect(visits.values[key], contains('"avatar":"egg"'));
+    },
+  );
+
+  testWidgets('a failed read cannot overwrite earlier favorites', (
+    tester,
+  ) async {
+    const key = 'tarelino_day_v1_Anne';
+    const original = '{"favorites":["idea:oatmeal"]}';
+    visits.values[key] = original;
+    await launch(tester);
+    visits.failRead = true;
+    await tap(tester, 'starter-show');
+    await tap(tester, 'book-heart-toast');
+    expect(visits.values[key], original);
+    visits.failRead = false;
+    await tap(tester, 'book-heart-toast');
+    await tap(tester, 'book-filter-favorite');
+    expect(find.text('2 recipes'), findsOneWidget);
+  });
+
+  for (final (language, query) in [
+    ('en', 'Egg'),
+    ('ru', 'яйц'),
+    ('sk', 'vajcia'),
+    ('uk', 'яйц'),
+  ]) {
+    testWidgets('compact collection with keyboard at 2x in $language', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 600);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await launch(tester, locale: language);
+      await tap(tester, 'starter-show');
+      await tap(tester, 'book-search');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      await tester.enterText(id('book-search'), query);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        id('idea-toast'),
+        160,
+        scrollable: find
+            .descendant(of: id('book-list'), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tap(tester, 'idea-toast');
+      expect(id('starter-detail'), findsOneWidget);
+      await tap(tester, 'recipe-back');
+      await tap(tester, 'book-reset');
+      await tap(tester, 'ideas-home');
+      expect(id('home-screen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

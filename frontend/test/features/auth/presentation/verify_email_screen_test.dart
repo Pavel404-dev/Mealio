@@ -11,6 +11,7 @@ import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
 
 import '../../../helpers/auth_test_fakes.dart';
+import '../../../helpers/empty_dashboard.dart';
 
 void main() {
   void useLargeTestSurface(WidgetTester tester) {
@@ -22,7 +23,10 @@ void main() {
 
   Widget createApp(FakeAuthRepository repository) {
     return ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        ...emptyDashboard,
+        authRepositoryProvider.overrideWithValue(repository),
+      ],
       child: const MealioApp(),
     );
   }

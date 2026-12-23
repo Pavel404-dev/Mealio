@@ -25,6 +25,15 @@ builds a debug APK from the checked-out SHA with an API origin of
 runner. The job starts FastAPI with a fresh PostgreSQL database, synthetic
 accounts with and without saved recipes, and a deterministic meal-plan provider.
 
+The disposable Actions emulator keeps the standard Pixel 6 display. It uses
+Mesa software OpenGL on an isolated Xvfb display. The runner waits for Android
+to process startup and install broadcasts before starting Maestro.
+`display.txt` records the actual size and density. `memory-start.txt` and
+`memory-end.txt` capture host and initial guest memory, the host OOM kill count
+and known emulator fault types for diagnosis. Local runs keep their existing
+emulator settings. For a separate compact-layout check, use a disposable
+576 × 1280 AVD at 240 dpi (384 dp wide).
+
 Maestro drives the installed APK through login and Meal Plan. The calendar
 scenario generates lunch (82.5 kcal) and dinner (206.25 kcal) for different
 dates. The runner removes the ADB forwarding before Maestro enables airplane
@@ -44,6 +53,9 @@ verifies the actual totals (206.25 kcal, 38.75 g protein, 4.5 g fat and 0 g
 carbs). It restarts the app to check **In diary**, then opens the diary and
 verifies a single serving of dinner without lunch. Screenshots 15–18 show
 the plan before and after the tap, the reopened plan and the diary.
+Screenshots 27–31 cover Today with the same saved plan, the remaining energy,
+the Plan tab, logging lunch directly from Today, and a diary with both meals
+(288.75 kcal). The loopback fixture is the only source of those numbers.
 
 The meal plan flows skip the first recipe picker. The final flow,
 `first-recipe`, signs in to an empty verified profile and selects eggs, bread
@@ -54,6 +66,24 @@ collection without selecting any ingredients. Compare the three `26-filter-*`
 screenshots for a consistent header, filter row and first tile position.
 Screenshots 19–26 cover this flow. The collection is local and does not create
 pantry entries, saved recipes or diary records.
+Screenshots 32 and 33 show Add and More on this empty account. The profile
+avatar, favorites and preferred meal times are local to the account on the
+device. Scheduled times do not set alarms or change diary timestamps.
+
+The collection and the individual recipe pages share the same favorites as
+Today. Screenshot 34 shows a three-minute timer paused on the second step.
+It is a visual timer in cooking mode. It pauses on returning to the recipe
+overview and does not schedule an Android alarm. Screenshot 35 shows a single
+favorite from the collection. Unheart it on its detail page and go back to
+the filtered collection to see the empty state. The signed-in user's existing
+library remains available from **Recipes → My recipes** and the diary editor.
+
+On cold boots the Android 15 launcher can stop responding. On the disposable
+emulator, Maestro can tap **Close app** exclusively on the system dialog
+**Quickstep isn't responding**, at most once before opening sign-in and once
+on the way to the email field. Waiting can bring the same launcher dialog
+back during typing. Never dismiss a Tarelino ANR or retry login submission.
+The welcome button and email field remain required.
 
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as

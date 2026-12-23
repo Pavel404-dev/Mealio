@@ -2006,5 +2006,125 @@
   "dishMangoBowl": "Jogurt s mangom a chia",
   "dishMangoBowlOne": "Chia semienka dôkladne zamiešaj do jogurtu. Po 5 minútach znova premiešaj.",
   "dishMangoBowlTwo": "Daj na ďalších 15 minút do chladničky. Medzitým umy mango aj ovocie. Mango ošúp a nakrájaj na kocky.",
-  "dishMangoBowlThree": "Keď semienka zmäknú, daj jogurt do misky. Navrch poukladaj mango a ostatné ovocie."
+  "dishMangoBowlThree": "Keď semienka zmäknú, daj jogurt do misky. Navrch poukladaj mango a ostatné ovocie.",
+  "dayToday": "Dnes",
+  "dayPlan": "Plán",
+  "dayAddEntry": "Pridať záznam",
+  "dayDiary": "Denník",
+  "dayMore": "Viac",
+  "dayProfile": "Profil",
+  "dayMyPlan": "Môj plán",
+  "dayPickDay": "Vyber deň",
+  "dayEaten": "Zjedené",
+  "dayEnergyLeft": "Zostáva",
+  "dayAboveGoal": "Nad cieľom",
+  "dayEnergyGoal": "z {amount} kcal",
+  "@dayEnergyGoal": {
+    "description": "Daily calorie target",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayViewBalance": "Zobraziť zostatok do denného cieľa",
+  "dayViewEaten": "Zobraziť dnešný príjem",
+  "dayProtein": "Bielkoviny",
+  "dayFat": "Tuky",
+  "dayCarbs": "Sacharidy",
+  "dayGram": "g",
+  "dayKcal": "kcal",
+  "dayPlayMotion": "Spustiť animáciu",
+  "dayPauseMotion": "Pozastaviť animáciu",
+  "dayTodayPlan": "Dnešný plán",
+  "dayComplete": "Všetky jedlá sú zapísané!",
+  "dayFullPlan": "Celý plán",
+  "dayMakePlan": "Vytvoriť plán",
+  "dayNotifications": "Upozornenia",
+  "dayAddFav": "Pridať k obľúbeným",
+  "dayRemoveFav": "Odobrať z obľúbených",
+  "dayFavorites": "Obľúbené",
+  "dayChooseAvatar": "Vyber si avatara",
+  "daySearch": "Hľadať v Tarelino",
+  "dayIdeas": "Tipy na jedlá",
+  "dayGoal": "Nastaviť cieľ",
+  "dayAllRecipes": "Všetky recepty",
+  "dayNoFavorites": "Ťuknutím na srdiečko pri jedle si ho sem uložíte.",
+  "dayNoPlan": "Na tento deň ešte nemáte plán",
+  "dayServings": "{amount} por.",
+  "@dayServings": {
+    "description": "Number of portions",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOneServing": "1 porcia",
+  "dayThisDevice": "V tomto zariadení",
+  "dayCaughtUp": "Na dnes máte všetko hotové",
+  "dayLogged": "Denné záznamy",
+  "dayNext": "Ďalšie jedlo",
+  "dayDetails": "O jedle",
+  "dayPortion": "Upraviť porciu v denníku",
+  "dayPlanNote": "Do denníka sa počítajú len zapísané jedlá.",
+  "dayUnknown": "Nedostupné",
+  "dayProfileTip": "Nastavte si denný cieľ",
+  "dayAvatarBlue": "Čučoriedka",
+  "dayAvatarBerry": "Jahoda",
+  "dayAvatarOrange": "Pomaranč",
+  "dayAvatarMilo": "Milo",
+  "dayNothingFound": "Nič sa nenašlo",
+  "dayOpenPlan": "Otvoriť plán",
+  "dayUsualTime": "Zvyčajný čas",
+  "dayChooseFour": "Vyber štyri skratky. Ak chceš niektorú vymeniť, najprv zruš jej výber.",
+  "dayAsk": "Čo hľadáme, {name}?",
+  "@dayAsk": {
+    "description": "Personalized search prompt on More",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAskShort": "Čo hľadáme?",
+  "dayShortcuts": "Rýchly prístup",
+  "dayCustomize": "Upraviť",
+  "dayWhat": "Čo bolo na tanieri?",
+  "dayCollectionHint": "Zo svojej zbierky",
+  "dayByWeight": "Podľa hmotnosti v gramoch",
+  "dayCombine": "Skombinovať viac surovín",
+  "dayFromPlan": "Vybrať z plánu",
+  "daySingle": "Deň",
+  "dayWeek": "7 dní",
+  "dayAverage": "Denný priemer",
+  "dayLoggedDays": "Dní so záznamami {amount} zo 7",
+  "@dayLoggedDays": {
+    "description": "Number of days with diary entries out of seven",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMethod": "Priemer zahŕňa iba dni so záznamami. Prerušovaná čiara označuje aktuálny denný cieľ.",
+  "dayNoLog": "Bez záznamov",
+  "dayNoWeek": "Za týchto sedem dní nie sú záznamy. Vyber dátum a pridaj jedlo.",
+  "dayMethodBasic": "Priemer zahŕňa len dni so záznamami.",
+  "bookSaveFailed": "Zmeny sa nepodarilo uložiť do zariadenia. Skúste to znova.",
+  "bookMyRecipes": "Moje recepty",
+  "bookQuery": "Jedlo alebo surovina",
+  "bookPick": "Milov tip",
+  "bookShuffle": "Navrhnúť iné jedlo",
+  "bookFast": "Do 15 min",
+  "bookReset": "Zrušiť filtre",
+  "bookNothing": "V tejto zbierke sme také jedlá nenašli. Skúste iný výraz.",
+  "bookNoHearts": "Ťuknite na srdiečko pri recepte z tejto zbierky a uvidíte ho tu.",
+  "chefTimer": "Časovač",
+  "chefTimerDone": "Čas vypršal",
+  "chefTimerPause": "Pozastaviť časovač",
+  "chefTimerPlay": "Pokračovať v odpočte",
+  "chefTimerReset": "Vynulovať časovač",
+  "chefTimerAdd": "Pridať minútu",
+  "chefClockNote": "Časovač beží počas varenia bez zvuku."
 }

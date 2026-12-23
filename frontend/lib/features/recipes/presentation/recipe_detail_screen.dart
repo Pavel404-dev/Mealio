@@ -9,6 +9,7 @@ import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../starter/presentation/recipe_heart.dart';
 import '../data/recipe_repository.dart';
 import 'recipe_detail_controller.dart';
 import 'recipe_localization.dart';
@@ -86,7 +87,14 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
                 context.canPop() ? context.pop() : context.go('/recipes'),
             icon: const Icon(Icons.arrow_back_rounded),
           ),
-          actions: const [LanguageButton()],
+          actions: [
+            if (_controller.detail != null)
+              RecipeHeart(
+                id: 'saved-heart',
+                reference: 'recipe:${widget.recipeId}',
+              ),
+            const LanguageButton(),
+          ],
         ),
         body: SafeArea(child: _body(context)),
       );

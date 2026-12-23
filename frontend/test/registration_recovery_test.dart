@@ -14,6 +14,7 @@ import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
 
 import 'helpers/auth_test_fakes.dart';
+import 'helpers/empty_dashboard.dart';
 
 const account = {
   'id': 'test-enrollment',
@@ -52,7 +53,10 @@ Future<void> tap(WidgetTester t, String id) async {
 Future<void> open(WidgetTester t, AuthRepository repo) async {
   await t.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        ...emptyDashboard,
+        authRepositoryProvider.overrideWithValue(repo),
+      ],
       child: const MealioApp(),
     ),
   );
@@ -293,7 +297,10 @@ void main() {
         currentUserHandler: () async => testAuthUser,
       );
       final container = ProviderContainer(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ...emptyDashboard,
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       addTearDown(container.dispose);
       await container.read(authControllerProvider.future);

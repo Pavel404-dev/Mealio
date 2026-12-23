@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/storage/secure_storage_provider.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/tarelino_header.dart';
@@ -12,6 +13,7 @@ import '../../splash/presentation/splash_screen.dart';
 import '../../starter/presentation/starter_picker.dart';
 import '../../starter/presentation/starter_visit.dart';
 import '../../starter/presentation/starter_widgets.dart';
+import 'dashboard.dart';
 
 class HomeLanding extends ConsumerWidget {
   const HomeLanding({super.key});
@@ -62,6 +64,18 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).asData?.value.user;
+    if (user != null && user.emailVerified) {
+      final lifetime = ref.watch(secureStorageServiceProvider).sessionLifetime;
+      return Dashboard(
+        key: ValueKey((user.id, lifetime)),
+        user: user,
+        lifetime: lifetime,
+        onLogout: () => _logout(context, ref),
+      );
+    }
+
+    // Older servers can permit access before verification. Keep their explicit
+    // verify action and avoid starting any automatic diary or nutrition reads.
     final fullName = user?.fullName?.trim();
     final greetingTarget = fullName != null && fullName.isNotEmpty
         ? fullName

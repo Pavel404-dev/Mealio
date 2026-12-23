@@ -2006,5 +2006,125 @@
   "dishMangoBowl": "Йогурт з манго та чіа",
   "dishMangoBowlOne": "Ретельно змішайте насіння чіа з йогуртом. Залиште на 5 хвилин і знову перемішайте.",
   "dishMangoBowlTwo": "Поставте в холодильник ще на 15 хвилин. Вимийте манго та ягоди. Очистьте манго й наріжте кубиками.",
-  "dishMangoBowlThree": "Коли насіння розм’якне, перекладіть йогурт у миску. Додайте манго та ягоди."
+  "dishMangoBowlThree": "Коли насіння розм’якне, перекладіть йогурт у миску. Додайте манго та ягоди.",
+  "dayToday": "Сьогодні",
+  "dayPlan": "План",
+  "dayAddEntry": "Додати запис",
+  "dayDiary": "Щоденник",
+  "dayMore": "Ще",
+  "dayProfile": "Профіль",
+  "dayMyPlan": "Мій план",
+  "dayPickDay": "Вибери день",
+  "dayEaten": "З’їдено",
+  "dayEnergyLeft": "Залишилось",
+  "dayAboveGoal": "Понад ціль",
+  "dayEnergyGoal": "із {amount} ккал",
+  "@dayEnergyGoal": {
+    "description": "Daily calorie target",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayViewBalance": "Показати залишок до денної цілі",
+  "dayViewEaten": "Показати з’їдене за день",
+  "dayProtein": "Білки",
+  "dayFat": "Жири",
+  "dayCarbs": "Вуглеводи",
+  "dayGram": "г",
+  "dayKcal": "ккал",
+  "dayPlayMotion": "Відновити анімацію",
+  "dayPauseMotion": "Призупинити анімацію",
+  "dayTodayPlan": "План на сьогодні",
+  "dayComplete": "Увесь день у щоденнику!",
+  "dayFullPlan": "Увесь план",
+  "dayMakePlan": "Скласти план",
+  "dayNotifications": "Сповіщення",
+  "dayAddFav": "Додати до обраного",
+  "dayRemoveFav": "Вилучити з обраного",
+  "dayFavorites": "Обране",
+  "dayChooseAvatar": "Вибери аватар",
+  "daySearch": "Пошук у Tarelino",
+  "dayIdeas": "Ідеї на день",
+  "dayGoal": "Задати ціль",
+  "dayAllRecipes": "Усі рецепти",
+  "dayNoFavorites": "Натисніть сердечко на страві, щоб зберегти її тут.",
+  "dayNoPlan": "На цей день ще немає плану",
+  "dayServings": "{amount} порц.",
+  "@dayServings": {
+    "description": "Number of portions",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOneServing": "1 порція",
+  "dayThisDevice": "На цьому пристрої",
+  "dayCaughtUp": "На сьогодні все готово",
+  "dayLogged": "Записи за день",
+  "dayNext": "Наступний прийом їжі",
+  "dayDetails": "Про страву",
+  "dayPortion": "Змінити порцію в щоденнику",
+  "dayPlanNote": "У щоденнику враховуються лише відмічені страви.",
+  "dayUnknown": "Немає даних",
+  "dayProfileTip": "Налаштуйте денну ціль",
+  "dayAvatarBlue": "Чорниця",
+  "dayAvatarBerry": "Полуниця",
+  "dayAvatarOrange": "Апельсин",
+  "dayAvatarMilo": "Міло",
+  "dayNothingFound": "Нічого не знайдено",
+  "dayOpenPlan": "Відкрити план",
+  "dayUsualTime": "Звичний час",
+  "dayChooseFour": "Вибери чотири розділи. Щоб замінити один, спочатку зніми позначку.",
+  "dayAsk": "Що шукаємо, {name}?",
+  "@dayAsk": {
+    "description": "Personalized search prompt on More",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAskShort": "Що шукаємо?",
+  "dayShortcuts": "Швидкий доступ",
+  "dayCustomize": "Налаштувати",
+  "dayWhat": "Що було на тарілці?",
+  "dayCollectionHint": "Зі своєї колекції",
+  "dayByWeight": "За вагою в грамах",
+  "dayCombine": "Поєднати кілька інгредієнтів",
+  "dayFromPlan": "Вибрати з плану",
+  "daySingle": "День",
+  "dayWeek": "7 днів",
+  "dayAverage": "У середньому за день",
+  "dayLoggedDays": "Днів із записами — {amount} із 7",
+  "@dayLoggedDays": {
+    "description": "Number of days with diary entries out of seven",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMethod": "Середнє враховує лише дні із записами. Пунктир показує поточну денну ціль.",
+  "dayNoLog": "Без записів",
+  "dayNoWeek": "За ці сім днів записів немає. Обери дату та додай страву.",
+  "dayMethodBasic": "Середнє враховує лише дні із записами.",
+  "bookSaveFailed": "Не вдалося зберегти зміни на пристрої. Спробуйте ще раз.",
+  "bookMyRecipes": "Мої рецепти",
+  "bookQuery": "Страва чи продукт",
+  "bookPick": "Вибір Міло",
+  "bookShuffle": "Запропонувати іншу страву",
+  "bookFast": "До 15 хв",
+  "bookReset": "Скинути фільтри",
+  "bookNothing": "Таких страв у добірці поки немає. Спробуйте інший запит.",
+  "bookNoHearts": "Позначте сердечком страву з добірки, і вона з’явиться тут.",
+  "chefTimer": "Таймер",
+  "chefTimerDone": "Час вийшов",
+  "chefTimerPause": "Призупинити таймер",
+  "chefTimerPlay": "Продовжити відлік",
+  "chefTimerReset": "Скинути таймер",
+  "chefTimerAdd": "Додати хвилину",
+  "chefClockNote": "Таймер працює в режимі готування без звукового сигналу."
 }

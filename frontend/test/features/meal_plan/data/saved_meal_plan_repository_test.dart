@@ -71,6 +71,76 @@ void main() {
     }
   });
 
+  test(
+    'finds an actual meal on the local date across overlapping ranges',
+    () async {
+      final chosen = oldPlan('chosen');
+      final saved = {
+        ...chosen,
+        'items': [
+          {
+            ...((chosen['items'] as List).single as Map),
+            'id': 'morning',
+            'food_log_entry_id': 'logged',
+          },
+        ],
+      };
+      adapter.enqueue(
+        FakeHttpResponse(
+          statusCode: 200,
+          body: [
+            for (var i = 0; i < 50; i++) {...oldPlan('p$i'), 'items': []},
+          ],
+        ),
+      );
+      adapter.enqueue(
+        FakeHttpResponse(statusCode: 200, body: [chosen, oldPlan('later')]),
+      );
+      adapter.enqueue(FakeHttpResponse(statusCode: 200, body: saved));
+      final result = await repository.forDay(
+        date: DateTime(2026, 5, 12, 0, 5),
+        lifetime: storage.sessionLifetime,
+        cancelToken: CancelToken(),
+      );
+      expect(result!.id, 'chosen');
+      expect(result.meals.single.foodLogEntryId, 'logged');
+      expect(adapter.requests, hasLength(3));
+      for (final (index, request) in adapter.requests.take(2).indexed) {
+        expect(request.uri.path, '/api/v2/meal-plans');
+        expect(request.queryParameters, {
+          'limit': 50,
+          'offset': 50 * index,
+          'from_date': '2026-05-12',
+          'to_date': '2026-05-12',
+        });
+      }
+      for (final request in adapter.requests) {
+        expect(request.extra[sessionLifetimeKey], storage.sessionLifetime);
+      }
+      expect(adapter.requests.last.uri.path, '/api/v2/meal-plans/chosen');
+      expect(adapter.requests.last.queryParameters, {
+        'include_food_log': true,
+        'include_nutrition': true,
+      });
+    },
+  );
+
+  test(
+    'an open-ended plan without meals on a date does not mask an empty day',
+    () async {
+      adapter.enqueue(
+        FakeHttpResponse(statusCode: 200, body: [oldPlan('prior')]),
+      );
+      final result = await repository.forDay(
+        date: DateTime(2026, 5, 13),
+        lifetime: storage.sessionLifetime,
+        cancelToken: CancelToken(),
+      );
+      expect(result, isNull);
+      expect(adapter.requests, hasLength(1));
+    },
+  );
+
   test('rejects detail response for a different plan', () async {
     adapter.enqueue(FakeHttpResponse(statusCode: 200, body: oldPlan('other')));
     await expectLater(

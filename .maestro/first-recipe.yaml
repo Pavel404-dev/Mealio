@@ -39,9 +39,31 @@ name: First recipe from an empty verified account
     id: "cook-action"
 - assertVisible: "(?s).*Step 1 of 3.*"
 - takeScreenshot: "23-cooking"
+- scrollUntilVisible:
+    element:
+      id: "timer-3"
+    direction: DOWN
+- tapOn:
+    id: "timer-3"
+- assertVisible:
+    id: "timer-pause"
 - tapOn:
     id: "cook-action"
 - assertVisible: "(?s).*Step 2 of 3.*"
+- scrollUntilVisible:
+    element:
+      id: "timer-pause"
+    direction: DOWN
+- tapOn:
+    id: "timer-pause"
+# Android keeps the same resource ID when Flutter updates the button in
+# place. Check the current accessible action through both state changes.
+- assertVisible: "Resume timer"
+- tapOn: "Resume timer"
+- assertVisible: "Pause timer"
+- tapOn: "Pause timer"
+- assertVisible: "Resume timer"
+- takeScreenshot: "34-cooking-timer"
 - tapOn:
     id: "cook-action"
 - assertVisible: "(?s).*Step 3 of 3.*"
@@ -61,7 +83,28 @@ name: First recipe from an empty verified account
     timeout: 30000
 - assertNotVisible:
     id: "starter-skip"
+- extendedWaitUntil:
+    visible:
+      id: "day-open-dish"
+    timeout: 20000
+- assertVisible: "(?s).*Meal ideas.*"
 - takeScreenshot: "25-returning"
+- tapOn:
+    id: "nav-add"
+- assertVisible:
+    id: "add-product"
+- takeScreenshot: "32-add"
+- back
+- tapOn:
+    id: "nav-more"
+- assertVisible: "(?s).*Shortcuts.*"
+- takeScreenshot: "33-more"
+- tapOn:
+    id: "nav-today"
+- scrollUntilVisible:
+    element:
+      id: "starter-card"
+    direction: DOWN
 - tapOn:
     id: "starter-card"
 - assertVisible: "(?s).*See all recipes.*"
@@ -85,3 +128,25 @@ name: First recipe from an empty verified account
     id: "starter-show"
 - assertVisible: "(?s).*13 recipes.*"
 - takeScreenshot: "26-all-recipes"
+- scrollUntilVisible:
+    element:
+      id: "book-heart-toast"
+    direction: DOWN
+- tapOn:
+    id: "book-heart-toast"
+- tapOn:
+    id: "book-filter-favorite"
+- assertVisible: "(?s).*1 recipe$"
+- assertVisible:
+    id: "idea-toast"
+- takeScreenshot: "35-cookbook-favorites"
+- tapOn:
+    id: "idea-toast"
+- extendedWaitUntil:
+    visible:
+      id: "idea-heart"
+    timeout: 10000
+- tapOn:
+    id: "idea-heart"
+- back
+- assertVisible: "(?s).*Tap the heart on a recipe.*"

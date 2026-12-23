@@ -117,15 +117,39 @@ jobs:
           cd android
           ./gradlew --stop
 
+      - name: Start the software OpenGL display
+        run: |
+          # Avoid the bundled SwiftShader driver losing the entire AVD while
+          # drawing the first frame. Keep the APK and the Android renderer intact.
+          Xvfb -displayfd 3 -screen 0 1280x1024x24 -nolisten tcp -noreset \
+            3>"$RUNNER_TEMP/screen" >"$RUNNER_TEMP/xvfb.log" 2>&1 </dev/null &
+          display_pid=$!
+          for attempt in {1..50}; do
+            kill -0 "$display_pid"
+            if [[ -s "$RUNNER_TEMP/screen" ]]; then break; fi
+            sleep 0.1
+          done
+          display=$(cat "$RUNNER_TEMP/screen")
+          [[ "$display" =~ ^[0-9]+$ ]]
+          echo "DISPLAY=:$display" >> "$GITHUB_ENV"
+
       - name: Install APK and run Maestro on Android 15
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          LP_NUM_THREADS: "2"
         with:
           api-level: 35
           target: default
           arch: x86_64
           profile: pixel_6
+          # Give the guest enough headroom for the system launcher, Maestro
+          # and the debug APK on a hosted runner with software graphics.
+          ram-size: 4096M
+          heap-size: 512M
           disable-animations: true
-          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -no-snapshot -gpu host -feature -Vulkan -noaudio -no-boot-anim -camera-back none
           script: bash scripts/run-android-ui-tests.sh frontend/build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/android-ui"
 
       - name: Upload UI reports and screenshots

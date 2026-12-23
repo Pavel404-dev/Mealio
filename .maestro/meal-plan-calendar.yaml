@@ -10,6 +10,8 @@ name: Meal Plan generates a preview for each date
 - extendedWaitUntil:
     visible: ".*Android QA.*"
     timeout: 15000
+- tapOn:
+    id: "nav-plan"
 - scrollUntilVisible:
     element:
       id: "meal-plan-card"

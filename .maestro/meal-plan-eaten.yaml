@@ -27,6 +27,25 @@ name: One saved dinner updates the day and survives reopening the plan
 - extendedWaitUntil:
     visible: ".*Android Onboarding QA.*"
     timeout: 30000
+- extendedWaitUntil:
+    visible: '(?s).*Eaten 206\.25 kcal.*'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "day-open-dish"
+    timeout: 20000
+- assertVisible: "(?s).*QA Lunch Bowl.*"
+- takeScreenshot: "27-today-planned"
+- tapOn:
+    id: "day-energy"
+- assertVisible: "(?s).*Left .*kcal.*"
+- takeScreenshot: "28-today-balance"
+- tapOn:
+    id: "nav-plan"
+- extendedWaitUntil:
+    visible: "(?s).*QA Lunch Bowl.*"
+    timeout: 20000
+- takeScreenshot: "29-plan"
 - scrollUntilVisible:
     element:
       id: "meal-plan-card"
@@ -53,11 +72,8 @@ name: One saved dinner updates the day and survives reopening the plan
 - extendedWaitUntil:
     visible: ".*Android Onboarding QA.*"
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      text: '(?s)Food diary\n.*'
-    direction: DOWN
-- tapOn: '(?s)Food diary\n.*'
+- tapOn:
+    id: "nav-diary"
 - runFlow: helpers/assert-logged-dinner.yaml
 - assertVisible: '(?s)QA Dinner Bowl\n.*Servings 1\nCalories \(kcal\): 206\.25'
 - assertNotVisible:
@@ -65,3 +81,31 @@ name: One saved dinner updates the day and survives reopening the plan
     index: 1
 - assertNotVisible: '(?s).*QA Lunch Bowl.*'
 - takeScreenshot: "18-diary-one-dinner"
+
+# Only the loopback account created for this test has these two meals.
+- tapOn:
+    id: "nav-today"
+- extendedWaitUntil:
+    visible:
+      id: "day-open-dish"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "day-meal-action"
+    direction: DOWN
+- tapOn:
+    id: "day-meal-action"
+- extendedWaitUntil:
+    visible: "(?s).*Every meal logged!.*"
+    timeout: 20000
+- takeScreenshot: "30-all-logged"
+- tapOn:
+    id: "nav-diary"
+- extendedWaitUntil:
+    visible: '(?s)Nutrition logged for the day\nCalories \(kcal\): 288\.75\n.*'
+    timeout: 20000
+- assertVisible: '(?s)QA Lunch Bowl\n.*Servings 1\nCalories \(kcal\): 82\.5'
+- assertNotVisible:
+    text: '(?s)QA Lunch Bowl\n.*'
+    index: 1
+- takeScreenshot: "31-diary"

@@ -17,4 +17,4 @@ final foodLogDayProvider = FutureProvider.autoDispose
             lifetime: request.lifetime,
             cancelToken: token,
           );
-    });
+    }, retry: (_, _) => null);

@@ -16,6 +16,7 @@ import 'package:mealio/features/auth/domain/auth_failure.dart';
 import 'package:mealio/features/auth/presentation/google_sign_in.dart';
 
 import 'helpers/auth_test_fakes.dart';
+import 'helpers/empty_dashboard.dart';
 import 'helpers/locale_test_fakes.dart';
 
 const _staging = 'https://backend-staging-362e.up.railway.app';
@@ -246,6 +247,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...emptyDashboard,
           authRepositoryProvider.overrideWithValue(repository()),
           // Keep the email contract tests independent of provider discovery.
           googleClientIdProvider.overrideWith((ref) async => null),

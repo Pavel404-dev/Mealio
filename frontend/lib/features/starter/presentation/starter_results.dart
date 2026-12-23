@@ -6,6 +6,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../domain/starter_recipe.dart';
+import 'recipe_shelf.dart';
 import 'starter_art.dart';
 import 'starter_labels.dart';
 import 'starter_widgets.dart';
@@ -55,63 +56,69 @@ class StarterResults extends ConsumerWidget {
                     ),
                   ),
                   Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(19, 8, 19, 24),
-                      itemCount: recipes.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 8),
-                              Text(
-                                selected.isEmpty
-                                    ? l.starterCollection
-                                    : l.starterIdeas,
-                                style: starterType(32, weight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 9),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  if (selected.isNotEmpty)
-                                    for (final item in selected.take(3))
-                                      SizedBox.square(
-                                        dimension: 33,
-                                        child: StarterArt.product(item),
-                                      ),
-                                  if (selected.length > 3)
+                    child: selected.isEmpty
+                        ? const RecipeShelf()
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(19, 8, 19, 24),
+                            itemCount: recipes.length + 1,
+                            itemBuilder: (context, index) {
+                              if (index == 0) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SizedBox(height: 8),
                                     Text(
-                                      '+${selected.length - 3}',
-                                      style: starterType(14, color: softInk),
+                                      l.starterIdeas,
+                                      style: starterType(
+                                        32,
+                                        weight: FontWeight.w800,
+                                      ),
                                     ),
-                                  Text(
-                                    l.starterMatches(recipes.length),
-                                    style: starterType(
-                                      15,
-                                      color: softInk,
-                                      weight: FontWeight.w500,
+                                    const SizedBox(height: 9),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        for (final item in selected.take(3))
+                                          SizedBox.square(
+                                            dimension: 33,
+                                            child: StarterArt.product(item),
+                                          ),
+                                        if (selected.length > 3)
+                                          Text(
+                                            '+${selected.length - 3}',
+                                            style: starterType(
+                                              14,
+                                              color: softInk,
+                                            ),
+                                          ),
+                                        Text(
+                                          l.starterMatches(recipes.length),
+                                          style: starterType(
+                                            15,
+                                            color: softInk,
+                                            weight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 19),
-                            ],
-                          );
-                        }
-                        final recipe = recipes[index - 1];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 15),
-                          child: _Suggestion(
-                            recipe: recipe,
-                            selected: selected,
-                            featured: index == 1,
+                                    const SizedBox(height: 19),
+                                  ],
+                                );
+                              }
+                              final recipe = recipes[index - 1];
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 15),
+                                child: _Suggestion(
+                                  recipe: recipe,
+                                  selected: selected,
+                                  featured: index == 1,
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
                   ),
                 ],
               ),

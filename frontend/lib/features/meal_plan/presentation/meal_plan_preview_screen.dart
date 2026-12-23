@@ -24,7 +24,9 @@ const _maxPreviewDays = 5;
 const _dateRangeButtonId = 'meal-plan-preview-date-range';
 
 class MealPlanPreviewScreen extends ConsumerWidget {
-  const MealPlanPreviewScreen({super.key});
+  const MealPlanPreviewScreen({super.key, this.initialDate});
+
+  final DateTime? initialDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,12 +35,17 @@ class MealPlanPreviewScreen extends ConsumerWidget {
     if (auth.isLoading || auth.asData?.value.isAuthenticated != true) {
       return const SizedBox.shrink();
     }
-    return _PreviewForm(key: ValueKey(storage.sessionLifetime));
+    return _PreviewForm(
+      key: ValueKey(storage.sessionLifetime),
+      initialDate: initialDate,
+    );
   }
 }
 
 class _PreviewForm extends ConsumerStatefulWidget {
-  const _PreviewForm({super.key});
+  const _PreviewForm({super.key, this.initialDate});
+
+  final DateTime? initialDate;
 
   @override
   ConsumerState<_PreviewForm> createState() => _PreviewFormState();
@@ -47,7 +54,9 @@ class _PreviewForm extends ConsumerStatefulWidget {
 class _PreviewFormState extends ConsumerState<_PreviewForm> {
   final _days = <DateTime, _DayPreview>{};
   final _saveAttempts = <String, _SaveAttempt>{};
-  DateTime _date = DateUtils.dateOnly(DateTime.now());
+  late DateTime _date = DateUtils.dateOnly(
+    widget.initialDate ?? DateTime.now(),
+  );
   _RangePreview? _range;
   CancelToken? _saveToken;
   bool _generatingRange = false;
