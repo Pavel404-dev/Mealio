@@ -26,6 +26,10 @@ import '../../features/recipes/presentation/pantry_recipe_suggestions_screen.dar
 import '../../features/recipes/presentation/recipes_screen.dart';
 import '../../features/recipes/presentation/recipe_detail_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/starter/domain/starter_recipe.dart';
+import '../../features/starter/presentation/starter_detail.dart';
+import '../../features/starter/presentation/starter_picker.dart';
+import '../../features/starter/presentation/starter_results.dart';
 import 'auth_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -151,7 +155,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+      GoRoute(path: '/home', builder: (context, state) => const HomeLanding()),
+      GoRoute(
+        path: '/ideas',
+        pageBuilder: (_, state) => AuthPage(state, const StarterPicker()),
+      ),
+      GoRoute(
+        path: '/ideas/results',
+        redirect: (_, state) => state.extra is Set<Product> ? null : '/ideas',
+        pageBuilder: (_, state) => AuthPage(
+          state,
+          StarterResults(selected: state.extra as Set<Product>),
+        ),
+      ),
+      GoRoute(
+        path: '/ideas/cook/:recipe',
+        redirect: (_, state) => _starterRecipe(state) == null ? '/ideas' : null,
+        builder: (_, state) {
+          final recipe = _starterRecipe(state)!;
+          return StarterDetail(key: ValueKey(recipe), recipe: recipe);
+        },
+      ),
       GoRoute(
         path: '/food-log',
         builder: (context, state) => const FoodLogScreen(),
@@ -254,6 +278,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+StarterRecipe? _starterRecipe(GoRouterState state) => StarterRecipe.values
+    .where((dish) => dish.name == state.pathParameters['recipe'])
+    .firstOrNull;
 
 String? _authEmail(GoRouterState state) {
   final extra = state.extra;

@@ -20,7 +20,13 @@ enum MiloPose {
 
 /// Contains only the interactive illustration. Never forwards field contents.
 class MiloScene extends StatefulWidget {
-  const MiloScene({super.key, required this.pose, required this.top});
+  const MiloScene({
+    super.key,
+    required this.pose,
+    required this.top,
+    this.showBackdrop = true,
+  });
+  final bool showBackdrop;
   final MiloPose pose;
   final double top;
 
@@ -163,7 +169,7 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
   }
 
   void _animateSky() {
-    if (_active && _texture != null) {
+    if (widget.showBackdrop && _active && _texture != null) {
       _sky.repeat();
     } else {
       _sky.stop();
@@ -263,7 +269,9 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
       final size = constraints.biggest;
       final h = size.height - widget.top;
       final room = size.width / h;
-      final inset = 6 + 9 * ((h - 115) / 75).clamp(0.0, 1.0);
+      final inset = widget.showBackdrop
+          ? 6 + 9 * ((h - 115) / 75).clamp(0.0, 1.0)
+          : 0.0;
       final artHeight = math.min(h - inset, size.width * .93);
       final art = Size(artHeight * 1.25, artHeight);
       final density = MediaQuery.devicePixelRatioOf(context);
@@ -285,14 +293,15 @@ class _MiloSceneState extends State<MiloScene> with TickerProviderStateMixin {
       return Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          Positioned.fill(
-            child: RepaintBoundary(child: CustomPaint(painter: _Sky(_sky))),
-          ),
-          if (h > 113 && room > 1.13) ...[
+          if (widget.showBackdrop)
+            Positioned.fill(
+              child: RepaintBoundary(child: CustomPaint(painter: _Sky(_sky))),
+            ),
+          if (widget.showBackdrop && h > 113 && room > 1.13) ...[
             _fruit('strawberry', -.81, .625, h * .135, -.38, h),
             _fruit('citrus', .82, .265, h * .151, .32, h),
           ],
-          if (h > 113 && room <= 1.13) ...[
+          if (widget.showBackdrop && h > 113 && room <= 1.13) ...[
             _fruit('citrus', -.9, .145, h * .12, -.46, h),
             _fruit('blueberries', .9, .605, h * .12, .32, h),
           ],

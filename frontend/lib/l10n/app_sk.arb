@@ -1814,5 +1814,197 @@
   "foodLogIngredientAlreadyAdded": "Už je v jedle",
   "@foodLogIngredientAlreadyAdded": {
     "description": "foodLogIngredientAlreadyAdded"
-  }
+  },
+  "starterTitle": "Čo máš doma?",
+  "starterHint": "Vyber 2–3 suroviny a nájdem ti recept.",
+  "starterCard": "Nájdi recept z toho, čo máš",
+  "starterSkip": "Preskočiť",
+  "starterBrowse": "Všetky recepty",
+  "starterFind": "Zobraziť {count, plural, one {1 recept} few {{count} recepty} other {{count} receptov}}",
+  "@starterFind": {
+    "description": "starterFind",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSelected": "Vybraté {count}",
+  "@starterSelected": {
+    "description": "starterSelected",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterReset": "Zrušiť výber",
+  "starterAll": "Všetko",
+  "starterProduce": "Zelenina",
+  "starterFruit": "Ovocie",
+  "starterProtein": "Bielkoviny",
+  "starterGrains": "Obilniny a chlieb",
+  "starterIdeas": "Tipy pre teba",
+  "starterCollection": "Jednoduché recepty",
+  "starterMatches": "{count, plural, one {1 recept} few {{count} recepty} other {{count} receptov}}",
+  "@starterMatches": {
+    "description": "starterMatches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterTime": "{count} min",
+  "@starterTime": {
+    "description": "starterTime",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterCoreReady": "Všetky hlavné suroviny sú vybraté",
+  "starterAlso": "Ešte treba",
+  "starterCook": "Variť krok za krokom",
+  "starterLess": "Ubrať porciu",
+  "starterMore": "Pridať porciu",
+  "starterHow": "Postup",
+  "starterStep": "Krok {step} z {total}",
+  "@starterStep": {
+    "description": "starterStep",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "starterNext": "Ďalej",
+  "starterFinish": "Hotovo",
+  "starterEnjoy": "Dobrú chuť!",
+  "starterHome": "Domov",
+  "starterGrams": "{count} g",
+  "@starterGrams": {
+    "description": "starterGrams",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterMl": "{count} ml",
+  "@starterMl": {
+    "description": "starterMl",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSlices": "{count, plural, one {1 krajec} few {{count} krajce} other {{count} krajcov}}",
+  "@starterSlices": {
+    "description": "starterSlices",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterPieces": "{count} ks",
+  "@starterPieces": {
+    "description": "starterPieces",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemEggs": "Vajcia",
+  "itemTomato": "Paradajky",
+  "itemBread": "Chlieb",
+  "itemAvocado": "Avokádo",
+  "itemChicken": "Kuracie mäso",
+  "itemCucumber": "Uhorka",
+  "itemOats": "Ovsené vločky",
+  "itemBanana": "Banány",
+  "itemYogurt": "Jogurt",
+  "itemRice": "Ryža",
+  "itemPasta": "Cestoviny",
+  "itemBerries": "Bobule",
+  "itemBroccoli": "Brokolica",
+  "itemSalmon": "Losos",
+  "itemChickpeas": "Cícer",
+  "itemApple": "Jablká",
+  "itemHummus": "Hummus",
+  "itemCarrot": "Mrkva",
+  "itemBuckwheat": "Pohánka",
+  "itemTofu": "Tofu",
+  "itemGranola": "Granola",
+  "itemEdamame": "Edamame",
+  "itemMango": "Mango",
+  "itemChia": "Chia semienka",
+  "itemOil": "Olivový olej",
+  "itemWater": "Voda",
+  "starterCookedChickpeas": "Uvarený cícer",
+  "starterChickenFillet": "Kuracie prsia",
+  "starterDryRice": "Biela ryža v suchom stave",
+  "starterDryBuckwheat": "Suchá pohánka",
+  "starterDryPasta": "Suché cestoviny",
+  "starterShelledEdamame": "Lúpané edamame",
+  "starterSalmonFillet": "Filet z lososa",
+  "dishToast": "Hrianky s avokádom a vajíčkom",
+  "dishToastOne": "V menšom hrnci priveď vodu do mierneho varu. Každé vajce rozbi do samostatnej šálky.",
+  "dishToastTwo": "Vajcia opatrne vlej do vody. Var 5–7 minút, kým bielky aj žĺtky nestuhnú. Vyber ich dierovanou lyžicou.",
+  "dishToastThree": "Opeč chlieb. Dužinu avokáda roztlač vidličkou, natri na hrianky a na každú polož vajce.",
+  "dishOatmeal": "Ovsená kaša s banánom a ovocím",
+  "dishOatmealOne": "V menšom hrnci zohrej vodu do varu. Prisyp vločky, premiešaj a stíš plameň.",
+  "dishOatmealTwo": "Var 5–7 minút a miešaj, kým kaša nezhustne. Banán nakrájaj na kolieska a opláchni čerstvé ovocie.",
+  "dishOatmealThree": "Odstav kašu a nechaj ju minútu postáť. Prelož do misky a navrch daj banán a ovocie.",
+  "dishRiceBowl": "Ryža s kuracím mäsom a zeleninou",
+  "dishRiceBowlOne": "Ryžu prepláchni, zalej vodou a priveď do varu. Prikrytú var na miernom ohni 15–18 minút domäkka.",
+  "dishRiceBowlTwo": "Uhorku a paradajky umy a nakrájaj na kocky. Na inej doske nakrájaj kuracie mäso na tenké pásiky.",
+  "dishRiceBowlThree": "Mäso opekaj na oleji 8–10 minút. Otáčaj ho, kým vnútri nedosiahne 74 °C. Podávaj s ryžou a zeleninou.",
+  "dishChickpeaSalad": "Cícerový šalát s avokádom",
+  "dishChickpeaSaladOne": "Uvarený cícer opláchni a nechaj odkvapkať. Umy paradajky a uhorku.",
+  "dishChickpeaSaladTwo": "Paradajky a uhorku nakrájaj na kocky. Lyžicou vyber dužinu avokáda a nakrájaj na plátky.",
+  "dishChickpeaSaladThree": "Zeleninu a cícer premiešaj s olivovým olejom. Navrch polož avokádo a ihneď podávaj.",
+  "dishPastaDish": "Cestoviny s paradajkami a cícerom",
+  "dishPastaDishOne": "Uvar cestoviny podľa návodu na obale. Pred scedením si odlož trochu vody na omáčku.",
+  "dishPastaDishTwo": "Medzitým umy a nakrájaj paradajky. Na olivovom oleji ich dus 7–8 minút na strednom ohni a roztláčaj vidličkou.",
+  "dishPastaDishThree": "Pridaj scedený cícer, cestoviny a trochu vody z varenia. Miešaj ešte 2 minúty, aby sa cestoviny obalili omáčkou.",
+  "dishYogurtBowl": "Jogurt s ovocím a granolou",
+  "dishYogurtBowlOne": "Čerstvé ovocie opláchni a osuš. Väčšie kúsky pokrájaj.",
+  "dishYogurtBowlTwo": "Jogurt daj do misky. Roztlač v ňom pár kúskov ovocia a zľahka premiešaj.",
+  "dishYogurtBowlThree": "Navrch poukladaj zvyšné ovocie. Granolu pridaj až tesne pred podávaním, aby zostala chrumkavá.",
+  "dishGreens": "Pohánka s kuracím mäsom a brokolicou",
+  "dishGreensOne": "Pohánku prepláchni, zalej vodou a priveď do varu. Prikrytú var na miernom ohni 15–18 minút domäkka.",
+  "dishGreensTwo": "Brokolicu opláchni a rozdeľ na malé ružičky. Mäso nakrájaj na samostatnej doske na pásiky. Opekaj na oleji 8–10 minút, kým vnútri nedosiahne 74 °C.",
+  "dishGreensThree": "Pridaj brokolicu a trochu vody. Prikry a nechaj dusiť 5 minút. Podávaj s pohánkou.",
+  "dishHummusToast": "Hrianky s hummusom a zeleninou",
+  "dishHummusToastOne": "Chlieb opeč z oboch strán na suchej panvici alebo v hriankovači.",
+  "dishHummusToastTwo": "Zeleninu umy. Uhorku nakrájaj na tenké pásiky a paradajky na menšie mesiačiky.",
+  "dishHummusToastThree": "Na hrianky natri hummus, poukladaj naň pásiky uhorky a pridaj paradajky.",
+  "dishSoup": "Paradajková polievka s cícerom",
+  "dishSoupOne": "Zeleninu umy, mrkvu a paradajky nakrájaj nadrobno. Mrkvu opekaj v hrnci na oleji 4 minúty.",
+  "dishSoupTwo": "Pridaj paradajky. Keď pustia šťavu, prilej vodu a priveď do varu.",
+  "dishSoupThree": "Pridaj scedený cícer. Var 12–15 minút, kým mrkva nezmäkne. Časť cíceru roztlač na zahustenie polievky.",
+  "dishSalmonBowl": "Miska s lososom a edamame",
+  "dishSalmonBowlOne": "Ryžu prepláchni, zalej vodou a priveď do varu. Var prikrytú 15–18 minút na miernom ohni domäkka. Edamame uvar zvlášť podľa návodu na obale.",
+  "dishSalmonBowlTwo": "Mrkvu a uhorku umy a škrabkou nakrájaj na tenké pásiky. Lososa osuš papierovou utierkou.",
+  "dishSalmonBowlThree": "Lososa opekaj na oleji 4–5 minút z každej strany, kým v strede nedosiahne 63 °C. Podávaj s ryžou, zeleninou a edamame.",
+  "dishFruit": "Čerstvý ovocný šalát",
+  "dishFruitOne": "Jablko a čerstvé ovocie umy. Z jablka odstráň jadrovník a nakrájaj ho na tenké plátky.",
+  "dishFruitTwo": "Banán ošúp a nakrájaj na kolieska. Väčšie bobule rozpoľ.",
+  "dishFruitThree": "Jablko a banán poukladaj do misky. Pridaj zvyšné ovocie a hneď podávaj.",
+  "dishTofuBowl": "Chrumkavé tofu s brokolicou",
+  "dishTofuBowlOne": "Ryžu prepláchni, zalej vodou a priveď do varu. Prikrytú var na miernom ohni 15–18 minút domäkka.",
+  "dishTofuBowlTwo": "Umy zeleninu. Brokolicu rozdeľ na malé ružičky, mrkvu nakrájaj na pásiky. Tofu osuš a nakrájaj na kocky.",
+  "dishTofuBowlThree": "Tofu opekaj na oleji 6–8 minút dozlatista a odlož bokom. Zeleninu za stáleho miešania opekaj 5–6 minút. Podávaj s tofu a ryžou.",
+  "dishMangoBowl": "Jogurt s mangom a chia",
+  "dishMangoBowlOne": "Chia semienka dôkladne zamiešaj do jogurtu. Po 5 minútach znova premiešaj.",
+  "dishMangoBowlTwo": "Daj na ďalších 15 minút do chladničky. Medzitým umy mango aj ovocie. Mango ošúp a nakrájaj na kocky.",
+  "dishMangoBowlThree": "Keď semienka zmäknú, daj jogurt do misky. Navrch poukladaj mango a ostatné ovocie."
 }

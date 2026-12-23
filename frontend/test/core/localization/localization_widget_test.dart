@@ -325,7 +325,7 @@ void main() {
   }
 
   testWidgets(
-    'visible pantry error and snackbar retranslate after locale change',
+    'starter choices and visible pantry error survive locale changes',
     (tester) async {
       final pantry = _PantryRepository()..listFailure = true;
       final container = await pumpApp(
@@ -333,17 +333,15 @@ void main() {
         auth: FakeAuthRepository(restoreHandler: () async => testAuthUser),
         pantry: pantry,
       );
-      await tap(tester, 'ai-recipe-card');
+      await tap(tester, 'starter-card');
+      await tap(tester, 'starter-eggs');
       await changeLocale(tester, container, 'uk');
       final uk = await AppLocalizations.delegate.load(const Locale('uk'));
-      expect(find.text(uk.featureComingSoon(uk.aiRecipe)), findsOneWidget);
-      await tester.pump(const Duration(seconds: 5));
+      expect(find.text(uk.starterTitle), findsOneWidget);
+      expect(find.text(uk.itemEggs), findsOneWidget);
+      expect(find.text(uk.starterFind(1)), findsOneWidget);
+      container.read(appRouterProvider).pop();
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pantry-card')),
-        -150,
-        scrollable: find.byType(Scrollable),
-      );
       await tap(tester, 'pantry-card');
       expect(find.text(uk.pantryLoadError), findsOneWidget);
       await changeLocale(tester, container, 'sk');
@@ -536,6 +534,10 @@ void main() {
       await tap(tester, 'language-button');
       await tester.tap(find.byKey(const Key('language-option-sk')));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('pantry-card')),
+        180,
+      );
       expect(find.text('Zásoby'), findsOneWidget);
       expect(auth.restoreCalls, 1);
       expect(auth.logoutCalls, 0);

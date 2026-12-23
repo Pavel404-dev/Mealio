@@ -67,6 +67,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/tarelino/
+    - assets/starter/
   fonts:
     - family: Onest
       fonts:

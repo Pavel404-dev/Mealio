@@ -23,7 +23,7 @@ Explain skipped, blocked or inapplicable checks and the next action.
 builds a debug APK from the checked-out SHA with an API origin of
 `http://127.0.0.1:8120`. ADB forwards that emulator port to FastAPI on the
 runner. The job starts FastAPI with a fresh PostgreSQL database, synthetic
-accounts with saved recipes, and a deterministic meal-plan provider.
+accounts with and without saved recipes, and a deterministic meal-plan provider.
 
 Maestro drives the installed APK through login and Meal Plan. The calendar
 scenario generates lunch (82.5 kcal) and dinner (206.25 kcal) for different
@@ -44,6 +44,14 @@ verifies the actual totals (206.25 kcal, 38.75 g protein, 4.5 g fat and 0 g
 carbs). It restarts the app to check **In diary**, then opens the diary and
 verifies a single serving of dinner without lunch. Screenshots 15–18 show
 the plan before and after the tap, the reopened plan and the diary.
+
+The meal plan flows skip the first recipe picker. The final flow,
+`first-recipe`, signs in to an empty verified profile and selects eggs, bread
+and avocado. It checks the suggested toast, two servings, four slices of bread,
+all three cooking steps and the completion screen. After restarting it verifies
+Home and reopens the full collection without selecting any ingredients.
+Screenshots 19–26 cover this flow. The collection is local and does not create
+pantry entries, saved recipes or diary records.
 
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as

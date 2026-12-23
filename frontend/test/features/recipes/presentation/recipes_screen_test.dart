@@ -30,6 +30,7 @@ void main() {
     WidgetTester tester, {
     String code = 'en',
     bool settle = true,
+    bool selectRecipe = false,
   }) async {
     container = ProviderContainer(
       overrides: [
@@ -50,7 +51,7 @@ void main() {
           locale: Locale(code),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const RecipesScreen(),
+          home: RecipesScreen(selectRecipe: selectRecipe),
         ),
       ),
     );
@@ -76,7 +77,15 @@ void main() {
     response.complete([]);
     await tester.pumpAndSettle();
     expect(key('recipes-empty-state'), findsOneWidget);
+    expect(key('starter-card'), findsOneWidget);
     expect(repository.calls, hasLength(1));
+  });
+
+  testWidgets('the diary picker only accepts saved recipes', (tester) async {
+    repository.handler = (_) => [];
+    await pumpScreen(tester, selectRecipe: true);
+    expect(key('recipes-empty-state'), findsOneWidget);
+    expect(key('starter-card'), findsNothing);
   });
 
   testWidgets('shows saved servings and whole-recipe totals without dividing', (

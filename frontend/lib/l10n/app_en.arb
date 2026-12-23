@@ -1814,5 +1814,197 @@
   "foodLogIngredientAlreadyAdded": "Already in this meal",
   "@foodLogIngredientAlreadyAdded": {
     "description": "foodLogIngredientAlreadyAdded"
-  }
+  },
+  "starterTitle": "What’s at home?",
+  "starterHint": "Pick 2–3 ingredients and I’ll find a recipe.",
+  "starterCard": "Find a recipe with what you have",
+  "starterSkip": "Skip",
+  "starterBrowse": "See all recipes",
+  "starterFind": "Show {count, plural, one {1 recipe} other {{count} recipes}}",
+  "@starterFind": {
+    "description": "starterFind",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSelected": "{count} selected",
+  "@starterSelected": {
+    "description": "starterSelected",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterReset": "Clear",
+  "starterAll": "All",
+  "starterProduce": "Vegetables",
+  "starterFruit": "Fruit",
+  "starterProtein": "Protein",
+  "starterGrains": "Grains & bread",
+  "starterIdeas": "Made for your picks",
+  "starterCollection": "Simple recipes",
+  "starterMatches": "{count, plural, one {1 recipe} other {{count} recipes}}",
+  "@starterMatches": {
+    "description": "starterMatches",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterTime": "{count} min",
+  "@starterTime": {
+    "description": "starterTime",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterCoreReady": "All main ingredients selected",
+  "starterAlso": "Also needed",
+  "starterCook": "Start cooking",
+  "starterLess": "One fewer serving",
+  "starterMore": "One more serving",
+  "starterHow": "How to make it",
+  "starterStep": "Step {step} of {total}",
+  "@starterStep": {
+    "description": "starterStep",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "starterNext": "Next step",
+  "starterFinish": "Finish",
+  "starterEnjoy": "Enjoy your meal!",
+  "starterHome": "Home",
+  "starterGrams": "{count} g",
+  "@starterGrams": {
+    "description": "starterGrams",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterMl": "{count} ml",
+  "@starterMl": {
+    "description": "starterMl",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterSlices": "{count, plural, one {1 slice} other {{count} slices}}",
+  "@starterSlices": {
+    "description": "starterSlices",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "starterPieces": "{count}",
+  "@starterPieces": {
+    "description": "starterPieces",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemEggs": "Eggs",
+  "itemTomato": "Tomatoes",
+  "itemBread": "Bread",
+  "itemAvocado": "Avocado",
+  "itemChicken": "Chicken",
+  "itemCucumber": "Cucumber",
+  "itemOats": "Rolled oats",
+  "itemBanana": "Bananas",
+  "itemYogurt": "Yogurt",
+  "itemRice": "Rice",
+  "itemPasta": "Pasta",
+  "itemBerries": "Berries",
+  "itemBroccoli": "Broccoli",
+  "itemSalmon": "Salmon",
+  "itemChickpeas": "Chickpeas",
+  "itemApple": "Apples",
+  "itemHummus": "Hummus",
+  "itemCarrot": "Carrots",
+  "itemBuckwheat": "Buckwheat",
+  "itemTofu": "Tofu",
+  "itemGranola": "Granola",
+  "itemEdamame": "Edamame",
+  "itemMango": "Mango",
+  "itemChia": "Chia seeds",
+  "itemOil": "Olive oil",
+  "itemWater": "Water",
+  "starterCookedChickpeas": "Cooked chickpeas",
+  "starterChickenFillet": "Chicken breast",
+  "starterDryRice": "White rice, dry",
+  "starterDryBuckwheat": "Buckwheat, dry",
+  "starterDryPasta": "Pasta, dry",
+  "starterShelledEdamame": "Shelled edamame",
+  "starterSalmonFillet": "Salmon fillet",
+  "dishToast": "Avocado & egg toast",
+  "dishToastOne": "Bring a small pan of water to a gentle simmer. Crack each egg into a separate cup.",
+  "dishToastTwo": "Slide the eggs into the water. Cook for 5–7 minutes, until both whites and yolks are firm. Lift out with a slotted spoon.",
+  "dishToastThree": "Toast the bread. Mash the avocado with a fork, spread it on the toast and top each slice with an egg.",
+  "dishOatmeal": "Banana & berry oats",
+  "dishOatmealOne": "Bring the water to a boil in a small saucepan. Stir in the oats and turn the heat down.",
+  "dishOatmealTwo": "Cook for 5–7 minutes, stirring until creamy. Slice the banana and rinse the fresh berries.",
+  "dishOatmealThree": "Take the pan off the heat. Let the oats rest for a minute, then top with banana and berries.",
+  "dishRiceBowl": "Chicken & rice bowl",
+  "dishRiceBowlOne": "Rinse the rice and bring it to a boil with the water. Cover and simmer for 15–18 minutes until tender.",
+  "dishRiceBowlTwo": "Wash and dice the cucumber and tomatoes. On a separate board, cut the chicken into thin strips.",
+  "dishRiceBowlThree": "Cook the chicken in hot oil for 8–10 minutes, turning until the centre reaches 74 °C. Serve over rice with the vegetables.",
+  "dishChickpeaSalad": "Chickpea & avocado salad",
+  "dishChickpeaSaladOne": "Rinse and drain the cooked chickpeas. Wash the tomatoes and cucumber.",
+  "dishChickpeaSaladTwo": "Dice the tomatoes and cucumber. Scoop out the avocado and cut it into slices.",
+  "dishChickpeaSaladThree": "Toss the vegetables and chickpeas with olive oil. Lay the avocado on top and serve right away.",
+  "dishPastaDish": "Tomato & chickpea pasta",
+  "dishPastaDishOne": "Cook the pasta in boiling water according to the packet. Save a little cooking water before draining.",
+  "dishPastaDishTwo": "Meanwhile, wash and dice the tomatoes. Soften in olive oil over medium heat for 7–8 minutes, pressing with a fork.",
+  "dishPastaDishThree": "Add the drained chickpeas, pasta and a splash of the cooking water. Toss for 2 minutes to coat the pasta.",
+  "dishYogurtBowl": "Yogurt with berries & granola",
+  "dishYogurtBowlOne": "Rinse and dry the fresh berries. Slice any large ones.",
+  "dishYogurtBowlTwo": "Spoon the yogurt into a bowl. Mash a few berries into it and swirl gently.",
+  "dishYogurtBowlThree": "Top with the remaining berries. Add the granola just before eating to keep it crunchy.",
+  "dishGreens": "Chicken, broccoli & buckwheat",
+  "dishGreensOne": "Rinse the buckwheat. Add the water, bring to a boil and simmer, covered, for 15–18 minutes until tender.",
+  "dishGreensTwo": "Rinse the broccoli and cut into small florets. On another board, cut the chicken into strips. Sauté in oil for 8–10 minutes until the centre reaches 74 °C.",
+  "dishGreensThree": "Add the broccoli to the pan with a splash of water. Cover and steam for 5 minutes. Serve with the buckwheat.",
+  "dishHummusToast": "Hummus & veggie toast",
+  "dishHummusToastOne": "Toast the bread on both sides in a dry pan or toaster.",
+  "dishHummusToastTwo": "Wash the vegetables. Cut the cucumber into thin ribbons and the tomatoes into small wedges.",
+  "dishHummusToastThree": "Spread hummus on each toast. Fold the cucumber ribbons over it, then add the tomatoes.",
+  "dishSoup": "Tomato & chickpea soup",
+  "dishSoupOne": "Wash the vegetables. Finely dice the carrot and tomatoes. Cook the carrot in oil in a saucepan for 4 minutes.",
+  "dishSoupTwo": "Add the tomatoes. Cook until they release their juices, then pour in the water and bring to a boil.",
+  "dishSoupThree": "Stir in the drained chickpeas. Simmer for 12–15 minutes until the carrot is soft. Mash a few chickpeas to thicken the soup.",
+  "dishSalmonBowl": "Salmon & edamame bowl",
+  "dishSalmonBowlOne": "Rinse the rice, add the water and bring to a boil. Cover and simmer for 15–18 minutes until tender. Cook the edamame separately as directed on the packet.",
+  "dishSalmonBowlTwo": "Wash the carrot and cucumber. Use a peeler to cut them into ribbons. Pat the salmon dry with kitchen paper.",
+  "dishSalmonBowlThree": "Sear the salmon in oil for 4–5 minutes per side, until the centre reaches 63 °C. Serve on rice with the vegetables and edamame.",
+  "dishFruit": "Fresh fruit & berries",
+  "dishFruitOne": "Wash the apple and fresh berries. Remove the apple core and cut the apple into thin slices.",
+  "dishFruitTwo": "Peel and slice the banana. Halve any large berries.",
+  "dishFruitThree": "Arrange the apple and banana in a bowl. Add the berries and serve while the fruit is fresh.",
+  "dishTofuBowl": "Crispy tofu & broccoli",
+  "dishTofuBowlOne": "Rinse the rice. Add the water and bring to a boil. Cover and simmer for 15–18 minutes until tender.",
+  "dishTofuBowlTwo": "Wash the vegetables. Cut the broccoli into small florets and the carrot into thin strips. Pat the tofu dry and cut into cubes.",
+  "dishTofuBowlThree": "Fry the tofu in oil for 6–8 minutes until golden. Remove, stir-fry the vegetables for 5–6 minutes, then serve together over rice.",
+  "dishMangoBowl": "Mango chia yogurt",
+  "dishMangoBowlOne": "Mix the chia seeds thoroughly into the yogurt. Set aside for 5 minutes, then stir again.",
+  "dishMangoBowlTwo": "Chill for another 15 minutes. Meanwhile, wash the mango and berries. Peel and dice the mango.",
+  "dishMangoBowlThree": "Once the seeds have softened, spoon the yogurt into a bowl. Top with mango and berries."
 }

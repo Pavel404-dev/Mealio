@@ -1,0 +1,27 @@
+appId: com.mealio.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "welcome-login-button"
+    timeout: 30000
+- tapOn:
+    id: "welcome-login-button"
+- extendedWaitUntil:
+    visible:
+      id: "login-email-field"
+    timeout: 30000
+- tapOn:
+    id: "login-email-field"
+- inputText: "${EMAIL}"
+- tapOn:
+    id: "login-password-field"
+- inputText: "Mealio-Android-QA-123"
+- hideKeyboard
+- tapOn:
+    id: "login-button"
+- extendedWaitUntil:
+    visible:
+      id: "starter-skip"
+    timeout: 20000
