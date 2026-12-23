@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 enum MiloPose {
+  idle('idle'),
   welcome('apple'),
   wave('wave'),
   shy('shy'),

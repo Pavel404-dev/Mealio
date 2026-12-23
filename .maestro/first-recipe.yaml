@@ -61,7 +61,28 @@ name: First recipe from an empty verified account
     timeout: 30000
 - assertNotVisible:
     id: "starter-skip"
+- extendedWaitUntil:
+    visible:
+      id: "day-open-dish"
+    timeout: 20000
+- assertVisible: "(?s).*Meal ideas.*"
 - takeScreenshot: "25-returning"
+- tapOn:
+    id: "nav-add"
+- assertVisible:
+    id: "add-product"
+- takeScreenshot: "32-add"
+- back
+- tapOn:
+    id: "nav-more"
+- assertVisible: "(?s).*Shortcuts.*"
+- takeScreenshot: "33-more"
+- tapOn:
+    id: "nav-today"
+- scrollUntilVisible:
+    element:
+      id: "starter-card"
+    direction: DOWN
 - tapOn:
     id: "starter-card"
 - assertVisible: "(?s).*See all recipes.*"

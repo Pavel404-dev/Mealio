@@ -15,6 +15,7 @@ import 'package:mealio/features/auth/presentation/welcome_screen.dart';
 import 'package:mealio/features/starter/presentation/starter_visit.dart';
 
 import '../../helpers/auth_test_fakes.dart';
+import '../../helpers/empty_dashboard.dart';
 import '../../helpers/locale_test_fakes.dart';
 
 AuthUser profile(String name, {bool verified = true}) => AuthUser(
@@ -88,6 +89,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     container = ProviderContainer(
       overrides: [
+        ...emptyDashboard,
         authRepositoryProvider.overrideWithValue(auth),
         flutterSecureStorageProvider.overrideWithValue(visits),
         showWelcomeProvider.overrideWith((ref) async => false),

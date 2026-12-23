@@ -23,7 +23,14 @@ Map<String, String> _languages(BuildContext context) => {
 };
 
 class LanguageButton extends ConsumerStatefulWidget {
-  const LanguageButton({super.key});
+  const LanguageButton({
+    super.key,
+    this.compact = false,
+    this.showChevron = false,
+  });
+
+  final bool compact;
+  final bool showChevron;
 
   @override
   ConsumerState<LanguageButton> createState() => _LanguageButtonState();
@@ -78,7 +85,8 @@ class _LanguageButtonState extends ConsumerState<LanguageButton> {
     final code = Localizations.localeOf(context).languageCode;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final duration = reduce ? Duration.zero : const Duration(milliseconds: 210);
-    final compact = MediaQuery.textScalerOf(context).scale(13) > 18;
+    final compact =
+        widget.compact || MediaQuery.textScalerOf(context).scale(13) > 18;
     return TextFieldTapRegion(
       child: Semantics(
         value: _languages(context)[code],
@@ -104,7 +112,11 @@ class _LanguageButtonState extends ConsumerState<LanguageButton> {
                 customBorder: const StadiumBorder(),
                 splashFactory: reduce ? NoSplash.splashFactory : null,
                 child: SizedBox(
-                  width: compact ? 48 : 76,
+                  width: compact
+                      ? 48
+                      : widget.showChevron
+                      ? 82
+                      : 76,
                   height: 48,
                   child: ExcludeSemantics(
                     child: Row(
@@ -137,6 +149,16 @@ class _LanguageButtonState extends ConsumerState<LanguageButton> {
                               ),
                             ),
                           ),
+                          if (widget.showChevron)
+                            AnimatedRotation(
+                              duration: duration,
+                              turns: _open ? .5 : 0,
+                              child: const Icon(
+                                Icons.expand_more_rounded,
+                                size: 16,
+                                color: _ink,
+                              ),
+                            ),
                         ],
                       ],
                     ),

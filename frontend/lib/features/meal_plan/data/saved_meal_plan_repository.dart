@@ -68,8 +68,39 @@ class SavedMealPlanRepository {
   Future<List<SavedMealPlan>> list({
     required int lifetime,
     required CancelToken cancelToken,
+  }) => _plans(lifetime: lifetime, cancelToken: cancelToken);
+
+  /// The list API matches overlapping ranges, including open-ended plans.
+  /// Use the first matching *item* in server order, then load its log links.
+  Future<SavedMealPlan?> forDay({
+    required DateTime date,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) async {
+    final matches = await _plans(
+      date: date,
+      lifetime: lifetime,
+      cancelToken: cancelToken,
+    );
+    if (matches.isEmpty) return null;
+    return get(
+      includeFoodLog: true,
+      id: matches.first.id,
+      lifetime: lifetime,
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<List<SavedMealPlan>> _plans({
+    DateTime? date,
+    required int lifetime,
+    required CancelToken cancelToken,
   }) async {
     const limit = 50;
+    final day = date == null
+        ? null
+        : DateTime.utc(date.year, date.month, date.day);
+    final dayText = day?.toIso8601String().split('T').first;
     final plans = <String, SavedMealPlan>{};
     for (var offset = 0; ; offset += limit) {
       final page = await _request(
@@ -77,14 +108,23 @@ class SavedMealPlanRepository {
         cancelToken: cancelToken,
         send: () => _apiClient.get<Object?>(
           _v2Url,
-          queryParameters: {'limit': limit, 'offset': offset},
+          queryParameters: {
+            'limit': limit,
+            'offset': offset,
+            'from_date': ?dayText,
+            'to_date': ?dayText,
+          },
           sessionLifetime: lifetime,
           cancelToken: cancelToken,
         ),
         parse: (data) => _list(data).map(SavedMealPlan.fromJson).toList(),
       );
       for (final plan in page) {
-        plans[plan.id] = plan;
+        if (day == null) {
+          plans[plan.id] = plan;
+        } else if (plan.meals.any((meal) => meal.date == day)) {
+          return [plan];
+        }
       }
       if (page.length < limit) return List.unmodifiable(plans.values);
     }

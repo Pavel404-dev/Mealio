@@ -10,6 +10,7 @@ import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
 
 import '../../../helpers/auth_test_fakes.dart';
+import '../../../helpers/empty_dashboard.dart';
 
 void main() {
   for (final otp in [false, true]) {
@@ -70,7 +71,10 @@ void main() {
           );
           await t.pumpWidget(
             ProviderScope(
-              overrides: [authRepositoryProvider.overrideWithValue(repository)],
+              overrides: [
+                ...emptyDashboard,
+                authRepositoryProvider.overrideWithValue(repository),
+              ],
               child: const MealioApp(),
             ),
           );

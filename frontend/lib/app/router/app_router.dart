@@ -217,7 +217,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/meal-plan',
-        builder: (context, state) => const MealPlanPreviewScreen(),
+        builder: (context, state) => MealPlanPreviewScreen(
+          initialDate: state.extra is DateTime ? state.extra as DateTime : null,
+        ),
       ),
       GoRoute(
         path: '/meal-plan/saved',

@@ -2006,5 +2006,109 @@
   "dishMangoBowl": "Mango chia yogurt",
   "dishMangoBowlOne": "Mix the chia seeds thoroughly into the yogurt. Set aside for 5 minutes, then stir again.",
   "dishMangoBowlTwo": "Chill for another 15 minutes. Meanwhile, wash the mango and berries. Peel and dice the mango.",
-  "dishMangoBowlThree": "Once the seeds have softened, spoon the yogurt into a bowl. Top with mango and berries."
+  "dishMangoBowlThree": "Once the seeds have softened, spoon the yogurt into a bowl. Top with mango and berries.",
+  "dayToday": "Today",
+  "dayPlan": "Plan",
+  "dayAddEntry": "Add entry",
+  "dayDiary": "Diary",
+  "dayMore": "More",
+  "dayProfile": "Profile",
+  "dayMyPlan": "My plan",
+  "dayPickDay": "Choose a day",
+  "dayEaten": "Eaten",
+  "dayEnergyLeft": "Left",
+  "dayAboveGoal": "Over goal",
+  "dayEnergyGoal": "of {amount} kcal",
+  "@dayEnergyGoal": {
+    "description": "Daily calorie target",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayViewBalance": "Show what’s left for today",
+  "dayViewEaten": "Show what you’ve eaten today",
+  "dayProtein": "Protein",
+  "dayFat": "Fat",
+  "dayCarbs": "Carbs",
+  "dayGram": "g",
+  "dayKcal": "kcal",
+  "dayPlayMotion": "Resume animation",
+  "dayPauseMotion": "Pause animation",
+  "dayTodayPlan": "Today’s plan",
+  "dayComplete": "Every meal logged!",
+  "dayFullPlan": "Full plan",
+  "dayMakePlan": "Create a plan",
+  "dayNotifications": "Notifications",
+  "dayAddFav": "Add to favorites",
+  "dayRemoveFav": "Remove from favorites",
+  "dayFavorites": "Favorites",
+  "dayChooseAvatar": "Choose an avatar",
+  "daySearch": "Search Tarelino",
+  "dayIdeas": "Meal ideas",
+  "dayGoal": "Set a goal",
+  "dayAllRecipes": "All recipes",
+  "dayNoFavorites": "Tap the heart on a dish to save it here.",
+  "dayNoPlan": "No plan for this day yet",
+  "dayServings": "{amount} servings",
+  "@dayServings": {
+    "description": "Number of portions",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOneServing": "1 serving",
+  "dayThisDevice": "On this device",
+  "dayCaughtUp": "You’re all caught up",
+  "dayLogged": "Daily entries",
+  "dayNext": "Next meal",
+  "dayDetails": "Meal details",
+  "dayPortion": "Edit serving in diary",
+  "dayPlanNote": "Only logged meals count toward your intake.",
+  "dayUnknown": "Unavailable",
+  "dayProfileTip": "Set your daily goal",
+  "dayAvatarBlue": "Blueberry",
+  "dayAvatarBerry": "Strawberry",
+  "dayAvatarOrange": "Orange",
+  "dayAvatarMilo": "Milo",
+  "dayNothingFound": "No results",
+  "dayOpenPlan": "View plan",
+  "dayUsualTime": "Usual time",
+  "dayChooseFour": "Choose four shortcuts. To replace one, uncheck it first.",
+  "dayAsk": "What shall we find, {name}?",
+  "@dayAsk": {
+    "description": "Personalized search prompt on More",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAskShort": "What shall we find?",
+  "dayShortcuts": "Shortcuts",
+  "dayCustomize": "Customize",
+  "dayWhat": "What did you eat?",
+  "dayCollectionHint": "From your collection",
+  "dayByWeight": "By weight in grams",
+  "dayCombine": "Combine several ingredients",
+  "dayFromPlan": "Choose from plan",
+  "daySingle": "Day",
+  "dayWeek": "7 days",
+  "dayAverage": "Daily average",
+  "dayLoggedDays": "Days logged {amount} of 7",
+  "@dayLoggedDays": {
+    "description": "Number of days with diary entries out of seven",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMethod": "Only days with entries count towards the average. The dashed line marks your current daily goal.",
+  "dayNoLog": "No entries",
+  "dayNoWeek": "No entries for these seven days. Pick a date and add a meal.",
+  "dayMethodBasic": "Only days with entries count towards the average."
 }

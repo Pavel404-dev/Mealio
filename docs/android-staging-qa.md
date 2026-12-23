@@ -44,6 +44,9 @@ verifies the actual totals (206.25 kcal, 38.75 g protein, 4.5 g fat and 0 g
 carbs). It restarts the app to check **In diary**, then opens the diary and
 verifies a single serving of dinner without lunch. Screenshots 15–18 show
 the plan before and after the tap, the reopened plan and the diary.
+Screenshots 27–31 cover Today with the same saved plan, the remaining energy,
+the Plan tab, logging lunch directly from Today, and a diary with both meals
+(288.75 kcal). The loopback fixture is the only source of those numbers.
 
 The meal plan flows skip the first recipe picker. The final flow,
 `first-recipe`, signs in to an empty verified profile and selects eggs, bread
@@ -54,6 +57,9 @@ collection without selecting any ingredients. Compare the three `26-filter-*`
 screenshots for a consistent header, filter row and first tile position.
 Screenshots 19–26 cover this flow. The collection is local and does not create
 pantry entries, saved recipes or diary records.
+Screenshots 32 and 33 show Add and More on this empty account. The profile
+avatar, favorites and preferred meal times are local to the account on the
+device. Scheduled times do not set alarms or change diary timestamps.
 
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as
