@@ -56,8 +56,13 @@ name: First recipe from an empty verified account
     direction: DOWN
 - tapOn:
     id: "timer-pause"
-- assertVisible:
-    id: "timer-resume"
+# Android keeps the same resource ID when Flutter updates the button in
+# place. Check the current accessible action through both state changes.
+- assertVisible: "Resume timer"
+- tapOn: "Resume timer"
+- assertVisible: "Pause timer"
+- tapOn: "Pause timer"
+- assertVisible: "Resume timer"
 - takeScreenshot: "34-cooking-timer"
 - tapOn:
     id: "cook-action"
