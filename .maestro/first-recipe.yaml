@@ -100,6 +100,23 @@ name: First recipe from an empty verified account
 - assertVisible: "(?s).*Shortcuts.*"
 - takeScreenshot: "33-more"
 - tapOn:
+    id: "shortcut-pantry"
+- extendedWaitUntil:
+    visible: "(?s).*Your pantry is empty.*"
+    timeout: 15000
+- takeScreenshot: "36-empty-pantry"
+- tapOn: "Cook from Pantry"
+- extendedWaitUntil:
+    visible: "(?s).*No suitable saved recipes yet.*"
+    timeout: 15000
+- assertVisible:
+    id: "starter-card"
+- takeScreenshot: "37-empty-suggestions"
+- back
+- back
+- assertVisible:
+    id: "shortcut-pantry"
+- tapOn:
     id: "nav-today"
 - scrollUntilVisible:
     element:

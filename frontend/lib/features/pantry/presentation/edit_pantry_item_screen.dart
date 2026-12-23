@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
+import '../../home/presentation/collection_page.dart';
 import '../data/pantry_repository.dart';
 import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
 import '../domain/pantry_quantity.dart';
+import 'ingredient_art.dart';
+import 'pantry_catalog.dart';
 import 'pantry_providers.dart';
 
 class EditPantryItemScreen extends ConsumerStatefulWidget {
@@ -121,6 +123,7 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
             key: const Key('edit-pantry-delete-confirm-dialog'),
+            scrollable: true,
             title: Text(context.l10n.deletePantryTitle),
             content: Text(
               context.l10n.deletePantryConfirmation(
@@ -199,18 +202,18 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
   }
 
   void _returnToPantry() {
-    context.go('/pantry');
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/pantry');
+    }
   }
 
   void _cancel() {
     if (_isInteractionLocked) {
       return;
     }
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/pantry');
-    }
+    _returnToPantry();
   }
 
   bool get _isInteractionLocked => _isMutating || _isDeleteConfirmationOpen;
@@ -221,10 +224,12 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
       canPop: !_isInteractionLocked,
       child: Scaffold(
         key: const Key('edit-pantry-item-screen'),
-        appBar: AppBar(
-          title: Text(context.l10n.editIngredient),
+        appBar: collectionBar(
+          context,
+          context.l10n.editIngredient,
           leading: IconButton(
             key: const Key('edit-pantry-back-button'),
+            tooltip: context.l10n.back,
             onPressed: _isInteractionLocked ? null : _cancel,
             icon: const Icon(Icons.arrow_back_rounded),
           ),
@@ -233,18 +238,12 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
           child: LocalizedForm(
             key: _formKey,
             child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
-                Card(
+                IngredientCard(
+                  widget.pantryItem.ingredient,
                   key: const Key('edit-pantry-ingredient'),
-                  color: AppColors.cream,
-                  child: ListTile(
-                    leading: const Icon(Icons.kitchen_outlined),
-                    title: Text(widget.pantryItem.ingredient.name),
-                    subtitle: widget.pantryItem.ingredient.category == null
-                        ? null
-                        : Text(widget.pantryItem.ingredient.category!),
-                  ),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -277,7 +276,7 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
                   label: Text(
                     _expiresAt == null
                         ? context.l10n.expiryOptional
-                        : _formatDate(_expiresAt!),
+                        : formatStockDate(_expiresAt!),
                   ),
                 ),
                 if (_expiresAt != null)
@@ -332,13 +331,6 @@ String _formatQuantityInput(double quantity) {
   return value.contains('.')
       ? value.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')
       : value;
-}
-
-String _formatDate(DateTime date) {
-  final utcDate = date.toUtc();
-  return '${utcDate.year.toString().padLeft(4, '0')}-'
-      '${utcDate.month.toString().padLeft(2, '0')}-'
-      '${utcDate.day.toString().padLeft(2, '0')}';
 }
 
 DateTime _calendarDate(DateTime date) {

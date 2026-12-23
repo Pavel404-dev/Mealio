@@ -9,6 +9,7 @@ import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../home/presentation/collection_page.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/nutrition_profile.dart';
 import '../domain/nutrition_preferences.dart';
@@ -128,8 +129,9 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
         },
         child: Scaffold(
           key: const Key('nutrition-setup-screen'),
-          appBar: AppBar(
-            title: Text(l10n.nutritionSetup),
+          appBar: collectionBar(
+            context,
+            l10n.nutritionSetup,
             leading: IconButton(
               key: const Key('nutrition-back'),
               tooltip: l10n.back,

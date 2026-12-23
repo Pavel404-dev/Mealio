@@ -81,62 +81,69 @@ class DayShortcuts extends StatelessWidget {
   Widget _tile(BuildContext context, DayShortcut item) {
     final tint = item.art.$2;
     final count = preferences.favorites.length;
-    return PressFeedback(
-      child: Material(
-        color: tint,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('shortcut-${item.name}'),
-          onTap: () => onTap(item),
-          child: Ink(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0x66ffffff), Color(0x00ffffff)],
-              ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -12,
-                  bottom: -36,
-                  child: Container(
-                    height: 123,
-                    width: 123,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0x2effffff),
-                      border: Border.all(color: const Color(0x72ffffff)),
-                    ),
-                  ),
+    return Semantics(
+      identifier: 'shortcut-${item.name}',
+      child: PressFeedback(
+        child: Material(
+          color: tint,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('shortcut-${item.name}'),
+            onTap: () => onTap(item),
+            child: Ink(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0x66ffffff), Color(0x00ffffff)],
                 ),
-                Positioned(right: 4, bottom: 0, child: ToolArt(item, size: 82)),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 123),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 9, 71),
-                    child: Text(
-                      item.label(context),
-                      style: dayType(
-                        17.5,
-                        weight: FontWeight.w700,
-                        height: 1.13,
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -12,
+                    bottom: -36,
+                    child: Container(
+                      height: 123,
+                      width: 123,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0x2effffff),
+                        border: Border.all(color: const Color(0x72ffffff)),
                       ),
                     ),
                   ),
-                ),
-                if (item == DayShortcut.favorites && count > 0)
                   Positioned(
-                    left: 14,
-                    bottom: 14,
-                    child: Text(
-                      '$count',
-                      style: dayType(16, color: const Color(0xff8a283c)),
+                    right: 4,
+                    bottom: 0,
+                    child: ToolArt(item, size: 82),
+                  ),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 123),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 9, 71),
+                      child: Text(
+                        item.label(context),
+                        style: dayType(
+                          17.5,
+                          weight: FontWeight.w700,
+                          height: 1.13,
+                        ),
+                      ),
                     ),
                   ),
-              ],
+                  if (item == DayShortcut.favorites && count > 0)
+                    Positioned(
+                      left: 14,
+                      bottom: 14,
+                      child: Text(
+                        '$count',
+                        style: dayType(16, color: const Color(0xff8a283c)),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

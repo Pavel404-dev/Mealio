@@ -7,6 +7,10 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_shortcuts.dart';
+import '../../home/presentation/day_style.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../food_log/presentation/food_log_day_provider.dart';
 import '../../recipes/data/recipe_repository.dart';
@@ -90,14 +94,13 @@ class SavedMealPlansScreen extends ConsumerWidget {
             ? 'saved-meal-plans-screen'
             : 'saved-meal-plan-screen',
       ),
-      appBar: AppBar(
-        title: Text(
-          forShopping
-              ? l10n.shoppingList
-              : id == null
-              ? l10n.mealPlanSavedPlans
-              : l10n.mealPlanSavedPlan,
-        ),
+      appBar: collectionBar(
+        context,
+        forShopping
+            ? l10n.shoppingList
+            : id == null
+            ? l10n.mealPlanSavedPlans
+            : l10n.mealPlanSavedPlan,
         actions: [
           if (id != null)
             Semantics(
@@ -140,15 +143,15 @@ class SavedMealPlansScreen extends ConsumerWidget {
       onRetry: () => ref.invalidate(request),
       content: (plans) {
         if (plans.isEmpty) {
-          if (!forShopping) return Text(context.l10n.mealPlanSavedEmpty);
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(context.l10n.shoppingListNoPlans),
-                const SizedBox(height: 12),
-                FilledButton(
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              CollectionEmpty(
+                art: forShopping ? DayShortcut.shopping : DayShortcut.plans,
+                title: forShopping
+                    ? context.l10n.shoppingListNoPlans
+                    : context.l10n.mealPlanSavedEmpty,
+                action: FilledButton(
                   onPressed: () async {
                     await context.push('/meal-plan');
                     if (context.mounted &&
@@ -160,8 +163,8 @@ class SavedMealPlansScreen extends ConsumerWidget {
                   },
                   child: Text(context.l10n.shoppingListCreatePlan),
                 ),
-              ],
-            ),
+              ),
+            ],
           );
         }
         return ListView.builder(
@@ -171,15 +174,31 @@ class SavedMealPlansScreen extends ConsumerWidget {
             if (forShopping && index == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(context.l10n.shoppingListChoosePlan),
+                child: Row(
+                  children: [
+                    const ToolArt(DayShortcut.shopping, size: 56),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        context.l10n.shoppingListChoosePlan,
+                        style: dayType(18),
+                      ),
+                    ),
+                  ],
+                ),
               );
             }
             final plan = plans[index - (forShopping ? 1 : 0)];
             return Semantics(
               identifier: 'saved-meal-plan-item-${plan.id}',
               child: Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
-                  title: Text(plan.title),
+                  title: Text(
+                    plan.title,
+                    style: dayType(17, weight: FontWeight.w700),
+                  ),
                   subtitle: Text(_dateRange(context, plan)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push(

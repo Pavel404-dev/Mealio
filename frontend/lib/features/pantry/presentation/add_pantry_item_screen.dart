@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../home/presentation/collection_page.dart';
 import '../data/pantry_repository.dart';
 import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
 import '../domain/pantry_quantity.dart';
+import 'ingredient_art.dart';
+import 'pantry_catalog.dart';
 import 'pantry_providers.dart';
 
 class AddPantryItemScreen extends ConsumerStatefulWidget {
@@ -31,6 +33,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
 
   Timer? _debounceTimer;
   List<Ingredient> _ingredients = const [];
+  List<Ingredient> _initial = const [];
   Ingredient? _selectedIngredient;
   DateTime? _expiresAt;
   PantryFailure? _searchFailure;
@@ -64,6 +67,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       return;
     }
     _normalizedInputQuery = query;
+    _selectedIngredient = null;
     _debounceTimer?.cancel();
     _searchGeneration++;
     _lastRequestedQuery = null;
@@ -99,7 +103,19 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
         return;
       }
       setState(() {
-        _ingredients = ingredients;
+        if (normalizedQuery.isEmpty) _initial = ingredients;
+        // Supplement a successful server lookup with localized aliases of
+        // actual catalogue IDs already returned to this screen.
+        final words = stockWords(normalizedQuery);
+        final returned = ingredients.map((i) => i.id).toSet();
+        _ingredients = [
+          ...ingredients,
+          if (words.isNotEmpty)
+            for (final item in _initial)
+              if (!returned.contains(item.id) &&
+                  words.every(ingredientSearchText(item).contains))
+                item,
+        ];
         _isSearching = false;
       });
     } on PantryFailure catch (failure) {
@@ -122,6 +138,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
   }
 
   void _selectIngredient(Ingredient ingredient) {
+    FocusScope.of(context).unfocus();
     setState(() {
       _selectedIngredient = ingredient;
       _showIngredientError = false;
@@ -182,7 +199,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       }
       ref.invalidate(pantryItemsProvider);
       if (context.canPop()) {
-        context.pop();
+        context.pop(true);
       } else {
         context.go('/pantry');
       }
@@ -222,10 +239,12 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       canPop: !_isSubmitting,
       child: Scaffold(
         key: const Key('add-pantry-item-screen'),
-        appBar: AppBar(
-          title: Text(context.l10n.addIngredient),
+        appBar: collectionBar(
+          context,
+          context.l10n.addIngredient,
           leading: IconButton(
             key: const Key('add-pantry-back-button'),
+            tooltip: context.l10n.back,
             onPressed: _isSubmitting ? null : _cancel,
             icon: const Icon(Icons.arrow_back_rounded),
           ),
@@ -234,6 +253,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
           child: LocalizedForm(
             key: _formKey,
             child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
                 TextField(
@@ -248,16 +268,15 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (_selectedIngredient != null)
-                  Card(
+                  IngredientCard(
+                    _selectedIngredient!,
                     key: const Key('selected-ingredient'),
-                    color: AppColors.cream,
-                    child: ListTile(
-                      leading: const Icon(Icons.check_circle_outline),
-                      title: Text(_selectedIngredient!.name),
-                      subtitle: _selectedIngredient!.category == null
-                          ? null
-                          : Text(_selectedIngredient!.category!),
-                    ),
+                    onClear: _isSubmitting
+                        ? null
+                        : () => setState(() {
+                            _selectedIngredient = null;
+                            _submitFailure = null;
+                          }),
                   ),
                 if (_showIngredientError)
                   Padding(
@@ -270,7 +289,8 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                       ),
                     ),
                   ),
-                SizedBox(height: 240, child: _buildIngredientResults()),
+                if (_selectedIngredient == null)
+                  SizedBox(height: 240, child: _buildIngredientResults()),
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('pantry-quantity-field'),
@@ -302,7 +322,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
                   label: Text(
                     _expiresAt == null
                         ? context.l10n.expiryOptional
-                        : _formatDate(_expiresAt!),
+                        : formatStockDate(_expiresAt!),
                   ),
                 ),
                 if (_expiresAt != null)
@@ -356,7 +376,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
     }
     final failure = _searchFailure;
     if (failure != null) {
-      return Center(
+      return SingleChildScrollView(
         key: const Key('ingredient-search-error'),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -379,7 +399,9 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
     if (_ingredients.isEmpty) {
       return Center(
         key: const Key('ingredient-search-empty'),
-        child: Text(context.l10n.noIngredients),
+        child: SingleChildScrollView(
+          child: Text(context.l10n.noIngredients, textAlign: TextAlign.center),
+        ),
       );
     }
     return ListView.builder(
@@ -389,7 +411,10 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
         final ingredient = _ingredients[index];
         return ListTile(
           key: Key('ingredient-result-${ingredient.id}'),
-          selected: ingredient == _selectedIngredient,
+          leading: ExcludeSemantics(
+            child: IngredientArt(ingredient.name, size: 45),
+          ),
+          trailing: const Icon(Icons.add_circle_outline_rounded),
           title: Text(ingredient.name),
           subtitle: ingredient.category == null
               ? null
@@ -399,9 +424,4 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       },
     );
   }
-}
-
-String _formatDate(DateTime date) {
-  String twoDigits(int value) => value.toString().padLeft(2, '0');
-  return '${date.year}-${twoDigits(date.month)}-${twoDigits(date.day)}';
 }

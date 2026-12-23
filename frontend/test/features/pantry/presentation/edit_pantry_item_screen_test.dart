@@ -482,6 +482,10 @@ void main() {
       deleteHandler: (_) => delete.future,
     );
     await tester.pumpWidget(createScreen(repository));
+    // A coordinate tap through the modal can hit the barrier or a dialog
+    // action. Replay a save event captured before the rebuild instead.
+    final save = find.byKey(const Key('edit-pantry-save-button'));
+    final queuedSave = tester.widget<FilledButton>(save).onPressed!;
     await tapDelete(tester);
 
     expect(
@@ -492,10 +496,7 @@ void main() {
           .onPressed,
       isNull,
     );
-    await tester.tap(
-      find.byKey(const Key('edit-pantry-save-button')),
-      warnIfMissed: false,
-    );
+    queuedSave();
     await tester.pump();
     expect(repository.updateCalls, 0);
 
@@ -504,12 +505,10 @@ void main() {
     );
     await tester.pump();
     expect(repository.deleteCalls, 1);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
     expect(repository.updateCalls, 0);
 
-    await tester.tap(
-      find.byKey(const Key('edit-pantry-save-button')),
-      warnIfMissed: false,
-    );
+    queuedSave();
     await tester.pump();
     expect(repository.updateCalls, 0);
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -48,6 +49,83 @@ void main() {
     await tester.ensureVisible(submit);
     await tester.tap(submit);
   }
+
+  testWidgets(
+    'a translated alias selects the original catalogue ID and a new search clears it',
+    (tester) async {
+      String? sent;
+      final repository = _FakePantryRepository(
+        searchHandler: (query) async => query.isEmpty ? [rice] : [],
+        createHandler:
+            ({required ingredientId, required quantityG, expiresAt}) async {
+              sent = ingredientId;
+              throw PantryFailure.createBackend();
+            },
+      );
+      await tester.pumpWidget(createScreen(repository));
+      await tester.pumpAndSettle();
+      final query = find.byKey(const Key('ingredient-search-field'));
+      Future<void> type(String text) async {
+        await tester.enterText(query, text);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+      }
+
+      await type('ryza');
+      await tester.tap(find.byKey(Key('ingredient-result-${rice.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('selected-ingredient')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('pantry-quantity-field')),
+        '230',
+      );
+      await tapSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(sent, rice.id);
+      await type('pasta');
+      expect(find.byKey(const Key('selected-ingredient')), findsNothing);
+      expect(find.text('230'), findsOneWidget);
+      await tapSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(repository.createCalls, 1);
+      expect(
+        find.byKey(const Key('ingredient-validation-error')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('a large label fits beside the clear action on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repository = _FakePantryRepository(
+      searchHandler: (_) async => [oats],
+    );
+    await tester.pumpWidget(createScreen(repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('ingredient-result-${oats.id}')));
+    await tester.pumpAndSettle();
+
+    final name = find.descendant(
+      of: find.byKey(const Key('selected-ingredient')),
+      matching: find.text(oats.name),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(name);
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: oats.name.length),
+    );
+    expect(boxes.map((b) => b.top).toSet(), hasLength(1));
+    final clear = find.byKey(const Key('pantry-change-ingredient'));
+    expect(clear.hitTestable(), findsOneWidget);
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(find.byKey(Key('ingredient-result-${oats.id}')), findsOneWidget);
+  });
 
   testWidgets('loads initial ingredients and selects exactly one', (
     tester,

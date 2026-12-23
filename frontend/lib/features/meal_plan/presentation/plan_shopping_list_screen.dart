@@ -6,6 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_shortcuts.dart';
+import '../../home/presentation/day_style.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/saved_meal_plan_repository.dart';
@@ -59,8 +63,9 @@ class PlanShoppingListScreen extends ConsumerWidget {
     final l10n = context.l10n;
     return Scaffold(
       key: const Key('plan-shopping-list-screen'),
-      appBar: AppBar(
-        title: Text(l10n.shoppingList),
+      appBar: collectionBar(
+        context,
+        l10n.shoppingList,
         actions: [
           Semantics(
             identifier: 'shopping-list-open-plan',
@@ -164,9 +169,17 @@ class _ShoppingList extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  detail.plan.title,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                Row(
+                  children: [
+                    const ToolArt(DayShortcut.shopping, size: 58),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        detail.plan.title,
+                        style: dayType(22, weight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                 ),
                 if (detail.items.isEmpty) ...[
                   const SizedBox(height: 16),
@@ -192,6 +205,7 @@ class _ShoppingList extends StatelessWidget {
           ),
           PlanShoppingItem item => Card(
             key: Key('shopping-ingredient-${item.ingredientId}'),
+            margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -216,7 +230,7 @@ class _ShoppingList extends StatelessWidget {
                     l10n.shoppingListMissing(
                       formatRecipeNumber(context, item.missingGrams),
                     ),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: dayType(16, color: dayLeaf, weight: FontWeight.w700),
                   ),
                 ],
               ),

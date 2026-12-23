@@ -57,8 +57,8 @@ Screenshots 27–31 cover Today with the same saved plan, the remaining energy,
 the Plan tab, logging lunch directly from Today, and a diary with both meals
 (288.75 kcal). The loopback fixture is the only source of those numbers.
 
-The meal plan flows skip the first recipe picker. The final flow,
-`first-recipe`, signs in to an empty verified profile and selects eggs, bread
+The meal plan flows skip the first recipe picker. The flow
+`first-recipe` signs in to an empty verified profile and selects eggs, bread
 and avocado. It checks the suggested toast, two servings, four slices of bread,
 all three cooking steps and the completion screen. After restarting it verifies
 Home, switches between All, Vegetables and Protein, and reopens the full
@@ -77,6 +77,14 @@ overview and does not schedule an Android alarm. Screenshot 35 shows a single
 favorite from the collection. Unheart it on its detail page and go back to
 the filtered collection to see the empty state. The signed-in user's existing
 library remains available from **Recipes → My recipes** and the diary editor.
+
+Screenshots 36 and 37 cover the empty pantry and the offline recipe
+collection offered when the account has no saved suggestions.
+The `pantry-shelves` flow uses the calendar QA account and six dated or
+undated items in the disposable local database. Their ingredient IDs do not
+overlap with the plan recipes. Screenshots 38–41 cover shelves, the next
+three UTC calendar days, opening the selected record, and going back to
+the same filter in list view. No ingredient is edited in this flow.
 
 On cold boots the Android 15 launcher can stop responding. On the disposable
 emulator, Maestro can tap **Close app** exclusively on the system dialog

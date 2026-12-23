@@ -8,6 +8,9 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../home/presentation/collection_page.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_style.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../starter/presentation/starter_widgets.dart';
 import '../data/recipe_repository.dart';
@@ -78,12 +81,11 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
       if (!_controller.isCurrent) return const SizedBox.shrink();
       return Scaffold(
         key: const Key('recipes-screen'),
-        appBar: AppBar(
-          title: Text(
-            widget.selectRecipe
-                ? context.l10n.foodLogChooseRecipe
-                : context.l10n.recipes,
-          ),
+        appBar: collectionBar(
+          context,
+          widget.selectRecipe
+              ? context.l10n.foodLogChooseRecipe
+              : context.l10n.recipes,
           actions: const [LanguageButton()],
         ),
         body: SafeArea(child: _body(context)),
@@ -111,14 +113,11 @@ class _RecipeListState extends ConsumerState<_RecipeList> {
         key: const Key('recipes-empty-state'),
         padding: const EdgeInsets.all(24),
         children: [
-          const Icon(Icons.menu_book_outlined, size: 56),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.recipesEmpty,
-            style: Theme.of(context).textTheme.titleLarge,
+          CollectionEmpty(
+            art: DayShortcut.recipes,
+            title: context.l10n.recipesEmpty,
+            body: context.l10n.recipesEmptyDescription,
           ),
-          const SizedBox(height: 8),
-          Text(context.l10n.recipesEmptyDescription),
           if (!widget.selectRecipe) ...[
             const SizedBox(height: 20),
             const StarterCard(),
@@ -206,7 +205,18 @@ class _RecipeCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(recipe.title, style: Theme.of(context).textTheme.titleLarge),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      recipe.title,
+                      style: dayType(21, weight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.chevron_right_rounded, color: dayLeaf),
+                ],
+              ),
               const SizedBox(height: 8),
               RecipeNutritionSummary(recipe: recipe),
             ],

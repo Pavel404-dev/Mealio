@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
-import '../../auth/presentation/milo_scene.dart';
+import '../../../core/localization/search_text.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_style.dart';
 import '../domain/starter_recipe.dart';
+import 'collection_controls.dart';
+import 'milo_panel.dart';
 import 'recipe_heart.dart';
 import 'starter_art.dart';
 import 'starter_labels.dart';
@@ -20,14 +22,6 @@ class RecipeShelf extends ConsumerStatefulWidget {
   @override
   ConsumerState<RecipeShelf> createState() => _RecipeShelfState();
 }
-
-String _normalize(String value) => value
-    .toLowerCase()
-    .replaceAll('ё', 'е')
-    .replaceAllMapped(
-      RegExp('[áäčďéíĺľňóôŕšťúýž]'),
-      (m) => 'aacdeillnoorstuyz'['áäčďéíĺľňóôŕšťúýž'.indexOf(m[0]!)],
-    );
 
 class _RecipeShelfState extends ConsumerState<RecipeShelf> {
   final _query = TextEditingController();
@@ -64,7 +58,7 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final prefs = ref.watch(dayPreferencesProvider);
-    final words = _normalize(_query.text)
+    final words = foldSearchText(_query.text)
         .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((word) => word.isNotEmpty)
         .toList();
@@ -74,7 +68,7 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
         return false;
       }
       if (words.isEmpty) return true;
-      final haystack = _normalize(
+      final haystack = foldSearchText(
         [
           r.title(l),
           for (final portion in r.ingredients) ...[
@@ -141,56 +135,32 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
                 ),
                 const SizedBox(height: 14),
               ],
-              TextField(
-                key: const Key('book-search'),
+              CollectionSearch(
+                id: 'book-search',
                 controller: _query,
-                focusNode: _focus,
-                autocorrect: false,
-                textInputAction: TextInputAction.search,
-                style: dayType(16, weight: FontWeight.w500),
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: l.bookQuery,
-                  hintStyle: dayType(
-                    16,
-                    color: dayMuted,
-                    weight: FontWeight.w500,
-                  ),
-                  prefixIcon: const Icon(CupertinoIcons.search, color: dayLeaf),
-                  suffixIcon: _query.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).clearButtonTooltip,
-                          icon: const Icon(CupertinoIcons.clear_circled_solid),
-                          onPressed: () => setState(_query.clear),
-                        ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  enabledBorder: _border(dayLine, 1),
-                  focusedBorder: _border(dayLeaf, 2),
-                ),
+                focus: _focus,
+                hint: l.bookQuery,
+                onChanged: () => setState(() {}),
               ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 7,
                 runSpacing: 6,
                 children: [
-                  _Choice(
-                    id: 'all',
+                  CollectionFilter(
+                    id: 'book-filter-all',
                     label: l.starterAll,
                     selected: !_quick && !_favorites,
                     onTap: () => setState(() => _quick = _favorites = false),
                   ),
-                  _Choice(
-                    id: 'favorite',
+                  CollectionFilter(
+                    id: 'book-filter-favorite',
                     label: l.dayFavorites,
                     selected: _favorites,
                     onTap: () => setState(() => _favorites = !_favorites),
                   ),
-                  _Choice(
-                    id: 'quick',
+                  CollectionFilter(
+                    id: 'book-filter-quick',
                     label: l.bookFast,
                     selected: _quick,
                     onTap: () => setState(() => _quick = !_quick),
@@ -274,55 +244,6 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
       },
     );
   }
-
-  OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(20),
-    borderSide: BorderSide(color: color, width: width),
-  );
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.id,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String id, label;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    identifier: 'book-filter-$id',
-    button: true,
-    selected: selected,
-    child: InkWell(
-      key: Key('book-filter-$id'),
-      borderRadius: BorderRadius.circular(30),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: starterMotion(context, 170),
-        constraints: const BoxConstraints(
-          minWidth: kMinInteractiveDimension,
-          minHeight: kMinInteractiveDimension,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? dayLeaf : Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: selected ? dayLeaf : dayLine),
-        ),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            label,
-            style: dayType(14, color: selected ? Colors.white : dayInk),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _Pick extends StatelessWidget {
@@ -333,120 +254,63 @@ class _Pick extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final big = MediaQuery.textScalerOf(context).scale(14) > 19;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: dayPanel(radius: 29).copyWith(
-        gradient: const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [Color(0xff0d392e), Color(0xff155340), Color(0xff659c64)],
-        ),
-      ),
-      constraints: const BoxConstraints(minHeight: 151),
-      child: Stack(
-        children: [
-          if (!big)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              width: MediaQuery.sizeOf(context).width.clamp(285, 390) * .40,
-              height: 153,
-              child: TickerMode(
-                enabled: !paused && (ModalRoute.isCurrentOf(context) ?? true),
-                child: IgnorePointer(
-                  ignoring: paused,
-                  child: ExcludeSemantics(
-                    excluding:
-                        paused || MediaQuery.disableAnimationsOf(context),
-                    child: const MiloScene(
-                      pose: MiloPose.welcome,
-                      top: 0,
-                      showBackdrop: false,
-                    ),
-                  ),
+    return MiloPanel(
+      paused: paused,
+      label: l.bookPick,
+      children: [
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            key: const Key('book-pick'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/ideas/cook/${recipe.name}'),
+            child: AnimatedSwitcher(
+              duration: starterMotion(context),
+              child: Text(
+                recipe.title(l),
+                key: ValueKey(recipe),
+                style: dayType(
+                  21,
+                  weight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
             ),
-          FractionallySizedBox(
-            widthFactor: big ? 1 : .62,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(17, 17, big ? 17 : 0, 13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: dayLime,
-                        size: 18,
-                      ),
-                      Text(l.bookPick, style: dayType(14, color: dayLime)),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  Semantics(
-                    button: true,
-                    child: GestureDetector(
-                      key: const Key('book-pick'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => context.push('/ideas/cook/${recipe.name}'),
-                      child: AnimatedSwitcher(
-                        duration: starterMotion(context),
-                        child: Text(
-                          recipe.title(l),
-                          key: ValueKey(recipe),
-                          style: dayType(
-                            21,
-                            weight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 9,
-                    children: [
-                      TextButton(
-                        key: const Key('book-open'),
-                        style: TextButton.styleFrom(
-                          backgroundColor: dayLime,
-                          foregroundColor: dayInk,
-                          minimumSize: const Size(0, 43),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                        ),
-                        onPressed: () =>
-                            context.push('/ideas/cook/${recipe.name}'),
-                        child: Text(l.mealPlanOpenRecipe, style: dayType(14)),
-                      ),
-                      if (onNext != null)
-                        IconButton(
-                          key: const Key('book-shuffle'),
-                          tooltip: l.bookShuffle,
-                          onPressed: onNext,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white12,
-                            foregroundColor: Colors.white,
-                          ),
-                          icon: const Icon(CupertinoIcons.shuffle, size: 21),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 9,
+          children: [
+            TextButton(
+              key: const Key('book-open'),
+              style: TextButton.styleFrom(
+                backgroundColor: dayLime,
+                foregroundColor: dayInk,
+                minimumSize: const Size(0, 43),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+              ),
+              onPressed: () => context.push('/ideas/cook/${recipe.name}'),
+              child: Text(l.mealPlanOpenRecipe, style: dayType(14)),
+            ),
+            if (onNext != null)
+              IconButton(
+                key: const Key('book-shuffle'),
+                tooltip: l.bookShuffle,
+                onPressed: onNext,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white12,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(CupertinoIcons.shuffle, size: 21),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

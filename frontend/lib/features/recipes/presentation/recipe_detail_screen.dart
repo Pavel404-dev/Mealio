@@ -8,6 +8,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/content_skeleton.dart';
+import '../../home/presentation/collection_page.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../starter/presentation/recipe_heart.dart';
 import '../data/recipe_repository.dart';
@@ -78,8 +79,9 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
       if (!_controller.isCurrent) return const SizedBox.shrink();
       return Scaffold(
         key: const Key('recipe-detail-screen'),
-        appBar: AppBar(
-          title: Text(context.l10n.recipeDetails),
+        appBar: collectionBar(
+          context,
+          context.l10n.recipeDetails,
           leading: IconButton(
             key: const Key('recipe-detail-back'),
             tooltip: context.l10n.back,
