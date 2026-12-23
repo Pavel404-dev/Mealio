@@ -684,6 +684,12 @@ void main() {
     await tap(tester, 'book-shuffle');
     final title = id('book-pick');
     expect(tester.getSize(title).height, greaterThanOrEqualTo(48));
+    // The title starts at the edge. A stadium clip would crop its first letters.
+    final material = find.descendant(
+      of: title,
+      matching: find.byType(Material),
+    );
+    expect(tester.widget<Material>(material.first).clipBehavior, Clip.none);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await tester.tapAt(tester.getTopLeft(title) + const Offset(12, 4));

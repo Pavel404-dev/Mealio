@@ -275,6 +275,7 @@ class _Pick extends StatelessWidget {
       children: [
         TextButton(
           key: const Key('book-pick'),
+          clipBehavior: Clip.none,
           style: TextButton.styleFrom(
             foregroundColor: Colors.white,
             padding: EdgeInsets.zero,
