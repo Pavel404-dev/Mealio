@@ -131,7 +131,9 @@ jobs:
           pre-emulator-launch-script: |
             sed -i -E '/^(hw\.lcd\.(width|height|density)|skin\.(name|path|dynamic)|showDeviceFrame)\s*=/d' "$ANDROID_AVD_HOME/tarelino.avd/config.ini"
             printf '%s\n' hw.lcd.width=576 hw.lcd.height=1280 hw.lcd.density=240 skin.dynamic=yes showDeviceFrame=no >> "$ANDROID_AVD_HOME/tarelino.avd/config.ini"
-          emulator-options: -no-window -no-snapshot -gpu swiftshader -feature -Vulkan -noaudio -no-boot-anim -camera-back none
+          # SwiftShader intermittently terminates the whole AVD on the hosted
+          # runner. Keep Flutter and Milo on their normal Android rendering paths.
+          emulator-options: -no-window -no-snapshot -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           script: bash scripts/run-android-ui-tests.sh frontend/build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/android-ui"
 
       - name: Upload UI reports and screenshots
