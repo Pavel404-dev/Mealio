@@ -199,7 +199,7 @@ class _Slots extends StatelessWidget {
         border: Border.all(color: dayLine),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: LayoutBuilder(
           builder: (context, box) {
             final rows =
@@ -230,9 +230,11 @@ class _Slots extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 2,
-                        vertical: 6,
+                        vertical: 10,
                       ),
-                      constraints: const BoxConstraints(minHeight: 40),
+                      constraints: const BoxConstraints(
+                        minHeight: kMinInteractiveDimension,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -283,10 +285,14 @@ class _Slots extends StatelessWidget {
                     child: FractionallySizedBox(
                       widthFactor: 1 / columns,
                       heightFactor: 1 / rowCount,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: dayLeaf,
-                          borderRadius: BorderRadius.circular(15),
+                      // Inset the pill, keeping the whole row tappable.
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: dayLeaf,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
                         ),
                       ),
                     ),

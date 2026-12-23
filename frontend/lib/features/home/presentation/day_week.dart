@@ -26,7 +26,7 @@ class JournalTabs extends StatelessWidget {
       color: daySoft,
       borderRadius: BorderRadius.circular(20),
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           children: [
             for (final week in [false, true])
@@ -42,6 +42,7 @@ class JournalTabs extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: starterMotion(context),
                       curve: dayEase,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
                       constraints: const BoxConstraints(minHeight: 43),
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -214,6 +215,126 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
         : entries.reduce((a, b) => a + b) / entries.length;
     final unit = _metric == 0 ? l.dayKcal : l.dayGram;
     final weekdays = DateFormat.E(locale);
+    Widget graph(BuildContext context, BoxConstraints box) {
+      // Switch axes on narrow screens so all days fit and each remains a
+      // full Android touch target, even with large system text.
+      final compact =
+          box.maxWidth < days.length * kMinInteractiveDimension ||
+          MediaQuery.textScalerOf(context).scale(13) > 24;
+      const labelWidth = 78.0;
+      const plotHeight = 120.0;
+      final span = (compact ? box.maxWidth - labelWidth : plotHeight) - 10;
+      Widget dayButton(int i) {
+        final day = days[i];
+        final date = requests[i].date;
+        final value = amount(day.nutrition);
+        final missing = day.entries.isEmpty;
+        final caption = missing
+            ? l.dayNoLog
+            : '${dayNumber(context, value)} $unit';
+        final label =
+            '${MaterialLocalizations.of(context).formatFullDate(date)}, $caption';
+        final length = missing ? 5.0 : math.max(7.0, span * value / highest);
+        final bar = AnimatedContainer(
+          duration: starterMotion(context, 360),
+          curve: dayEase,
+          width: compact ? length : 22,
+          height: compact ? 17 : length,
+          decoration: BoxDecoration(
+            color: missing ? Colors.white24 : color,
+            borderRadius: BorderRadius.circular(11),
+          ),
+        );
+        final weekday = weekdays.format(date);
+        void open() => widget.onDay(date);
+        return Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: open,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            key: Key('week-day-$i'),
+            onTap: open,
+            child: compact
+                ? SizedBox(
+                    height: kMinInteractiveDimension,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: labelWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '$weekday ${date.day}',
+                                style: dayType(14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Flexible(child: bar),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      SizedBox(
+                        height: plotHeight,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: bar,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          weekday,
+                          style: dayType(12, color: dayMint),
+                        ),
+                      ),
+                      Text(
+                        '${date.day}',
+                        style: dayType(13, color: Colors.white),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+      }
+
+      final marker = span * (goal ?? 0) / highest;
+      return Stack(
+        children: [
+          if (compact)
+            Column(children: List.generate(days.length, dayButton))
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int i = 0; i < days.length; i++)
+                  Expanded(child: dayButton(i)),
+              ],
+            ),
+          if (marker > 0)
+            Positioned(
+              left: compact ? labelWidth + marker : 0,
+              right: compact ? null : 0,
+              top: compact ? 0 : plotHeight - marker,
+              bottom: compact ? 0 : null,
+              child: IgnorePointer(
+                child: RotatedBox(
+                  quarterTurns: compact ? 1 : 0,
+                  child: const CustomPaint(painter: _GoalLine()),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -244,12 +365,12 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
         ),
         Container(
           decoration: dayPanel(color: dayLeaf, radius: 28),
-          padding: const EdgeInsets.fromLTRB(13, 20, 13, 16),
+          padding: const EdgeInsets.fromLTRB(4, 20, 4, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 15),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -273,93 +394,7 @@ class _JournalWeekState extends ConsumerState<JournalWeek> {
                 ),
               ),
               const SizedBox(height: 19),
-              Stack(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, day) in days.indexed)
-                        Expanded(
-                          child: Builder(
-                            builder: (context) {
-                              final date = requests[i].date;
-                              final value = amount(day.nutrition);
-                              final missing = day.entries.isEmpty;
-                              final caption = missing
-                                  ? l.dayNoLog
-                                  : '${dayNumber(context, value)} $unit';
-                              final label =
-                                  '${MaterialLocalizations.of(context).formatFullDate(date)}, $caption';
-                              return Semantics(
-                                button: true,
-                                label: label,
-                                excludeSemantics: true,
-                                onTap: () => widget.onDay(date),
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  key: Key('week-day-$i'),
-                                  onTap: () => widget.onDay(date),
-                                  child: Column(
-                                    children: [
-                                      SizedBox(
-                                        height: 120,
-                                        child: Align(
-                                          alignment: Alignment.bottomCenter,
-                                          child: AnimatedContainer(
-                                            duration: starterMotion(
-                                              context,
-                                              360,
-                                            ),
-                                            curve: dayEase,
-                                            width: 22,
-                                            height: missing
-                                                ? 5
-                                                : math.max(
-                                                    7,
-                                                    110 * value / highest,
-                                                  ),
-                                            decoration: BoxDecoration(
-                                              color: missing
-                                                  ? Colors.white24
-                                                  : color,
-                                              borderRadius:
-                                                  BorderRadius.circular(11),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          weekdays.format(date),
-                                          style: dayType(12, color: dayMint),
-                                        ),
-                                      ),
-                                      Text(
-                                        '${date.day}',
-                                        style: dayType(13, color: Colors.white),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (goal != null && goal > 0)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 120 - 110 * goal / highest,
-                      child: const IgnorePointer(
-                        child: CustomPaint(painter: _GoalLine()),
-                      ),
-                    ),
-                ],
-              ),
+              LayoutBuilder(builder: graph),
             ],
           ),
         ),

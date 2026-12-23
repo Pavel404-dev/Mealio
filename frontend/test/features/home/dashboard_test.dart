@@ -401,6 +401,42 @@ void main() {
     },
   );
 
+  for (final scale in [1.0, 1.6]) {
+    testWidgets(
+      'daily controls have labels and Android tap targets at $scale',
+      (tester) async {
+        Future<void> check() async {
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        }
+
+        await open(tester, scale: scale);
+        await check();
+        await tap(tester, 'day-profile');
+        await check();
+        await tap(tester, 'avatar-milo');
+        await tap(tester, 'nav-plan');
+        await check();
+        await tap(tester, 'nav-diary');
+        await check();
+        await tap(tester, 'journal-week');
+        await check();
+        for (int i = 0; i < 7; i++) {
+          final size = tester.getSize(id('week-day-$i'));
+          expect(
+            size.shortestSide,
+            greaterThanOrEqualTo(kMinInteractiveDimension),
+          );
+        }
+        await tap(tester, 'week-day-6');
+        expect(id('journal-average'), findsNothing);
+        await tap(tester, 'nav-more');
+        await tap(tester, 'shortcut-recipes');
+        await check();
+      },
+    );
+  }
+
   testWidgets('avatar, saved recipes and paused Milo are isolated by account', (
     tester,
   ) async {

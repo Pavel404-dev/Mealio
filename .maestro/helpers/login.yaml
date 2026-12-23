@@ -3,11 +3,11 @@ appId: com.mealio.app
 - launchApp:
     clearState: true
 # Android 15 can show a launcher ANR over the first frame after a cold boot.
-# Handle only the system launcher, once at each transition. An app ANR
-# must still fail at the required welcome or email check.
+# Close only Quickstep in the disposable emulator. Waiting reschedules
+# the stuck launcher dialog, sometimes on top of credential entry.
 - extendedWaitUntil:
     visible:
-      id: "welcome-login-button|android:id/aerr_wait"
+      id: "welcome-login-button|android:id/aerr_close"
     timeout: 30000
 - runFlow:
     when:
@@ -16,8 +16,8 @@ appId: com.mealio.app
         text: "Quickstep isn't responding"
     commands:
       - tapOn:
-          id: "android:id/aerr_wait"
-          text: "Wait"
+          id: "android:id/aerr_close"
+          text: "Close app"
           below: "Quickstep isn't responding"
           retryTapIfNoChange: false
 - extendedWaitUntil:
@@ -30,7 +30,7 @@ appId: com.mealio.app
 # Never retry credential submission. Only repeat navigation if still at Welcome.
 - extendedWaitUntil:
     visible:
-      id: "login-email-field|android:id/aerr_wait"
+      id: "login-email-field|android:id/aerr_close"
     timeout: 30000
 - runFlow:
     when:
@@ -39,8 +39,8 @@ appId: com.mealio.app
         text: "Quickstep isn't responding"
     commands:
       - tapOn:
-          id: "android:id/aerr_wait"
-          text: "Wait"
+          id: "android:id/aerr_close"
+          text: "Close app"
           below: "Quickstep isn't responding"
           retryTapIfNoChange: false
       - extendedWaitUntil:

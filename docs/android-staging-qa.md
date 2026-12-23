@@ -78,10 +78,12 @@ favorite from the collection. Unheart it on its detail page and go back to
 the filtered collection to see the empty state. The signed-in user's existing
 library remains available from **Recipes → My recipes** and the diary editor.
 
-On cold boots the Android 15 launcher can stop responding. Only Quickstep's
-exact system dialog can receive **Wait**, at most once before opening sign-in
-and once on the way to the email field. Never dismiss a Tarelino ANR or
-retry login submission. The welcome button and email field remain required.
+On cold boots the Android 15 launcher can stop responding. On the disposable
+emulator, Maestro can tap **Close app** exclusively on the system dialog
+**Quickstep isn't responding**, at most once before opening sign-in and once
+on the way to the email field. Waiting can bring the same launcher dialog
+back during typing. Never dismiss a Tarelino ANR or retry login submission.
+The welcome button and email field remain required.
 
 Download `mealio-android-ui-<sha>` from the Actions run for JUnit reports,
 screenshots, the source SHA, and the APK checksum. Record the result as

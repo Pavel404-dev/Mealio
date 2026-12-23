@@ -302,7 +302,10 @@ class _Choice extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: starterMotion(context, 170),
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(
+          minWidth: kMinInteractiveDimension,
+          minHeight: kMinInteractiveDimension,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? dayLeaf : Colors.white,

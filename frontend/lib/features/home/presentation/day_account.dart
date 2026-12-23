@@ -285,12 +285,16 @@ class AvatarPicker extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SelectableText(
-          email,
-          style: dayType(16, color: dayMuted),
-          textAlign: TextAlign.center,
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: SelectableText(
+            email,
+            style: dayType(16, color: dayMuted),
+            textAlign: TextAlign.center,
+          ),
         ),
-        const SizedBox(height: 16),
         Wrap(
           spacing: 13,
           runSpacing: 13,

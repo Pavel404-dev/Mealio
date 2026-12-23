@@ -31,7 +31,8 @@ class DayStrip extends StatelessWidget {
     builder: (context, box) {
       final language = Localizations.localeOf(context).toString();
       final count =
-          box.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(14) > 18
+          box.maxWidth < 7 * kMinInteractiveDimension + 10 ||
+              MediaQuery.textScalerOf(context).scale(14) > 18
           ? 5
           : 7;
       // Calculate calendar days, independent of DST or the time of day.
