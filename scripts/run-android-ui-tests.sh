@@ -21,6 +21,12 @@ fi
 device=(adb -s "$serial")
 adjust_display=false
 
+record_runner_memory() {
+  if [[ ${GITHUB_ACTIONS:-} == true && -r /sys/fs/cgroup/memory.events ]]; then
+    cat /sys/fs/cgroup/memory.events > "$reports/memory-$1.txt" || true
+  fi
+}
+
 today=$(date -u +%F)
 lunch_date=$(date -u -d "$today +2 days" +%F)
 dinner_date=$(date -u -d "$today +3 days" +%F)
@@ -51,6 +57,7 @@ backend_pid=$!
 
 cleanup() {
   local status=$?
+  record_runner_memory end
   if (( status != 0 )); then
     "${device[@]}" exec-out screencap -p > "$reports/failure.png" || true
     "${device[@]}" reverse --list > "$reports/adb-reverse.txt" || true
@@ -70,6 +77,7 @@ trap cleanup EXIT
 # Exercise the reported 384 dp phone layout on the disposable CI emulator.
 # Fewer pixels also keep software rendering practical during cold startup.
 if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  record_runner_memory start
   adjust_display=true
   "${device[@]}" shell wm size 576x1280
   "${device[@]}" shell wm density 240
