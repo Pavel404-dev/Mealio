@@ -881,8 +881,10 @@ class _FakePantryRepository implements PantryRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<List<Ingredient>> searchIngredients({String? search}) =>
-      Future.value([]);
+  Future<List<Ingredient>> searchIngredients({
+    String? search,
+    int offset = 0,
+  }) => Future.value([]);
 }
 
 PantryItem _item({

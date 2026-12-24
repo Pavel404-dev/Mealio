@@ -694,7 +694,10 @@ class _PantryRepository implements PantryRepository {
   }
 
   @override
-  Future<List<Ingredient>> searchIngredients({String? search}) async {
+  Future<List<Ingredient>> searchIngredients({
+    String? search,
+    int offset = 0,
+  }) async {
     if (searchFailure) throw PantryFailure.searchBackend();
     return ingredients;
   }

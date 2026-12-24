@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/search_text.dart';
 import '../../../core/widgets/tarelino_motion.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_style.dart';
 import '../domain/starter_recipe.dart';
 import 'collection_controls.dart';
+import 'food_search.dart';
 import 'milo_panel.dart';
 import 'recipe_heart.dart';
 import 'starter_art.dart';
@@ -59,26 +59,13 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final prefs = ref.watch(dayPreferencesProvider);
-    final words = foldSearchText(_query.text)
-        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-        .where((word) => word.isNotEmpty)
-        .toList();
+    final words = foodWords(_query.text);
     final recipes = StarterRecipe.values.where((r) {
       if (_quick && r.minutes > 15) return false;
       if (_favorites && !prefs.favorites.contains('idea:${r.name}')) {
         return false;
       }
-      if (words.isEmpty) return true;
-      final haystack = foldSearchText(
-        [
-          r.title(l),
-          for (final portion in r.ingredients) ...[
-            portion.product.label(l),
-            portion.product.fullLabel(l),
-          ],
-        ].join(' '),
-      );
-      return words.every(haystack.contains);
+      return matchesStarter(r, words);
     }).toList();
     final featured = recipes.contains(_pick) ? _pick : recipes.firstOrNull;
     final active = _quick || _favorites || _query.text.isNotEmpty;

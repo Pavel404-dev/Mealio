@@ -1975,6 +1975,75 @@
   "starterDryPasta": "Паста, сухая",
   "starterShelledEdamame": "Очищенные бобы эдамаме",
   "starterSalmonFillet": "Филе лосося",
+  "ingredientSearchHint": "Попробуйте другое название или часть слова.",
+  "ingredientBrowse": "Показать весь каталог",
+  "toastOneTitle": "Тосты с авокадо · 1 яйцо на порцию",
+  "toastSinglePrep": "Доведите воду в небольшом сотейнике до слабого кипения. Разбейте яйцо в чашку.",
+  "toastSinglePoach": "Аккуратно опустите яйцо из чашки в воду. Варите 5–7 минут, пока белок и желток полностью не застынут. Достаньте шумовкой.",
+  "toastOneFinish": "Подрумяньте хлеб и намажьте его размятым авокадо. Разрежьте каждое готовое яйцо пополам и положите по половинке на каждый тост.",
+  "toastReview": "Вес и КБЖУ",
+  "toastIntro": "Уточните состав, чтобы сохранить рецепт.",
+  "toastFinishIntro": "Проверьте вес и выберите порцию для дневника.",
+  "toastMiloHint": "Одно яйцо на два тоста? Можно разрезать его пополам.",
+  "toastEggCount": "Яиц на два тоста",
+  "toastDefaults": "Вес на одну порцию · 2 тоста",
+  "toastSlice": "Ломтик цельнозернового хлеба до обжарки",
+  "toastEgg": "Одно сырое яйцо без скорлупы",
+  "toastAvocado": "Мякоть авокадо на оба тоста",
+  "toastBreadName": "Цельнозерновой хлеб",
+  "toastEggName": "Яйца без скорлупы",
+  "toastAvocadoName": "Мякоть авокадо",
+  "toastWeightError": "Введите целое число от 1 до {max} г.",
+  "@toastWeightError": {
+    "description": "Edible weight limit in whole grams",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "toastCalculate": "Рассчитать КБЖУ",
+  "toastEstimate": "Оценка по данным USDA SR28. Можно указать вес своих продуктов.",
+  "toastCalculating": "Считаем КБЖУ…",
+  "toastPerServing": "На одну порцию",
+  "toastEdit": "Изменить вес",
+  "toastSave": "Сохранить в мои рецепты",
+  "toastSaved": "В моих рецептах",
+  "toastEaten": "Сколько вы съели?",
+  "toastLog": "Записать в дневник",
+  "toastRecipeChanged": "Сохранённый рецепт изменён или удалён. Проверьте состав ещё раз перед записью.",
+  "toastLogged": "Записано в дневник",
+  "toastUnavailable": "Расчёт пока недоступен. Готовить с этим количеством продуктов можно и без него.",
+  "toastSaveError": "Не удалось подтвердить сохранение. Можно повторить без дубликата.",
+  "toastCount": "{count, plural, one {{count} тост} few {{count} тоста} many {{count} тостов} other {{count} тоста}}",
+  "@toastCount": {
+    "description": "Count of individual slices of toast, two per serving",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toastFraction": "{amount} порции",
+  "@toastFraction": {
+    "description": "Localized serving quantity ending in a half, such as 0.5 or 1.5",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "toastLess": "Убрать один тост",
+  "toastMore": "Добавить один тост",
+  "toastBatchSize": "Всего {count}",
+  "@toastBatchSize": {
+    "description": "Total number of slices prepared with a localized count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "dishToast": "Тосты с авокадо и яйцом",
   "dishToastOne": "Доведите воду в небольшом сотейнике до слабого кипения. Разбейте каждое яйцо в отдельную чашку.",
   "dishToastTwo": "Опустите яйца из чашек в воду. Варите 5–7 минут до полного застывания белков и желтков. Достаньте шумовкой.",

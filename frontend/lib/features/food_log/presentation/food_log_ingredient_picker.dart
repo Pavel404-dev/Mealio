@@ -10,11 +10,19 @@ import '../../../core/widgets/content_skeleton.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../home/presentation/collection_page.dart';
 import '../../pantry/presentation/ingredient_art.dart';
+import '../../pantry/presentation/ingredient_results.dart';
 import '../../pantry/data/pantry_repository.dart';
 import '../../pantry/domain/pantry_failure.dart';
 import '../../pantry/domain/pantry_item.dart';
 
 typedef _Search = ({String query, int lifetime});
+
+/// Passed only after an explicit catalogue action. Never put a search in
+/// navigation URLs, saved user preferences or the user's diary.
+class IngredientSearchIntent {
+  const IngredientSearchIntent(this.text);
+  final String text;
+}
 
 final _ingredientsProvider = FutureProvider.autoDispose
     .family<List<Ingredient>, _Search>(
@@ -25,9 +33,14 @@ final _ingredientsProvider = FutureProvider.autoDispose
     );
 
 class FoodLogIngredientPicker extends ConsumerWidget {
-  const FoodLogIngredientPicker({super.key, this.excludedIds = const {}});
+  const FoodLogIngredientPicker({
+    super.key,
+    this.excludedIds = const {},
+    this.initialSearch = '',
+  });
 
   final Set<String> excludedIds;
+  final String initialSearch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +53,7 @@ class FoodLogIngredientPicker extends ConsumerWidget {
       key: ValueKey(lifetime),
       lifetime: lifetime,
       excludedIds: excludedIds,
+      initialSearch: initialSearch,
     );
   }
 }
@@ -49,9 +63,11 @@ class _IngredientPicker extends ConsumerStatefulWidget {
     super.key,
     required this.lifetime,
     required this.excludedIds,
+    required this.initialSearch,
   });
 
   final int lifetime;
+  final String initialSearch;
   final Set<String> excludedIds;
 
   @override
@@ -59,9 +75,9 @@ class _IngredientPicker extends ConsumerStatefulWidget {
 }
 
 class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.initialSearch);
   Timer? _debounce;
-  String _query = '';
+  late String _query = widget.initialSearch;
   bool _waiting = false;
 
   @override
@@ -118,32 +134,46 @@ class _IngredientPickerState extends ConsumerState<_IngredientPicker> {
                       loading: () =>
                           const ContentSkeleton(SkeletonLayout.ingredients),
                       error: (error, _) => Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              (error is PantryFailure
-                                      ? error
-                                      : PantryFailure.searchUnexpected())
-                                  .localized(l10n, PantryOperation.search),
-                            ),
-                            TextButton(
-                              key: const Key('food-log-ingredient-retry'),
-                              onPressed: () => ref.invalidate(provider),
-                              child: Text(l10n.retry),
-                            ),
-                          ],
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 17),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                (error is PantryFailure
+                                        ? error
+                                        : PantryFailure.searchUnexpected())
+                                    .localized(l10n, PantryOperation.search),
+                                textAlign: TextAlign.center,
+                              ),
+                              TextButton(
+                                key: const Key('food-log-ingredient-retry'),
+                                onPressed: () => ref.invalidate(provider),
+                                child: Text(l10n.retry),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       data: (ingredients) => ingredients.isEmpty
-                          ? Center(child: Text(l10n.noIngredients))
-                          : ListView.builder(
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 17,
+                              ),
+                              child: EmptyIngredientSearch(
+                                clear: _query.isEmpty
+                                    ? null
+                                    : () {
+                                        _search.clear();
+                                        _onSearch('');
+                                      },
+                              ),
+                            )
+                          : IngredientResults(
                               padding: const EdgeInsets.fromLTRB(17, 2, 17, 25),
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              itemCount: ingredients.length,
-                              itemBuilder: (context, index) {
-                                final ingredient = ingredients[index];
+                              firstPage: ingredients,
+                              search: _query,
+                              choice: (ingredient) {
                                 final hasNutrition =
                                     ingredient.nutritionValue != null;
                                 final selected = widget.excludedIds.contains(

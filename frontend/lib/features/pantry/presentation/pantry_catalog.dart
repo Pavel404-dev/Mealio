@@ -3,8 +3,26 @@ import 'package:intl/intl.dart';
 import '../../../core/localization/search_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../starter/domain/starter_recipe.dart';
+import '../../starter/domain/toast_batch.dart';
+import '../../starter/presentation/food_search.dart';
 import '../../starter/presentation/starter_labels.dart';
 import '../domain/pantry_item.dart';
+
+extension IngredientLabel on Ingredient {
+  String displayName(AppLocalizations l) => toastIngredientName(l, id) ?? name;
+
+  String? description(AppLocalizations l) {
+    final nutrients = nutritionValue;
+    if (nutrients == null ||
+        nutrients.ingredientId != id ||
+        nutrients.portionG != 100 ||
+        !hasToastSource(id, nutrients.sourceName, nutrients.sourceReference)) {
+      return category;
+    }
+    final energy = formatStockQuantity(nutrients.calories, l.localeName);
+    return 'USDA SR28 · $energy ${l.dayKcal} / ${l.starterGrams(100)}';
+  }
+}
 
 enum StockFilter { all, soon, expired, undated }
 
@@ -52,10 +70,7 @@ class StockEntry {
   }
 }
 
-List<String> stockWords(String text) => foldSearchText(text)
-    .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-    .where((word) => word.isNotEmpty)
-    .toList();
+List<String> stockWords(String text) => foodWords(text);
 
 // A catalogue can append a parenthesized note and batch reference to a
 // product name. Require a whole label, never a partial match ("rice pudding").
@@ -73,48 +88,14 @@ String ingredientSearchText(Ingredient ingredient) {
   return [
     foldSearchText(ingredient.name),
     foldSearchText(ingredient.category ?? ''),
-    if (art != null) ..._names[art]!,
+    if (art != null) ...productNames[art]!,
   ].join(' ');
 }
 
-final _names = _localizedNames();
 final _matchingArt = {
-  for (final entry in _names.entries)
+  for (final entry in productNames.entries)
     for (final name in entry.value) name: entry.key,
 };
-
-Map<Product, Set<String>> _localizedNames() {
-  final labels = AppLocalizations.supportedLocales
-      .map(lookupAppLocalizations)
-      .toList();
-  return {
-    for (final product in Product.values)
-      product: {
-        product.name,
-        if (product == Product.eggs) ...['egg', 'яйцо', 'яйце', 'vajce'],
-        if (product == Product.tomato) ...[
-          'помидор',
-          'томат',
-          'помідор',
-          'paradajka',
-        ],
-        if (product == Product.cucumber) ...['огурец', 'огірок', 'uhorka'],
-        if (product == Product.chicken) ...[
-          'chicken breast',
-          'куриная грудка',
-          'куряча грудка',
-        ],
-        if (product == Product.oats) ...['овсяные хлопья', 'вівсяні пластівці'],
-        if (product == Product.apple) ...['яблоко', 'яблуко', 'jablko'],
-        if (product == Product.yogurt) 'yoghurt',
-        if (product == Product.banana) ...['банан', 'banan'],
-        for (final l in labels) ...[
-          foldSearchText(product.label(l)),
-          foldSearchText(product.fullLabel(l)),
-        ],
-      },
-  };
-}
 
 String formatStockDate(DateTime date, String locale) =>
     DateFormat.yMMMd(locale).format(stockDay(date));

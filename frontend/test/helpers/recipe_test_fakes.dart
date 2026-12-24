@@ -5,6 +5,7 @@ import 'package:mealio/features/recipes/data/recipe_repository.dart';
 import 'package:mealio/features/recipes/domain/pantry_recipe_suggestion.dart';
 import 'package:mealio/features/recipes/domain/recipe.dart';
 import 'package:mealio/features/recipes/domain/recipe_detail.dart';
+import 'package:mealio/features/starter/domain/toast_batch.dart';
 
 Map<String, dynamic> recipeJson({
   String id = 'recipe-1',
@@ -90,6 +91,23 @@ class FakeRecipeRepository implements RecipeRepository {
   final calls = <RecipeRequest>[];
   FutureOr<RecipeDetail> Function(RecipeDetailRequest)? detailHandler;
   final detailCalls = <RecipeDetailRequest>[];
+
+  @override
+  Future<ToastPreview> previewToast({
+    required ToastBatch batch,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => throw StateError('Unexpected toast calculation');
+
+  @override
+  Future<Recipe> saveToast({
+    required ToastPreview preview,
+    required String owner,
+    required String title,
+    required List<String> steps,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => throw StateError('Unexpected toast save');
 
   @override
   Future<List<PantryRecipeSuggestion>> getPantrySuggestions({

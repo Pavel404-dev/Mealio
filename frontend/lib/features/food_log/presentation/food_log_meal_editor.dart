@@ -15,6 +15,7 @@ import '../../home/presentation/day_style.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_shortcuts.dart';
 import '../../pantry/presentation/ingredient_art.dart';
+import '../../starter/presentation/starter_labels.dart';
 import '../../pantry/domain/pantry_item.dart';
 import '../../pantry/domain/pantry_quantity.dart';
 import '../data/food_log_repository.dart';
@@ -301,7 +302,11 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
                               ),
                               const SizedBox(width: 9),
                               Expanded(
-                                child: Text(item.title, style: dayType(17)),
+                                child: Text(
+                                  toastIngredientName(l10n, item.id) ??
+                                      item.title,
+                                  style: dayType(17),
+                                ),
                               ),
                               IconButton(
                                 key: Key('food-log-meal-remove-${item.id}'),

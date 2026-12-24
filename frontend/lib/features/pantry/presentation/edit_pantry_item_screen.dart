@@ -128,7 +128,7 @@ class _EditPantryItemScreenState extends ConsumerState<EditPantryItemScreen> {
             title: Text(context.l10n.deletePantryTitle),
             content: Text(
               context.l10n.deletePantryConfirmation(
-                widget.pantryItem.ingredient.name,
+                widget.pantryItem.ingredient.displayName(context.l10n),
               ),
             ),
             actions: [

@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/l10n.dart';
+import '../../../core/localization/search_text.dart';
 import '../../../core/widgets/tarelino_panel.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../starter/domain/starter_recipe.dart';
+import '../../starter/presentation/food_search.dart';
 import '../../starter/presentation/starter_art.dart';
 import '../../starter/presentation/starter_labels.dart';
 import 'day_preferences.dart';
@@ -21,6 +23,7 @@ class DayAccount extends StatefulWidget {
     required this.preferences,
     required this.onProfile,
     required this.onOpen,
+    required this.onSearchIngredient,
     required this.onFavorites,
     required this.onCustomize,
     required this.onMotion,
@@ -31,6 +34,7 @@ class DayAccount extends StatefulWidget {
   final DayPreferences preferences;
   final VoidCallback onProfile, onFavorites, onMotion, onLogout, onCustomize;
   final ValueChanged<String> onOpen;
+  final ValueChanged<String> onSearchIngredient;
   @override
   State<DayAccount> createState() => _DayAccountState();
 }
@@ -81,7 +85,9 @@ class _DayAccountState extends State<DayAccount> {
         onTap: () => widget.onOpen('/meal-plan/saved'),
       ),
     };
-    final query = _query.text.trim().toLowerCase();
+    final input = _query.text.trim();
+    final query = foldSearchText(input);
+    final words = foodWords(query);
     final shortcuts = widget.preferences.shortcuts;
     final links = [
       DayLink(
@@ -109,8 +115,27 @@ class _DayAccountState extends State<DayAccount> {
         ),
     ];
     final found = links
-        .where((e) => e.label.toLowerCase().contains(query))
+        .where((e) => foldSearchText(e.label).contains(query))
         .toList();
+    final dishes = [
+      if (query.length >= 2 && words.isNotEmpty)
+        for (final recipe in StarterRecipe.values)
+          if (matchesStarter(recipe, words))
+            DayLink(
+              key: Key('day-dish-${recipe.name}'),
+              icon: Icons.restaurant_rounded,
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: StarterArt.dish(recipe),
+                ),
+              ),
+              label: recipe.title(l),
+              subtitle: l.starterTime(recipe.minutes),
+              onTap: () => widget.onOpen('/ideas/cook/${recipe.name}'),
+            ),
+    ];
     return Column(
       spacing: 12,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,13 +167,28 @@ class _DayAccountState extends State<DayAccount> {
             onTap: (item) => tools[item]!.onTap(),
           ),
         ],
-        if (found.isEmpty)
+        if (found.isNotEmpty) DayGroup(children: found),
+        if (words.isNotEmpty)
+          DayGroup(
+            children: [
+              DayLink(
+                key: const Key('day-find-product'),
+                icon: CupertinoIcons.search,
+                label: l.searchIngredients,
+                subtitle: l.foodLogAddIngredient,
+                onTap: () => widget.onSearchIngredient(input),
+              ),
+            ],
+          ),
+        if (dishes.isNotEmpty) ...[
+          Text(l.recipes, style: dayType(19.5, weight: FontWeight.w700)),
+          DayGroup(children: dishes),
+        ],
+        if (found.isEmpty && words.isEmpty)
           Padding(
             padding: const EdgeInsets.all(14),
             child: Text(l.dayNothingFound, style: dayType(16, color: dayMuted)),
-          )
-        else
-          DayGroup(children: found),
+          ),
         if (query.isEmpty)
           TextButton.icon(
             key: const Key('home-logout-button'),

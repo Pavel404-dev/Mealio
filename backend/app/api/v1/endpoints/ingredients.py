@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import Annotated
 
@@ -9,11 +10,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import PRODUCT_ACCESS_RESPONSES, get_product_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.ingredient import IngredientCreate, IngredientRead, IngredientUpdate
+from app.schemas.ingredient import (
+    IngredientCreate,
+    IngredientRead,
+    IngredientSearch,
+    IngredientUpdate,
+)
 from app.services.ingredients import IngredientsService
 from app.schemas.ingredient_text import validate_storage_text
 
 router = APIRouter(prefix="/ingredients", tags=["Ingredients"])
+
+
+class _SearchCounts:
+    """One counter pair per ASGI worker. No query or session state."""
+
+    def __init__(self) -> None:
+        self.total = self.empty = 0
+
+    def record(self, *, empty: bool) -> None:
+        # No await between increment and reset. Drop incomplete windows at exit.
+        self.total += 1
+        self.empty += int(empty)
+        if self.total == 50:
+            logging.getLogger("uvicorn.mealio.search").info(
+                "ingredient_search total=%d empty=%d", self.total, self.empty
+            )
+            self.total = self.empty = 0
+
+
+_search_counts = _SearchCounts()
 
 
 @router.get("", response_model=list[IngredientRead])
@@ -32,6 +58,27 @@ async def list_ingredients(
         limit=limit,
         offset=offset,
     )
+
+
+@router.post(
+    "/search",
+    response_model=list[IngredientRead],
+    dependencies=[Depends(get_product_user)],
+    responses=PRODUCT_ACCESS_RESPONSES,
+)
+async def search_ingredients(
+    payload: IngredientSearch,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """Keep typed searches out of access-log URLs. No user or catalog writes."""
+    results = await IngredientsService(db).list_ingredients(
+        search=payload.search, aliases=True, limit=payload.limit, offset=payload.offset
+    )
+    response.headers["Cache-Control"] = "no-store"
+    if payload.offset == 0:
+        _search_counts.record(empty=not results)
+    return results
 
 
 @router.post(

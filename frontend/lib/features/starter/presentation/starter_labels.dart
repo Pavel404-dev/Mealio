@@ -1,5 +1,23 @@
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/starter_recipe.dart';
+import '../domain/toast_batch.dart';
+
+extension ToastCopy on ToastBatch {
+  String title(AppLocalizations l) => eggs == 1 ? l.toastOneTitle : l.dishToast;
+
+  List<String> steps(AppLocalizations l) => [
+    eggs * servings == 1 ? l.toastSinglePrep : l.dishToastOne,
+    eggs * servings == 1 ? l.toastSinglePoach : l.dishToastTwo,
+    eggs == 1 ? l.toastOneFinish : l.dishToastThree,
+  ];
+}
+
+String? toastIngredientName(AppLocalizations l, String id) {
+  if (id == toastProductIds['bread']) return l.toastBreadName;
+  if (id == toastProductIds['eggs']) return l.toastEggName;
+  if (id == toastProductIds['avocado']) return l.toastAvocadoName;
+  return null;
+}
 
 extension ProductLabel on Product {
   String label(AppLocalizations l) => switch (this) {

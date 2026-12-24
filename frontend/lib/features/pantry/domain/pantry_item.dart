@@ -113,6 +113,8 @@ class NutritionValue {
     required this.carbsG,
     required this.fatG,
     required this.portionG,
+    this.sourceName,
+    this.sourceReference,
   });
 
   factory NutritionValue.fromJson(Object? json) {
@@ -125,6 +127,8 @@ class NutritionValue {
       proteinG: _requiredDecimal(object, 'protein_g', minimum: 0),
       carbsG: _requiredDecimal(object, 'carbs_g', minimum: 0),
       fatG: _requiredDecimal(object, 'fat_g', minimum: 0),
+      sourceName: _nullableString(object, 'source_name'),
+      sourceReference: _nullableString(object, 'source_reference'),
       portionG: _requiredDecimal(
         object,
         'portion_g',
@@ -141,6 +145,11 @@ class NutritionValue {
   final double carbsG;
   final double fatG;
   final double portionG;
+
+  // Declarations can qualify a catalogue label. They never participate in
+  // nutritional equality, selection or calculation.
+  final String? sourceName;
+  final String? sourceReference;
 
   @override
   bool operator ==(Object other) {

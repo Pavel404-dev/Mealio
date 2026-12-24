@@ -1,9 +1,13 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/secure_storage_provider.dart';
 import '../data/recipe_repository.dart';
 import '../domain/recipe.dart';
 import '../domain/recipe_failure.dart';
+
+// Refresh any lists still on the navigation stack after a personal save.
+final recipeListVersionProvider = Provider.autoDispose((ref) => Object());
 
 /// One route visit in one login lifetime, like NutritionSetupController.
 class RecipeListController extends ChangeNotifier {

@@ -5,13 +5,25 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../pantry/domain/pantry_item.dart';
+import '../../pantry/presentation/pantry_catalog.dart';
 import '../../recipes/domain/recipe.dart';
+import '../../starter/presentation/starter_labels.dart';
 import '../data/food_log_repository.dart';
 import '../domain/food_log.dart';
 import 'food_log_day_provider.dart';
 import 'food_log_editor.dart';
+import 'food_log_ingredient_picker.dart';
 import 'food_log_meal_editor.dart';
+
+extension DiaryTitle on FoodLogEntry {
+  String displayTitle(AppLocalizations l) {
+    final product = ingredientId;
+    if (source != FoodLogSource.ingredient || product == null) return title;
+    return toastIngredientName(l, product) ?? title;
+  }
+}
 
 /// The compact diary and the Today dashboard use the same editors and
 /// cancellation, session ownership and duplicate-submission guards.
@@ -35,6 +47,7 @@ typedef FoodLogControls = ({
   bool busy,
   VoidCallback addRecipe,
   VoidCallback addIngredient,
+  ValueChanged<String> searchIngredient,
   VoidCallback composeMeal,
   ValueChanged<FoodLogEntry> edit,
   ValueChanged<FoodLogEntry> delete,
@@ -86,15 +99,15 @@ class _FoodLogActionsState extends ConsumerState<FoodLogActions> {
     );
   });
 
-  Future<void> _addIngredient() => _withAction(() async {
+  Future<void> _addIngredient([String query = '']) => _withAction(() async {
     final ingredient = await context.push<Ingredient>(
       '/food-log/select-ingredient',
-      extra: true,
+      extra: query.isEmpty ? true : IngredientSearchIntent(query),
     );
     if (!mounted || !_ownsSession || ingredient == null) return;
     await _edit(
       FoodLogEditor(
-        title: ingredient.name,
+        title: ingredient.displayName(context.l10n),
         ingredientId: ingredient.id,
         initialTime: _defaultConsumedAt(),
         lifetime: _request.lifetime,
@@ -119,7 +132,7 @@ class _FoodLogActionsState extends ConsumerState<FoodLogActions> {
     return _withAction(
       () => _edit(
         FoodLogEditor(
-          title: entry.title,
+          title: entry.displayTitle(context.l10n),
           entry: entry,
           initialTime: entry.consumedAt,
           lifetime: _request.lifetime,
@@ -158,7 +171,7 @@ class _FoodLogActionsState extends ConsumerState<FoodLogActions> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.foodLogDeleteTitle),
-        content: Text(entry.title),
+        content: Text(entry.displayTitle(l10n)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -203,6 +216,7 @@ class _FoodLogActionsState extends ConsumerState<FoodLogActions> {
     busy: _busy,
     addRecipe: _addRecipe,
     addIngredient: _addIngredient,
+    searchIngredient: _addIngredient,
     composeMeal: () => _composeMeal(),
     edit: _openEntry,
     delete: _delete,

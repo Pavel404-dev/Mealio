@@ -50,6 +50,7 @@ class FoodLogEntry {
     required this.consumedAt,
     required this.nutrition,
     this.source = FoodLogSource.recipe,
+    this.ingredientId,
     this.servings,
     this.quantityG,
     this.ingredients = const [],
@@ -100,6 +101,11 @@ class FoodLogEntry {
       );
     }
     final inGrams = source == FoodLogSource.ingredient;
+    final ingredientId = inGrams ? value['ingredient_id'] : null;
+    if (ingredientId != null &&
+        (ingredientId is! String || ingredientId.isEmpty)) {
+      throw const FormatException('Invalid diary product ID');
+    }
     final amount = _parseAmount(
       value[inGrams ? 'quantity_g' : 'servings'],
       max: inGrams ? 99999999.99 : 12,
@@ -109,6 +115,7 @@ class FoodLogEntry {
       title: title,
       consumedAt: consumedAt,
       source: source,
+      ingredientId: ingredientId as String?,
       servings: inGrams ? null : amount,
       quantityG: inGrams ? amount : null,
       nutrition: nutrition,
@@ -119,6 +126,7 @@ class FoodLogEntry {
   final String title;
   final DateTime consumedAt;
   final FoodLogSource source;
+  final String? ingredientId;
   final double? servings;
   final double? quantityG;
   final List<FoodLogMealIngredient> ingredients;

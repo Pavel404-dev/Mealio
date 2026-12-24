@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
+import '../../../core/widgets/tarelino_logo.dart';
 import '../../auth/presentation/tarelino_header.dart';
 
 /// The router owns how long this screen lives. Never hold a completed restore
@@ -54,12 +55,7 @@ class SplashScreen extends StatelessWidget {
                               left: 99,
                               right: 99,
                               child: Center(
-                                child: Image.asset(
-                                  'assets/tarelino/logo.png',
-                                  width: 104 + 29 * openness,
-                                  filterQuality: FilterQuality.high,
-                                  semanticLabel: 'Tarelino',
-                                ),
+                                child: TarelinoLogo(width: 104 + 29 * openness),
                               ),
                             ),
                           if (show)

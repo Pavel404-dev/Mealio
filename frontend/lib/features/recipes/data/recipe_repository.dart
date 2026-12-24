@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../pantry/domain/pantry_item.dart';
+import '../../starter/domain/toast_batch.dart';
 import '../domain/pantry_recipe_suggestion.dart';
 import '../domain/recipe.dart';
 import '../domain/recipe_detail.dart';
@@ -33,10 +34,39 @@ class RecipeRepository {
   final SecureStorageService _storage;
   final String _apiV2BaseUrl;
 
+  Future<ToastPreview> previewToast({
+    required ToastBatch batch,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    '$_apiV2BaseUrl/recipes/starter/toast/preview',
+    body: batch.toJson(),
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    notFound: RecipeFailureType.ingredientUnavailable,
+    parse: (data) => ToastPreview.fromJson(data, batch),
+  );
+
+  Future<Recipe> saveToast({
+    required ToastPreview preview,
+    required String owner,
+    required String title,
+    required List<String> steps,
+    required int lifetime,
+    required CancelToken cancelToken,
+  }) => _request(
+    '$_apiV2BaseUrl/recipes/starter/toast/save',
+    body: {...preview.batch.toJson(), 'title': title, 'steps': steps},
+    lifetime: lifetime,
+    cancelToken: cancelToken,
+    notFound: RecipeFailureType.ingredientUnavailable,
+    parse: (data) => preview.verifySave(data, owner),
+  );
+
   Future<List<PantryRecipeSuggestion>> getPantrySuggestions({
     required int lifetime,
     CancelToken? cancelToken,
-  }) => _read(
+  }) => _request(
     '$_apiV2BaseUrl/recipes/suggestions/from-pantry',
     lifetime: lifetime,
     cancelToken: cancelToken,
@@ -47,7 +77,7 @@ class RecipeRepository {
     required int lifetime,
     required int limit,
     required int offset,
-  }) => _read(
+  }) => _request(
     '/recipes',
     lifetime: lifetime,
     queryParameters: {'limit': limit, 'offset': offset},
@@ -63,7 +93,7 @@ class RecipeRepository {
     required String recipeId,
     required int lifetime,
     CancelToken? cancelToken,
-  }) => _read(
+  }) => _request(
     '/recipes/${Uri.encodeComponent(recipeId)}',
     lifetime: lifetime,
     cancelToken: cancelToken,
@@ -100,7 +130,7 @@ class RecipeRepository {
       final batch = ids.sublist(start, math.min(start + 4, ids.length));
       final entries = await Future.wait(
         batch.map((id) async {
-          final name = await _read(
+          final name = await _request(
             '/ingredients/${Uri.encodeComponent(id)}',
             lifetime: lifetime,
             cancelToken: cancelToken,
@@ -127,22 +157,30 @@ class RecipeRepository {
     if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
   }
 
-  Future<T> _read<T>(
+  Future<T> _request<T>(
     String path, {
     required int lifetime,
     required T Function(Object?) parse,
     Map<String, dynamic>? queryParameters,
+    Map<String, Object>? body,
     CancelToken? cancelToken,
     RecipeFailureType notFound = RecipeFailureType.unexpected,
   }) async {
     try {
       _checkRequest(lifetime, cancelToken);
-      final response = await _apiClient.get<Object?>(
-        path,
-        queryParameters: queryParameters,
-        sessionLifetime: lifetime,
-        cancelToken: cancelToken,
-      );
+      final response = body == null
+          ? await _apiClient.get<Object?>(
+              path,
+              queryParameters: queryParameters,
+              sessionLifetime: lifetime,
+              cancelToken: cancelToken,
+            )
+          : await _apiClient.post<Object?>(
+              path,
+              data: body,
+              sessionLifetime: lifetime,
+              cancelToken: cancelToken,
+            );
       _checkRequest(lifetime, cancelToken);
       if (response.statusCode != 200) {
         throw const FormatException('Unexpected recipe response status');
@@ -157,6 +195,7 @@ class RecipeRepository {
       final type = switch (error.response?.statusCode) {
         401 => RecipeFailureType.authentication,
         404 => notFound,
+        409 when body != null => RecipeFailureType.ingredientUnavailable,
         429 => RecipeFailureType.rateLimited,
         _ => switch (error.type) {
           DioExceptionType.connectionTimeout ||

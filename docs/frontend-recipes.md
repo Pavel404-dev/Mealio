@@ -8,6 +8,10 @@ generation and planner integration remain follow-up work. W11.1 (list) and
 W11.2 (detail) have local test coverage; final-SHA CI/review and app delivery
 are separate gates, not established by this document.
 
+The [starter toast pilot](starter-toast.md) adds an explicit save from the
+cooking flow. It refreshes the personal list and can open the same detail
+route. The heart still toggles favorites independently of saving.
+
 ## Data and presentation
 
 `RecipeRepository` uses the configured `ApiClient`, Dio and authentication

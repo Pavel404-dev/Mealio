@@ -99,7 +99,11 @@ def _entry_not_found() -> HTTPException:
 
 
 def _request_hash(data: BaseModel) -> str:
-    return sha256(data.model_dump_json(exclude={"request_id"}).encode()).hexdigest()
+    exclude = {"request_id"}
+    # Preserve the exact request identity used by previous app versions.
+    if isinstance(data, FoodLogEntryCreate) and data.expected_recipe_updated_at is None:
+        exclude.add("expected_recipe_updated_at")
+    return sha256(data.model_dump_json(exclude=exclude).encode()).hexdigest()
 
 
 def _ingredient_nutrition(ingredient: Ingredient) -> NutritionValue:
@@ -183,6 +187,7 @@ class FoodLogService:
                 user_id=user_id,
                 recipe_id=data.recipe_id,
                 servings=data.servings,
+                expected_updated_at=data.expected_recipe_updated_at,
                 consumed_at=data.consumed_at,
                 request_id=data.request_id,
                 request_hash=request_hash,
@@ -246,10 +251,15 @@ class FoodLogService:
         request_id: uuid.UUID,
         request_hash: str,
         item_id: uuid.UUID | None = None,
+        expected_updated_at: datetime | None = None,
     ) -> FoodLogEntry:
         recipe = await self.recipes.get_by_id(recipe_id, created_by_user_id=user_id)
         if recipe is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Recipe not found")
+        if expected_updated_at is not None and recipe.updated_at != expected_updated_at:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, detail={"code": "recipe_changed"}
+            )
 
         ids = [row.ingredient_id for row in recipe.recipe_ingredients]
         ingredients = await self.recipes.get_ingredients_by_ids(ids)

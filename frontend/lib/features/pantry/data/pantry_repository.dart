@@ -5,6 +5,8 @@ import '../../../core/network/api_client.dart';
 import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
 
+const ingredientPageSize = 50;
+
 final pantryRepositoryProvider = Provider<PantryRepository>((ref) {
   return PantryRepository(apiClient: ref.watch(apiClientProvider));
 });
@@ -43,17 +45,20 @@ class PantryRepository {
     }
   }
 
-  Future<List<Ingredient>> searchIngredients({String? search}) async {
+  Future<List<Ingredient>> searchIngredients({
+    String? search,
+    int offset = 0,
+  }) async {
     try {
       final normalizedSearch = search?.trim() ?? '';
-      final response = await _apiClient.get<Object?>(
-        '/ingredients',
-        queryParameters: {
-          if (normalizedSearch.isNotEmpty) 'search': normalizedSearch,
-          'limit': 50,
-          'offset': 0,
-        },
-      );
+      final page = {'limit': ingredientPageSize, 'offset': offset};
+      // Keep user text out of URLs and HTTP access logs.
+      final response = normalizedSearch.isEmpty
+          ? await _apiClient.get<Object?>('/ingredients', queryParameters: page)
+          : await _apiClient.post<Object?>(
+              '/ingredients/search',
+              data: {'search': normalizedSearch, ...page},
+            );
 
       if (response.statusCode != 200) {
         throw const FormatException('Unexpected ingredient status code');

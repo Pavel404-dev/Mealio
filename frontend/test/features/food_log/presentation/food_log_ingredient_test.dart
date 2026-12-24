@@ -73,6 +73,100 @@ Future<ProviderContainer> _openDiary(
 }
 
 void main() {
+  for (final changeQuery in [false, true]) {
+    testWidgets(
+      'catalogue pages keep rows on retry, new search: $changeQuery',
+      (tester) async {
+        final pending = Completer<FakeHttpResponse>();
+        var attempts = 0;
+        final adapter = FakeHttpClientAdapter()
+          ..responseHandler = (request) {
+            if (request.uri.path == '/api/v1/ingredients') {
+              return const FakeHttpResponse(statusCode: 200, body: []);
+            }
+            if (request.uri.path == '/api/v1/ingredients/search') {
+              expect(request.queryParameters, isEmpty);
+              final body = request.data as Map;
+              if (body['search'] == 'Рис') {
+                return FakeHttpResponse(
+                  statusCode: 200,
+                  body: [
+                    {..._ingredient(id: 'rice'), 'name': 'Рис'},
+                  ],
+                );
+              }
+              expect(body['search'], 'Овся');
+              if (body['offset'] == 0) {
+                return FakeHttpResponse(
+                  statusCode: 200,
+                  body: [
+                    for (var i = 0; i < 50; i++) _ingredient(id: 'oats-$i'),
+                  ],
+                );
+              }
+              expect(body['offset'], 50);
+              if (++attempts == 1) {
+                return const FakeHttpResponse(statusCode: 503, body: {});
+              }
+              return pending.future;
+            }
+            return FakeHttpResponse(
+              statusCode: 200,
+              body: {'entries': [], 'nutrition': _nutrition('0')},
+            );
+          };
+        await _openDiary(tester, adapter);
+        await _tap(tester, 'food-log-add-ingredient');
+        Future<void> search(String text) async {
+          await tester.enterText(_key('food-log-ingredient-search'), text);
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.pumpAndSettle();
+        }
+
+        await search('Овся');
+        await tester.scrollUntilVisible(
+          _key('ingredient-load-more'),
+          460,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await _tap(tester, 'ingredient-load-more');
+        expect(_key('food-log-ingredient-oats-49'), findsOneWidget);
+        await tester.ensureVisible(_key('ingredient-load-more'));
+        await tester.pump();
+        await tester.tap(_key('ingredient-load-more'));
+        await tester.pump();
+        await tester.tap(_key('ingredient-load-more'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(attempts, 2);
+        if (changeQuery) await search('Рис');
+        pending.complete(
+          FakeHttpResponse(
+            statusCode: 200,
+            body: [
+              _ingredient(id: 'oats-49'),
+              _ingredient(id: 'oats-50'),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(_key('ingredient-load-more'), findsNothing);
+        if (changeQuery) {
+          expect(_key('food-log-ingredient-rice'), findsOneWidget);
+          expect(_key('food-log-ingredient-oats-50'), findsNothing);
+        } else {
+          expect(_key('food-log-ingredient-oats-49'), findsOneWidget);
+          await _tap(tester, 'food-log-ingredient-oats-50');
+          expect(_key('food-log-grams'), findsOneWidget);
+        }
+      },
+    );
+  }
+
   testWidgets(
     'searches catalog, retries save, edits grams and deletes in a mixed day',
     (tester) async {
@@ -108,10 +202,11 @@ void main() {
                 },
               );
             case ('GET', '/api/v1/ingredients'):
+            case ('POST', '/api/v1/ingredients/search'):
               if (++catalogReads == 1) {
                 return const FakeHttpResponse(statusCode: 503, body: {});
               }
-              final query = request.queryParameters['search'];
+              final query = (request.data as Map?)?['search'];
               if (query == 'нет') {
                 return const FakeHttpResponse(statusCode: 200, body: []);
               }
@@ -187,10 +282,22 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(_key('food-log-ingredient-oats'), findsNothing);
+      expect(find.text('Продукты не найдены.'), findsOneWidget);
+      await _tap(tester, 'ingredient-clear-search');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(_key('food-log-ingredient-oats'), findsOneWidget);
+      expect(adapter.requests.last.method, 'GET');
+      expect(
+        adapter.requests.last.queryParameters.containsKey('search'),
+        isFalse,
+      );
+      expect(posts, 0);
       await tester.enterText(_key('food-log-ingredient-search'), 'Овся');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      expect(adapter.requests.last.queryParameters['search'], 'Овся');
+      expect((adapter.requests.last.data as Map)['search'], 'Овся');
+      expect(adapter.requests.last.queryParameters, isEmpty);
       await _tap(tester, 'food-log-ingredient-oats');
       expect(_key('food-log-servings'), findsNothing);
       await tester.enterText(_key('food-log-grams'), '0,001');

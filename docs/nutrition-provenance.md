@@ -35,8 +35,10 @@ Other extra ingredient input keeps its existing ignore policy.
 Ingredient list/detail/create/update and nested Pantry responses return both
 fields, including null for unknown provenance. They serialize the existing eager
 nutrition row without source lookups, per-item queries or read mutations.
-`nutrition_value: null` remains null. The existing parser ignores metadata; Flutter
-production code/UI does not display or edit it in this slice.
+`nutrition_value: null` remains null. Flutter keeps source fields out of numeric
+equality and calculations. The [starter toast pilot](starter-toast.md) displays
+a fixed source label only for a managed product with its expected source name,
+reference and 100 g basis. It never echoes user-declared source text.
 
 The [stored portion basis](ingredient-portion-storage.md), numeric strings,
 [per-100g projection](nutrition-per100g-read.md), and

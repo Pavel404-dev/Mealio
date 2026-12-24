@@ -1975,6 +1975,75 @@
   "starterDryPasta": "Suché cestoviny",
   "starterShelledEdamame": "Lúpané edamame",
   "starterSalmonFillet": "Filet z lososa",
+  "ingredientSearchHint": "Skús iný názov alebo časť slova.",
+  "ingredientBrowse": "Zobraziť celý katalóg",
+  "toastOneTitle": "Hrianky s avokádom · 1 vajce na porciu",
+  "toastSinglePrep": "V menšom hrnci priveď vodu do mierneho varu. Vajce rozbi do šálky.",
+  "toastSinglePoach": "Vajce opatrne vlej do vody. Var ho 5–7 minút, kým bielok aj žĺtok nestuhnú. Vyber ho dierovanou lyžicou.",
+  "toastOneFinish": "Opeč chlieb a natri ho roztlačeným avokádom. Každé uvarené vajce rozkroj na polovicu a na každú hrianku polož jednu polovicu.",
+  "toastReview": "Hmotnosť a živiny",
+  "toastIntro": "Skontroluj suroviny a ulož si recept.",
+  "toastFinishIntro": "Skontroluj hmotnosť a vyber si porciu do denníka.",
+  "toastMiloHint": "Jedno vajce na dve hrianky? Stačí ho rozkrojiť na polovicu.",
+  "toastEggCount": "Vajcia na dve hrianky",
+  "toastDefaults": "Hmotnosť na porciu · 2 hrianky",
+  "toastSlice": "Krajec celozrnného chleba pred opečením",
+  "toastEgg": "Jedno surové vajce bez škrupiny",
+  "toastAvocado": "Dužina avokáda na obe hrianky",
+  "toastBreadName": "Celozrnný chlieb",
+  "toastEggName": "Vajcia bez škrupiny",
+  "toastAvocadoName": "Dužina avokáda",
+  "toastWeightError": "Zadaj celé číslo od 1 do {max} g.",
+  "@toastWeightError": {
+    "description": "Edible weight limit in whole grams",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "toastCalculate": "Vypočítať živiny",
+  "toastEstimate": "Odhad podľa USDA SR28. Hmotnosť uprav podľa svojich surovín.",
+  "toastCalculating": "Počítam živiny…",
+  "toastPerServing": "Na porciu",
+  "toastEdit": "Upraviť hmotnosť",
+  "toastSave": "Uložiť do mojich receptov",
+  "toastSaved": "V mojich receptoch",
+  "toastEaten": "Koľko si dáš do denníka?",
+  "toastLog": "Zapísať do denníka",
+  "toastRecipeChanged": "Uložený recept sa zmenil alebo bol odstránený. Pred zápisom znova skontroluj suroviny.",
+  "toastLogged": "Zapísané v denníku",
+  "toastUnavailable": "Výpočet nie je dostupný. Variť s týmito množstvami môžeš aj bez neho.",
+  "toastSaveError": "Uloženie sa nepodarilo potvrdiť. Môžeš to skúsiť znova bez vytvorenia duplikátu.",
+  "toastCount": "{count, plural, one {1 hrianka} few {{count} hrianky} other {{count} hrianok}}",
+  "@toastCount": {
+    "description": "Count of individual slices of toast, two per serving",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toastFraction": "{amount} porcie",
+  "@toastFraction": {
+    "description": "Localized serving quantity ending in a half, such as 0.5 or 1.5",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "toastLess": "Ubrať jednu hrianku",
+  "toastMore": "Pridať jednu hrianku",
+  "toastBatchSize": "Spolu {count}",
+  "@toastBatchSize": {
+    "description": "Total number of slices prepared with a localized count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "dishToast": "Hrianky s avokádom a vajíčkom",
   "dishToastOne": "V menšom hrnci priveď vodu do mierneho varu. Každé vajce rozbi do samostatnej šálky.",
   "dishToastTwo": "Vajcia opatrne vlej do vody. Var 5–7 minút, kým bielky aj žĺtky nestuhnú. Vyber ich dierovanou lyžicou.",

@@ -18,6 +18,10 @@ consume pantry stock or alter plans.
   hundredth precision. The entry stores the recipe title, whole-recipe
   nutrition and serving count at the time of recording. If any ingredient
   lacks nutrition data, the request fails with `incomplete_recipe_nutrition`.
+  The [starter toast flow](starter-toast.md) also sends the optional
+  `expected_recipe_updated_at` timestamp. A new attempt based on an outdated
+  recipe returns HTTP 409 with `recipe_changed`. An accepted request is replayed
+  before checking this precondition. Omitting it preserves older request hashes.
 - `POST /api/v1/food-log/ingredients` accepts `ingredient_id`, `request_id`,
   `consumed_at` and `quantity_g` (0.01 to 99999999.99 g, exactly representable
   at hundredth precision). It snapshots the catalog name, original nutrients

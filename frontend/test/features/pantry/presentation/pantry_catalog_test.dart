@@ -1,12 +1,50 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mealio/features/pantry/domain/pantry_item.dart';
 import 'package:mealio/features/pantry/presentation/pantry_catalog.dart';
 import 'package:mealio/features/starter/domain/starter_recipe.dart';
+import 'package:mealio/l10n/generated/app_localizations.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting());
   final today = DateTime.utc(2026, 12, 31, 23, 58);
+
+  test('a declaration alone cannot earn the managed USDA label', () {
+    final ru = lookupAppLocalizations(const Locale('ru'));
+    const egg = '76f87fa5-9cea-488c-87aa-6bdd7694595b';
+    const source = 'USDA National Nutrient Database, Standard Reference 28';
+    const reference = 'USDA SR28, NDB No. 01123';
+    String? label({
+      String id = egg,
+      String? declared = source,
+      String? record = reference,
+      String basis = '100',
+    }) => Ingredient.fromJson({
+      'id': id,
+      'name': 'Egg (whole, raw, without shell)',
+      'category': 'Eggs',
+      'created_at': today.toIso8601String(),
+      'nutrition_value': {
+        'id': '87d40a5f-b2ba-4429-81fa-6ddd995fb4a2',
+        'ingredient_id': id,
+        'calories': '143',
+        'protein_g': '12.56',
+        'carbs_g': '0.72',
+        'fat_g': '9.51',
+        'portion_g': basis,
+        'source_name': declared,
+        'source_reference': record,
+      },
+    }).description(ru);
+    expect(label(), 'USDA SR28 · 143 ккал / 100 г');
+    expect(label(id: 'another-ingredient'), 'Eggs');
+    expect(label(record: null), 'Eggs');
+    expect(label(declared: 'Private label'), 'Eggs');
+    expect(label(record: 'USDA SR28, NDB No. 09037'), 'Eggs');
+    expect(label(basis: '50'), 'Eggs');
+  });
 
   test('stock quantities and use-by dates follow the UI locale', () {
     final date = DateTime.parse('2026-10-01T22:30:00Z');

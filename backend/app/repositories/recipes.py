@@ -292,15 +292,31 @@ class RecipesRepository:
 
         return list(result.scalars().unique().all())
 
+    async def find_starter(
+        self, *, user_id: uuid.UUID, starter_key: str
+    ) -> Recipe | None:
+        stmt = (
+            select(Recipe)
+            .options(selectinload(Recipe.recipe_ingredients))
+            .where(
+                Recipe.created_by_user_id == user_id,
+                Recipe.starter_key == starter_key,
+            )
+            .execution_options(populate_existing=True)
+        )
+        return (await self.db.execute(stmt)).scalar_one_or_none()
+
     async def create(
         self,
         *,
         created_by_user_id: uuid.UUID,
         data: RecipeCreate,
         nutrition_totals: RecipeNutritionTotals,
+        starter_key: str | None = None,
     ) -> Recipe:
         recipe = Recipe(
             created_by_user_id=created_by_user_id,
+            starter_key=starter_key,
             title=data.title.strip(),
             description=data.description.strip() if data.description else None,
             instructions=data.instructions.strip(),
@@ -343,6 +359,9 @@ class RecipesRepository:
         nutrition_totals: RecipeNutritionTotals | None = None,
     ) -> Recipe:
         update_data = data.model_dump(exclude_unset=True)
+        # A customised copy must never be returned as the unchanged template.
+        if update_data and recipe.starter_key is not None:
+            recipe.starter_key = None
 
         if "title" in update_data and data.title is not None:
             recipe.title = data.title.strip()
