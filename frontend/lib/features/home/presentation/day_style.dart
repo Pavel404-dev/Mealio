@@ -137,16 +137,25 @@ class DayHeader extends StatelessWidget {
               const SizedBox(width: 6),
               Badge(
                 isLabelVisible: noticeCount > 0,
-                offset: const Offset(-3, 1),
+                offset: const Offset(-4, 1),
+                largeSize: 18,
                 backgroundColor: const Color(0xffffb677),
-                textColor: const Color(0xff41260f),
-                label: Text(
-                  '$noticeCount',
-                  style: dayType(11, weight: FontWeight.w700),
+                // Announce the count with its button, not as a separate number.
+                label: ExcludeSemantics(
+                  child: Text(
+                    '$noticeCount',
+                    style: dayType(
+                      12,
+                      color: const Color(0xff41260f),
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 child: IconButton.filled(
                   key: const Key('day-inbox'),
-                  tooltip: l.dayNotifications,
+                  tooltip: noticeCount > 0
+                      ? '${l.dayNotifications} · $noticeCount'
+                      : l.dayNotifications,
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: dayLeaf,

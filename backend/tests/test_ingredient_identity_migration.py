@@ -456,7 +456,8 @@ async def test_expression_identity_collision_is_rejected(
             )
         assert (
             await db.execute(
-                "SELECT count(*),count(DISTINCT public.mealio_ingredient_bits_v1(name)) FROM public.ingredients"
+                "SELECT count(*),count(DISTINCT public.mealio_ingredient_bits_v1(name)) "
+                "FROM public.ingredients WHERE name IN ('Straße', 'STRASSE')"
             )
         ).one() == (2, 1)
     else:

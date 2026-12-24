@@ -61,8 +61,8 @@ class RecipeNutritionSummary extends StatelessWidget {
                 for (final text in [
                   l10n.recipeCalories(value(recipe.totalCalories)),
                   l10n.recipeProtein(value(recipe.totalProteinG)),
-                  l10n.recipeCarbs(value(recipe.totalCarbsG)),
                   l10n.recipeFat(value(recipe.totalFatG)),
+                  l10n.recipeCarbs(value(recipe.totalCarbsG)),
                 ])
                   Text(text, style: dayType(14)),
               ],

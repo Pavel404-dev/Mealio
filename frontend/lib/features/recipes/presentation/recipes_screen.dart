@@ -38,7 +38,10 @@ class RecipesScreen extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return _RecipeList(
-      key: ValueKey(storage.sessionLifetime),
+      key: ValueKey((
+        storage.sessionLifetime,
+        ref.watch(recipeListVersionProvider),
+      )),
       selectRecipe: selectRecipe,
     );
   }

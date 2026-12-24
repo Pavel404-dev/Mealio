@@ -64,8 +64,9 @@ all three cooking steps and the completion screen. After restarting it verifies
 Home, switches between All, Vegetables and Protein, and reopens the full
 collection without selecting any ingredients. Compare the three `26-filter-*`
 screenshots for a consistent header, filter row and first tile position.
-Screenshots 19–26 cover this flow. The collection is local and does not create
-pantry entries, saved recipes or diary records.
+Screenshots 19–26 cover this flow. Browsing and finishing the local recipe
+create no pantry entries, saved recipes or diary records. For the separate
+opt-in weight, save and logging checks see [starter toast](starter-toast.md).
 Screenshots 32 and 33 show Add and More on this empty account. The profile
 avatar, favorites and preferred meal times are local to the account on the
 device. Scheduled times do not set alarms or change diary timestamps.

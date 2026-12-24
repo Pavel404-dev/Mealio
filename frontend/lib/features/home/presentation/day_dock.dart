@@ -176,7 +176,7 @@ class DayDock extends StatelessWidget {
                                                           : dayMuted,
                                                       weight: tab == item
                                                           ? FontWeight.w700
-                                                          : FontWeight.w500,
+                                                          : FontWeight.w600,
                                                       height: 1.08,
                                                     ),
                                                   ),

@@ -6,6 +6,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../../core/widgets/tarelino_logo.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/tarelino_header.dart';
@@ -87,12 +88,7 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: sheet,
         surfaceTintColor: sheet,
-        title: Image.asset(
-          'assets/tarelino/logo.png',
-          semanticLabel: 'Tarelino',
-          width: 116,
-          filterQuality: FilterQuality.high,
-        ),
+        title: const TarelinoLogo(width: 116),
         actions: [
           const LanguageButton(),
           IconButton(

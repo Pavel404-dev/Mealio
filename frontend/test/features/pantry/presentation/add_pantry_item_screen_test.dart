@@ -629,7 +629,7 @@ class _FakePantryRepository implements PantryRepository {
       pantryHandler?.call() ?? Future.value([]);
 
   @override
-  Future<List<Ingredient>> searchIngredients({String? search}) {
+  Future<List<Ingredient>> searchIngredients({String? search, int offset = 0}) {
     final query = search ?? '';
     searches.add(query);
     return searchHandler(query);

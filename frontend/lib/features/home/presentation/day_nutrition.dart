@@ -342,10 +342,12 @@ class DayNutrients extends StatelessWidget {
     required this.targets,
     this.balance = false,
     this.loading = false,
+    this.preview = false,
   });
   final MealPlanNutrition? actual;
   final NutritionTargets? targets;
   final bool balance, loading;
+  final bool preview;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -430,8 +432,9 @@ class DayNutrients extends StatelessWidget {
               bars.add(
                 Semantics(
                   container: true,
-                  label:
-                      '$name, ${change ? (amount > goal ? l.dayAboveGoal : l.dayEnergyLeft) : l.dayEaten} $quantity$goalText',
+                  label: preview
+                      ? '$name, $quantity$goalText'
+                      : '$name, ${change ? (amount > goal ? l.dayAboveGoal : l.dayEnergyLeft) : l.dayEaten} $quantity$goalText',
                   excludeSemantics: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

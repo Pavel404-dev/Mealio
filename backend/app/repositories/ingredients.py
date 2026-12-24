@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Text, bindparam, cast, column, delete, func, or_, select
+from sqlalchemy import Text, bindparam, case, cast, column, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,16 +36,11 @@ class IngredientsRepository:
         self,
         *,
         search: str | None = None,
+        alias_ids: list[uuid.UUID] | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[Ingredient]:
-        stmt = (
-            select(Ingredient)
-            .options(selectinload(Ingredient.nutrition_value))
-            .order_by(Ingredient.name.collate("C").asc(), Ingredient.id.asc())
-            .limit(limit)
-            .offset(offset)
-        )
+        stmt = select(Ingredient).options(selectinload(Ingredient.nutrition_value))
 
         if search is not None:
             query = (
@@ -55,13 +50,26 @@ class IngredientsRepository:
             )
             query_key = select(query.c.key).scalar_subquery()
             name_key = func.public.mealio_ingredient_key_v1(Ingredient.name)
-            stmt = stmt.where(
-                or_(
-                    func.char_length(query_key) == 0,
-                    func.strpos(name_key.collate("C"), query_key.collate("C")) > 0,
-                )
+            match = or_(
+                func.char_length(query_key) == 0,
+                func.strpos(name_key.collate("C"), query_key.collate("C")) > 0,
             )
-
+            if alias_ids is not None:
+                # Rank before pagination. A public name retains its own ID,
+                # even if it is also a translation of a managed food.
+                exact = name_key.collate("C") == query_key.collate("C")
+                ranks = [(exact, 0)]
+                if alias_ids:
+                    alias = Ingredient.id.in_(alias_ids)
+                    match = or_(match, alias)
+                    ranks.append((alias, 1))
+                stmt = stmt.order_by(case(*ranks, else_=2))
+            stmt = stmt.where(match)
+        stmt = (
+            stmt.order_by(Ingredient.name.collate("C").asc(), Ingredient.id.asc())
+            .limit(limit)
+            .offset(offset)
+        )
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 

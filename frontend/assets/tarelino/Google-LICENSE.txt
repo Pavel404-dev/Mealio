@@ -1,5 +1,6 @@
 Google G mark used only for the Google authentication button.
 Source: firebase_ui_oauth_google 3.0.0 (assets/google_icon.svg, logo_googleg_48dp), rendered as PNG.
+The WebP used in the app is a lossless encoding of that PNG with identical RGBA pixels.
 https://pub.dev/packages/firebase_ui_oauth_google/versions/3.0.0
 
 Copyright 2017, the Chromium project authors. All rights reserved.

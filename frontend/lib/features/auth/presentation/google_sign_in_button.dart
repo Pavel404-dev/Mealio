@@ -86,7 +86,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Image.asset(
-                'assets/tarelino/google.png',
+                'assets/tarelino/google.webp',
                 width: 22,
                 height: 22,
                 excludeFromSemantics: true,

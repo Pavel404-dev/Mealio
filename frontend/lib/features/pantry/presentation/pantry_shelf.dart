@@ -110,7 +110,7 @@ class _Item extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final item = entry.item;
-    final name = item.ingredient.name;
+    final name = item.ingredient.displayName(l);
     final date = entry.expiry;
     final grams = formatStockQuantity(item.quantityG, l.localeName);
     final details = date == null

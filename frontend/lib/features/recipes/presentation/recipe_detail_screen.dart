@@ -13,6 +13,7 @@ import '../../home/presentation/day_style.dart';
 import '../../pantry/presentation/ingredient_art.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../starter/presentation/recipe_heart.dart';
+import '../../starter/presentation/starter_labels.dart';
 import '../data/recipe_repository.dart';
 import 'recipe_detail_controller.dart';
 import 'recipe_localization.dart';
@@ -186,7 +187,8 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
                     spacing: 3,
                     children: [
                       Text(
-                        detail.ingredientNames[item.ingredientId]!,
+                        toastIngredientName(l10n, item.ingredientId) ??
+                            detail.ingredientNames[item.ingredientId]!,
                         style: dayType(16),
                       ),
                       Text(

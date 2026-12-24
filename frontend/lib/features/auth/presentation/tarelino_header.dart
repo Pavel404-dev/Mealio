@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/widgets/tarelino_logo.dart';
 import '../../../core/widgets/tarelino_motion.dart';
 import 'milo_scene.dart';
 export '../../../core/widgets/tarelino_motion.dart' show PressFeedback;
@@ -418,12 +419,7 @@ class TarelinoHeader extends StatelessWidget {
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Image.asset(
-                        'assets/tarelino/logo.png',
-                        width: 104 + 29 * openness,
-                        filterQuality: FilterQuality.high,
-                        semanticLabel: 'Tarelino',
-                      ),
+                      child: TarelinoLogo(width: 104 + 29 * openness),
                     ),
                   ),
                 ),

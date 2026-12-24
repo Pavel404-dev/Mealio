@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.ddl.starter_toast_v1 import FOOD_IDS
 from app.repositories.exceptions import DuplicateResourceError
 from app.repositories.ingredients import IngredientsRepository
 from app.repositories.recipes import RecipesRepository
@@ -13,8 +14,16 @@ from app.schemas.ai_recipe import (
     AIRecipeIngredientMatchSuggestionsResponse,
 )
 from app.schemas.ingredient import IngredientCreate, IngredientUpdate
+from app.services.ingredient_aliases import ingredient_aliases
 from app.services.nutrition_transaction import nutrition_transaction
 from app.services.recipe_nutrition import RecipeNutritionCalculator
+
+
+def _require_editable(ingredient_id: uuid.UUID) -> None:
+    if ingredient_id in FOOD_IDS:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail={"code": "managed_ingredient"}
+        )
 
 
 class IngredientsService:
@@ -28,11 +37,13 @@ class IngredientsService:
         self,
         *,
         search: str | None = None,
+        aliases: bool = False,
         limit: int = 50,
         offset: int = 0,
     ):
         return await self.repository.list(
             search=search,
+            alias_ids=ingredient_aliases(search) if aliases else None,
             limit=limit,
             offset=offset,
         )
@@ -109,6 +120,7 @@ class IngredientsService:
     ):
         async with nutrition_transaction(self.db):
             ingredient = await self.get_ingredient(ingredient_id)
+            _require_editable(ingredient_id)
 
             if data.name is not None:
                 existing = await self.repository.get_by_name(data.name)
@@ -135,6 +147,7 @@ class IngredientsService:
     async def delete_ingredient(self, ingredient_id: uuid.UUID) -> None:
         async with nutrition_transaction(self.db):
             await self.get_ingredient(ingredient_id)
+            _require_editable(ingredient_id)
 
             is_used_in_recipes = await self.repository.is_used_in_recipes(ingredient_id)
             is_used_in_pantry = await self.repository.is_used_in_pantry(ingredient_id)

@@ -188,13 +188,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/food-log/select-ingredient',
         redirect: (context, state) =>
-            state.extra == true || state.extra is Set<String>
+            state.extra == true ||
+                state.extra is Set<String> ||
+                state.extra is IngredientSearchIntent
             ? null
             : '/food-log',
         builder: (context, state) {
           final extra = state.extra;
           return FoodLogIngredientPicker(
             excludedIds: extra is Set<String> ? extra : const {},
+            initialSearch: extra is IngredientSearchIntent ? extra.text : '',
           );
         },
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/tarelino_motion.dart';
 import '../../../core/widgets/tarelino_panel.dart';
 import '../../home/presentation/day_style.dart';
@@ -102,8 +103,11 @@ class IngredientCard extends StatelessWidget {
           description: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(item.name, style: dayType(18, weight: FontWeight.w700)),
-              if (item.category case final category?) ...[
+              Text(
+                item.displayName(context.l10n),
+                style: dayType(18, weight: FontWeight.w700),
+              ),
+              if (item.description(context.l10n) case final category?) ...[
                 const SizedBox(height: 5),
                 Text(
                   category,
@@ -144,7 +148,7 @@ class IngredientChoice extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) {
-    final secondary = reason ?? ingredient.category;
+    final secondary = reason ?? ingredient.description(context.l10n);
     final large = MediaQuery.textScalerOf(context).scale(16) > 23;
     return PressFeedback(
       enabled: onTap != null,
@@ -170,7 +174,7 @@ class IngredientChoice extends StatelessWidget {
                     child: IngredientArt(ingredient.name, size: 46),
                   ),
             title: Text(
-              ingredient.name,
+              ingredient.displayName(context.l10n),
               style: dayType(16, color: onTap == null ? dayMuted : dayInk),
             ),
             subtitle: secondary == null

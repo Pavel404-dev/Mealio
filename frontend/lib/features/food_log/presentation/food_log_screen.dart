@@ -162,7 +162,7 @@ class _FoodLogViewState extends ConsumerState<_FoodLogView> {
             return Card(
               child: ListTile(
                 key: Key('food-log-entry-${entry.id}'),
-                title: Text(entry.title),
+                title: Text(entry.displayTitle(context.l10n)),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

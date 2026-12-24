@@ -779,9 +779,10 @@ class _RouterPantryRepository implements PantryRepository {
   Future<List<PantryItem>> getPantry() async => [];
 
   @override
-  Future<List<Ingredient>> searchIngredients({String? search}) async => [
-    _ingredient,
-  ];
+  Future<List<Ingredient>> searchIngredients({
+    String? search,
+    int offset = 0,
+  }) async => [_ingredient];
 
   @override
   Future<PantryItem> addPantryItem({
@@ -893,7 +894,10 @@ class _TrackingPantryRepository implements PantryRepository {
   }
 
   @override
-  Future<List<Ingredient>> searchIngredients({String? search}) async => [];
+  Future<List<Ingredient>> searchIngredients({
+    String? search,
+    int offset = 0,
+  }) async => [];
 
   @override
   Future<PantryItem> addPantryItem({

@@ -49,6 +49,7 @@ class FoodLogEntryCreate(BaseModel):
     recipe_id: uuid.UUID
     consumed_at: UtcDateTime
     servings: ServingsWrite
+    expected_recipe_updated_at: UtcDateTime | None = None
 
 
 class PlannedMealLogCreate(MealPlanItemBase):

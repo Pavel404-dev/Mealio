@@ -781,6 +781,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
         ] else if (_tab == DayTab.more)
           DayAccount(
             name: name,
+            onSearchIngredient: actions.searchIngredient,
             email: widget.user.email,
             onCustomize: _customize,
             preferences: preferences,

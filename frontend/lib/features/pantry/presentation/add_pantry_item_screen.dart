@@ -14,6 +14,7 @@ import '../domain/pantry_failure.dart';
 import '../domain/pantry_item.dart';
 import '../domain/pantry_quantity.dart';
 import 'ingredient_art.dart';
+import 'ingredient_results.dart';
 import 'pantry_catalog.dart';
 import 'pantry_providers.dart';
 
@@ -34,6 +35,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
 
   Timer? _debounceTimer;
   List<Ingredient> _ingredients = const [];
+  int _serverCount = 0;
   List<Ingredient> _initial = const [];
   Ingredient? _selectedIngredient;
   DateTime? _expiresAt;
@@ -105,6 +107,7 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       }
       setState(() {
         if (normalizedQuery.isEmpty) _initial = ingredients;
+        _serverCount = ingredients.length;
         // Supplement a successful server lookup with localized aliases of
         // actual catalogue IDs already returned to this screen.
         final words = stockWords(normalizedQuery);
@@ -411,18 +414,17 @@ class _AddPantryItemScreenState extends ConsumerState<AddPantryItemScreen> {
       );
     }
     if (_ingredients.isEmpty) {
-      return Center(
+      return EmptyIngredientSearch(
         key: const Key('ingredient-search-empty'),
-        child: SingleChildScrollView(
-          child: Text(context.l10n.noIngredients, textAlign: TextAlign.center),
-        ),
+        clear: _normalizedInputQuery.isEmpty ? null : _searchController.clear,
       );
     }
-    return ListView.builder(
-      key: const Key('ingredient-search-results'),
-      itemCount: _ingredients.length,
-      itemBuilder: (context, index) {
-        final ingredient = _ingredients[index];
+    return IngredientResults(
+      listKey: const Key('ingredient-search-results'),
+      firstPage: _ingredients,
+      search: _normalizedInputQuery,
+      serverCount: _serverCount,
+      choice: (ingredient) {
         return IngredientChoice(
           id: 'ingredient-result-${ingredient.id}',
           ingredient: ingredient,

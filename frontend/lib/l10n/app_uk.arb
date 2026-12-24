@@ -1975,6 +1975,75 @@
   "starterDryPasta": "Паста, суха",
   "starterShelledEdamame": "Очищені боби едамаме",
   "starterSalmonFillet": "Філе лосося",
+  "ingredientSearchHint": "Спробуйте іншу назву або частину слова.",
+  "ingredientBrowse": "Показати весь каталог",
+  "toastOneTitle": "Тости з авокадо · 1 яйце на порцію",
+  "toastSinglePrep": "Доведіть воду в невеликій каструлі до легкого кипіння. Розбийте яйце в чашку.",
+  "toastSinglePoach": "Обережно вилийте яйце у воду. Варіть 5–7 хвилин до повного застигання білка й жовтка. Дістаньте шумівкою.",
+  "toastOneFinish": "Підсмажте хліб і намастіть його розім’ятим авокадо. Розріжте кожне готове яйце навпіл і покладіть по половинці на кожен тост.",
+  "toastReview": "Вага та КБЖВ",
+  "toastIntro": "Уточніть склад, щоб зберегти рецепт.",
+  "toastFinishIntro": "Перевірте вагу й виберіть порцію для щоденника.",
+  "toastMiloHint": "Одне яйце на два тости? Можна розрізати його навпіл.",
+  "toastEggCount": "Яєць на два тости",
+  "toastDefaults": "Вага на одну порцію · 2 тости",
+  "toastSlice": "Скибка цільнозернового хліба до підсмажування",
+  "toastEgg": "Одне сире яйце без шкаралупи",
+  "toastAvocado": "М’якоть авокадо на обидва тости",
+  "toastBreadName": "Цільнозерновий хліб",
+  "toastEggName": "Яйця без шкаралупи",
+  "toastAvocadoName": "М’якоть авокадо",
+  "toastWeightError": "Введіть ціле число від 1 до {max} г.",
+  "@toastWeightError": {
+    "description": "Edible weight limit in whole grams",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "toastCalculate": "Розрахувати КБЖВ",
+  "toastEstimate": "Оцінка за даними USDA SR28. Можна вказати вагу своїх продуктів.",
+  "toastCalculating": "Рахуємо КБЖВ…",
+  "toastPerServing": "На одну порцію",
+  "toastEdit": "Змінити вагу",
+  "toastSave": "Зберегти в мої рецепти",
+  "toastSaved": "У моїх рецептах",
+  "toastEaten": "Скільки ви з’їли?",
+  "toastLog": "Записати в щоденник",
+  "toastRecipeChanged": "Збережений рецепт змінено або видалено. Перевірте склад ще раз перед записом.",
+  "toastLogged": "Записано в щоденник",
+  "toastUnavailable": "Розрахунок поки недоступний. Готувати з цією кількістю продуктів можна й без нього.",
+  "toastSaveError": "Не вдалося підтвердити збереження. Можна повторити без дубліката.",
+  "toastCount": "{count, plural, one {{count} тост} few {{count} тости} many {{count} тостів} other {{count} тоста}}",
+  "@toastCount": {
+    "description": "Count of individual slices of toast, two per serving",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toastFraction": "{amount} порції",
+  "@toastFraction": {
+    "description": "Localized serving quantity ending in a half, such as 0.5 or 1.5",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "toastLess": "Забрати один тост",
+  "toastMore": "Додати один тост",
+  "toastBatchSize": "Усього {count}",
+  "@toastBatchSize": {
+    "description": "Total number of slices prepared with a localized count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "dishToast": "Тости з авокадо та яйцем",
   "dishToastOne": "Доведіть воду в невеликій каструлі до легкого кипіння. Розбийте кожне яйце в окрему чашку.",
   "dishToastTwo": "Обережно вилийте яйця у воду. Варіть 5–7 хвилин до повного застигання білків і жовтків. Дістаньте шумівкою.",

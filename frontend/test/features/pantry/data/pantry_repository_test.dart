@@ -161,7 +161,7 @@ void main() {
           expect(listed.last.ingredient.nutritionValue, isNull);
           expect(adapter.requests.map((request) => request.path), [
             '/pantry',
-            '/ingredients',
+            '/ingredients/search',
             '/pantry',
             '/pantry/pantry-1',
           ]);
@@ -277,7 +277,7 @@ void main() {
       );
     }
 
-    test('GETs /ingredients with trimmed search and pagination', () async {
+    test('keeps trimmed catalogue searches out of URLs', () async {
       adapter.enqueue(
         FakeHttpResponse(statusCode: 200, body: [firstItemJson['ingredient']]),
       );
@@ -288,13 +288,10 @@ void main() {
 
       expect(ingredients.single.name, 'Oats');
       final request = adapter.requests.single;
-      expect(request.method, 'GET');
-      expect(request.path, '/ingredients');
-      expect(request.queryParameters, {
-        'search': 'Oats',
-        'limit': 50,
-        'offset': 0,
-      });
+      expect(request.method, 'POST');
+      expect(request.path, '/ingredients/search');
+      expect(request.queryParameters, isEmpty);
+      expect(request.data, {'search': 'Oats', 'limit': 50, 'offset': 0});
     });
 
     test('omits blank search and parses an empty list', () async {

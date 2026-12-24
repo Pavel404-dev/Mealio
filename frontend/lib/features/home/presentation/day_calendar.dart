@@ -481,7 +481,7 @@ class _Entry extends StatelessWidget {
               child: Semantics(
                 button: true,
                 label:
-                    '${entry.title}\n$time · $amount\n${l.recipeCalories(calories)}',
+                    '${entry.displayTitle(l)}\n$time · $amount\n${l.recipeCalories(calories)}',
                 onTap: actions.busy ? null : () => actions.edit(entry),
                 excludeSemantics: true,
                 child: InkWell(
@@ -506,7 +506,7 @@ class _Entry extends StatelessWidget {
                                 style: dayType(13, color: dayMuted),
                               ),
                               Text(
-                                entry.title,
+                                entry.displayTitle(l),
                                 style: dayType(17, weight: FontWeight.w700),
                               ),
                               Text(
@@ -544,7 +544,12 @@ class _EntryArt extends StatelessWidget {
     final l = context.l10n;
     final recipe = entry.source == FoodLogSource.recipe
         ? StarterRecipe.values
-              .where((r) => r.title(l) == entry.title)
+              .where(
+                (r) =>
+                    r.title(l) == entry.title ||
+                    (r == StarterRecipe.toast &&
+                        entry.title == l.toastOneTitle),
+              )
               .firstOrNull
         : null;
     return ClipRRect(

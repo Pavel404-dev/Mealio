@@ -87,7 +87,10 @@ class _StubPantryRepository implements PantryRepository {
   }
 
   @override
-  Future<List<Ingredient>> searchIngredients({String? search}) async => [];
+  Future<List<Ingredient>> searchIngredients({
+    String? search,
+    int offset = 0,
+  }) async => [];
 
   @override
   Future<PantryItem> addPantryItem({

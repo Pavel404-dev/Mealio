@@ -1,32 +1,104 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/storage/secure_storage_provider.dart';
 import '../../../core/widgets/tarelino_motion.dart';
 import '../../../core/widgets/tarelino_panel.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/milo_scene.dart';
 import '../../auth/presentation/tarelino_header.dart';
+import '../../food_log/data/food_log_repository.dart';
+import '../../food_log/presentation/food_log_day_provider.dart';
+import '../../recipes/data/recipe_repository.dart';
+import '../../recipes/presentation/recipe_list_controller.dart';
 import '../domain/starter_recipe.dart';
+import '../domain/toast_batch.dart';
 import 'cooking_timer.dart';
 import 'recipe_heart.dart';
 import 'starter_art.dart';
 import 'starter_labels.dart';
 import 'starter_widgets.dart';
+import 'toast_controller.dart';
+import 'toast_panel.dart';
+import 'toast_weights.dart';
 
-class StarterDetail extends ConsumerStatefulWidget {
+class StarterDetail extends ConsumerWidget {
   const StarterDetail({super.key, required this.recipe});
   final StarterRecipe recipe;
   @override
-  ConsumerState<StarterDetail> createState() => _StarterDetailState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authControllerProvider).asData?.value.user;
+    final lifetime = ref.watch(secureStorageServiceProvider).sessionLifetime;
+    return _CookingVisit(
+      key: ValueKey((recipe, user?.id, user?.emailVerified, lifetime)),
+      recipe: recipe,
+      owner: user?.emailVerified == true ? user?.id : null,
+    );
+  }
 }
 
-class _StarterDetailState extends ConsumerState<StarterDetail> {
+class _CookingVisit extends ConsumerStatefulWidget {
+  const _CookingVisit({super.key, required this.recipe, required this.owner});
+  final StarterRecipe recipe;
+  final String? owner;
+  @override
+  ConsumerState<_CookingVisit> createState() => _CookingVisitState();
+}
+
+class _CookingVisitState extends ConsumerState<_CookingVisit> {
   int _servings = 1;
   int _step = -1;
   final _clock = CookingTimer();
   final _prepared = <Product>{};
+  ToastController? _toast;
+  bool _reviewing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final owner = widget.owner;
+    if (widget.recipe == StarterRecipe.toast && owner != null) {
+      final storage = ref.read(secureStorageServiceProvider);
+      _toast = ToastController(
+        owner: owner,
+        storage: storage,
+        recipes: ref.read(recipeRepositoryProvider),
+        diary: ref.read(foodLogRepositoryProvider),
+        onRecipesChanged: () => ref.invalidate(recipeListVersionProvider),
+        onDayChanged: (time) => ref.invalidate(
+          foodLogDayProvider((
+            date: DateUtils.dateOnly(time),
+            lifetime: storage.sessionLifetime,
+          )),
+        ),
+      )..addListener(_refresh);
+    }
+  }
+
+  void _refresh() => setState(() {});
+
+  Future<void> _review(BuildContext context) async {
+    final toast = _toast;
+    if (_reviewing || toast == null || !toast.canEdit) return;
+    _reviewing = true;
+    final next = await reviewToast(context, toast.batch);
+    _reviewing = false;
+    if (!mounted || !toast.canEdit || next == null) return;
+    if (toast.batch.eggs != next.eggs || toast.batch.eggG != next.eggG) {
+      _prepared.remove(Product.eggs);
+    }
+    if (toast.batch.sliceG != next.sliceG) _prepared.remove(Product.bread);
+    if (toast.batch.avocadoG != next.avocadoG) {
+      _prepared.remove(Product.avocado);
+    }
+    await toast.calculate(next);
+  }
+
   void _toggle(Product item) {
     setState(() {
       if (!_prepared.add(item)) _prepared.remove(item);
@@ -35,36 +107,39 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
 
   void _resize(int delta) {
     final next = (_servings + delta).clamp(1, 6);
-    if (_servings == next) return;
+    final toast = _toast;
+    if (_servings == next || toast?.canEdit == false) return;
     setState(() {
       _servings = next;
       _prepared.clear();
     });
-  }
-
-  @override
-  void didUpdateWidget(StarterDetail oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.recipe != widget.recipe) {
-      _step = -1;
-      _servings = 1;
-      _prepared.clear();
-      _clock.reset();
+    if (toast != null) {
+      final batch = toast.batch.resize(next);
+      if (toast.reading ||
+          toast.preview != null ||
+          toast.previewFailure != null) {
+        unawaited(toast.calculate(batch));
+      } else {
+        toast.batch = batch;
+      }
     }
   }
 
   @override
   void dispose() {
+    _toast?.dispose();
     _clock.dispose();
     super.dispose();
   }
 
   void _leaveCooking() {
+    if (_toast?.writing == true) return;
     _clock.pause();
     setState(() => _step = -1);
   }
 
   void _back() {
+    if (_toast?.writing == true) return;
     if (_step < 0) {
       if (context.canPop()) {
         context.pop();
@@ -82,9 +157,11 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final recipe = widget.recipe;
-    final steps = recipe.steps(l);
+    final steps = _toast?.batch.steps(l) ?? recipe.steps(l);
     final shownStep = _step;
     final finished = _step == steps.length;
+    final offerLog =
+        finished && _toast?.preview != null && _toast?.logged == false;
     final action = _step < 0
         ? l.starterCook
         : finished
@@ -92,8 +169,20 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
         : _step == steps.length - 1
         ? l.starterFinish
         : l.starterNext;
+    void advance() {
+      // Ignore a second tap before the next step has been laid out.
+      if (shownStep != _step || _toast?.writing == true) return;
+      if (finished) {
+        finishStarter(context, ref);
+      } else {
+        if (shownStep == steps.length - 1) _clock.reset();
+        setState(() => _step = shownStep + 1);
+      }
+    }
+
+    final onPressed = _toast?.writing == true ? null : advance;
     return PopScope(
-      canPop: _step < 0 && context.canPop(),
+      canPop: _step < 0 && context.canPop() && _toast?.writing != true,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
@@ -105,24 +194,20 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
           bottomNavigationBar: StarterBar(
             child: Semantics(
               identifier: 'cook-action',
-              child: AuthSubmit(
-                buttonKey: const Key('cook-action'),
-                label: action,
-                onPressed: () {
-                  // Ignore a second tap before the next step has been laid out.
-                  if (shownStep != _step) return;
-                  if (finished) {
-                    finishStarter(context, ref);
-                  } else {
-                    if (shownStep == steps.length - 1) _clock.reset();
-                    setState(() => _step = shownStep + 1);
-                  }
-                },
-              ),
+              child: offerLog
+                  ? TextButton(
+                      key: const Key('cook-action'),
+                      onPressed: onPressed,
+                      child: Text(l.starterHome),
+                    )
+                  : AuthSubmit(
+                      buttonKey: const Key('cook-action'),
+                      label: action,
+                      onPressed: onPressed,
+                    ),
             ),
           ),
           body: SafeArea(
-            top: false,
             bottom: false,
             child: Center(
               child: ConstrainedBox(
@@ -136,6 +221,8 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                       : _CookingStep(
                           key: const Key('guided-cooking'),
                           recipe: recipe,
+                          toast: _toast,
+                          review: () => _review(context),
                           step: _step,
                           servings: _servings,
                           prepared: _prepared,
@@ -156,7 +243,8 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
   Widget _overview(BuildContext context) {
     final l = context.l10n;
     final recipe = widget.recipe;
-    final steps = recipe.steps(l);
+    final toast = _toast;
+    final steps = toast?.batch.steps(l) ?? recipe.steps(l);
     return SingleChildScrollView(
       key: PageStorageKey('overview-${recipe.name}'),
       child: Column(
@@ -167,7 +255,7 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
               Hero(
                 tag: recipe,
                 child: AspectRatio(
-                  aspectRatio: 1.28,
+                  aspectRatio: toast == null ? 1.28 : 1.59,
                   child: StarterArt.dish(recipe),
                 ),
               ),
@@ -219,7 +307,7 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                 Semantics(
                   header: true,
                   child: Text(
-                    recipe.title(l),
+                    toast?.batch.title(l) ?? recipe.title(l),
                     style: starterType(
                       30,
                       weight: FontWeight.w800,
@@ -246,7 +334,7 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                           IconButton(
                             key: const Key('fewer-portions'),
                             tooltip: l.starterLess,
-                            onPressed: _servings == 1
+                            onPressed: _servings == 1 || toast?.canEdit == false
                                 ? null
                                 : () => _resize(-1),
                             icon: const Icon(Icons.remove_rounded, size: 20),
@@ -265,7 +353,8 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                             child: IconButton(
                               key: const Key('more-portions'),
                               tooltip: l.starterMore,
-                              onPressed: _servings == 6
+                              onPressed:
+                                  _servings == 6 || toast?.canEdit == false
                                   ? null
                                   : () => _resize(1),
                               icon: const Icon(Icons.add_rounded, size: 20),
@@ -295,10 +384,15 @@ class _StarterDetailState extends ConsumerState<StarterDetail> {
                 const SizedBox(height: 10),
                 _Ingredients(
                   recipe: recipe,
+                  batch: toast?.batch,
                   servings: _servings,
                   prepared: _prepared,
                   toggle: _toggle,
                 ),
+                if (toast != null) ...[
+                  const SizedBox(height: 14),
+                  ToastPanel(toast: toast, edit: () => _review(context)),
+                ],
                 const SizedBox(height: 22),
                 Semantics(
                   header: true,
@@ -363,11 +457,13 @@ class _Count extends StatelessWidget {
 class _Ingredients extends StatelessWidget {
   const _Ingredients({
     required this.recipe,
+    required this.batch,
     required this.servings,
     required this.prepared,
     required this.toggle,
   });
   final StarterRecipe recipe;
+  final ToastBatch? batch;
   final int servings;
   final Set<Product> prepared;
   final ValueChanged<Product> toggle;
@@ -375,20 +471,36 @@ class _Ingredients extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     spacing: 6,
     children: [
-      for (final portion in recipe.ingredients) _row(context, portion),
+      for (final portion in batch?.portions ?? recipe.ingredients)
+        _row(context, portion),
     ],
   );
   Widget _row(BuildContext context, Portion portion) {
     final l = context.l10n;
     final item = portion.product;
-    final title = item.fullLabel(l);
+    final title = batch == null
+        ? item.fullLabel(l)
+        : switch (item) {
+            Product.bread => l.toastBreadName,
+            Product.avocado => l.toastAvocadoName,
+            Product.eggs => l.toastEggName,
+            _ => item.fullLabel(l),
+          };
     final amount = portion.quantity(l, servings);
+    final weight = switch (item) {
+      Product.bread => batch?.sliceG,
+      Product.eggs => batch?.eggG,
+      _ => null,
+    };
+    final grams = weight == null
+        ? null
+        : l.starterGrams(weight * portion.amount * servings);
     final checked = prepared.contains(item);
     final duration = motionTime(context, 200);
     return Semantics(
       checked: checked,
       onTap: () => toggle(item),
-      label: '$title · $amount',
+      label: [title, amount, ?grams].join(' · '),
       excludeSemantics: true,
       child: PressFeedback(
         depth: .017,
@@ -421,6 +533,30 @@ class _Ingredients extends StatelessWidget {
                           key: Key('amount-${item.name}'),
                           style: starterType(16, color: spruce),
                         );
+                        if (batch != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 4,
+                            children: [
+                              name,
+                              Wrap(
+                                spacing: 6,
+                                children: [
+                                  quantity,
+                                  if (grams != null)
+                                    Text(
+                                      '· $grams',
+                                      style: starterType(
+                                        16,
+                                        color: softInk,
+                                        weight: FontWeight.w500,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          );
+                        }
                         if (box.maxWidth <
                             MediaQuery.textScalerOf(context).scale(16) * 11.6) {
                           return Column(
@@ -480,6 +616,8 @@ class _CookingStep extends StatelessWidget {
   const _CookingStep({
     super.key,
     required this.recipe,
+    required this.toast,
+    required this.review,
     required this.step,
     required this.servings,
     required this.prepared,
@@ -489,6 +627,8 @@ class _CookingStep extends StatelessWidget {
     required this.clock,
   });
   final StarterRecipe recipe;
+  final ToastController? toast;
+  final VoidCallback review;
   final int step;
   final int servings;
   final Set<Product> prepared;
@@ -499,7 +639,8 @@ class _CookingStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final steps = recipe.steps(l);
+    final batch = toast?.batch;
+    final steps = batch?.steps(l) ?? recipe.steps(l);
     final finished = step == steps.length;
     final reduce = MediaQuery.disableAnimationsOf(context);
     return SafeArea(
@@ -544,12 +685,15 @@ class _CookingStep extends StatelessWidget {
                     if (finished) ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(32),
-                        child: const SizedBox(
-                          height: 232,
-                          child: MiloScene(pose: MiloPose.success, top: 0),
+                        child: SizedBox(
+                          height: toast == null ? 232 : 125,
+                          child: const MiloScene(
+                            pose: MiloPose.success,
+                            top: 0,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 32),
+                      SizedBox(height: toast == null ? 32 : 14),
                       Semantics(
                         liveRegion: true,
                         child: Text(
@@ -565,7 +709,7 @@ class _CookingStep extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        recipe.title(l),
+                        batch?.title(l) ?? recipe.title(l),
                         textAlign: TextAlign.center,
                         style: starterType(
                           18,
@@ -573,6 +717,14 @@ class _CookingStep extends StatelessWidget {
                           color: softInk,
                         ),
                       ),
+                      if (toast case final controller?) ...[
+                        const SizedBox(height: 17),
+                        ToastPanel(
+                          toast: controller,
+                          edit: review,
+                          finished: true,
+                        ),
+                      ],
                     ] else ...[
                       TarelinoPanel(
                         dark: true,
@@ -599,7 +751,7 @@ class _CookingStep extends StatelessWidget {
                                       spacing: 6,
                                       children: [
                                         Text(
-                                          recipe.title(l),
+                                          batch?.title(l) ?? recipe.title(l),
                                           style: starterType(
                                             18,
                                             color: Colors.white,
@@ -666,6 +818,7 @@ class _CookingStep extends StatelessWidget {
                         children: [
                           _Ingredients(
                             recipe: recipe,
+                            batch: batch,
                             servings: servings,
                             prepared: prepared,
                             toggle: toggle,

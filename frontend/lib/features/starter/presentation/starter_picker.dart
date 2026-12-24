@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_button.dart';
+import '../../../core/widgets/tarelino_logo.dart';
 import '../../../core/widgets/tarelino_motion.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/milo_scene.dart';
@@ -379,13 +380,7 @@ class _IntroHeader extends StatelessWidget {
                             ),
                     ),
                   ),
-                  if (showBrand)
-                    Image.asset(
-                      'assets/tarelino/logo.png',
-                      width: 108,
-                      semanticLabel: 'Tarelino',
-                      filterQuality: FilterQuality.high,
-                    ),
+                  if (showBrand) const TarelinoLogo(width: 108),
                   if (showBrand)
                     const Expanded(
                       child: Align(

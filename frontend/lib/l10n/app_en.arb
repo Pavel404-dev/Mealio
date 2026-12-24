@@ -1975,6 +1975,75 @@
   "starterDryPasta": "Pasta, dry",
   "starterShelledEdamame": "Shelled edamame",
   "starterSalmonFillet": "Salmon fillet",
+  "ingredientSearchHint": "Try another name or part of a word.",
+  "ingredientBrowse": "Browse all products",
+  "toastOneTitle": "Avocado toast · 1 egg per serving",
+  "toastSinglePrep": "Bring a small pan of water to a gentle simmer. Crack the egg into a cup.",
+  "toastSinglePoach": "Slide the egg into the water. Cook for 5–7 minutes, until the white and yolk are firm. Lift it out with a slotted spoon.",
+  "toastOneFinish": "Toast the bread and spread the mashed avocado on it. Cut each cooked egg in half and place one half on each slice.",
+  "toastReview": "Weights & nutrition",
+  "toastIntro": "Check the ingredients to save your recipe.",
+  "toastFinishIntro": "Check the weights, then choose how much to log.",
+  "toastMiloHint": "One egg for two slices? Cut it in half for two toasts.",
+  "toastEggCount": "Eggs for two slices",
+  "toastDefaults": "Weights per serving · 2 slices",
+  "toastSlice": "One slice of whole-wheat bread before toasting",
+  "toastEgg": "One raw egg without the shell",
+  "toastAvocado": "Avocado flesh for both slices",
+  "toastBreadName": "Whole-wheat bread",
+  "toastEggName": "Eggs without shells",
+  "toastAvocadoName": "Avocado flesh",
+  "toastWeightError": "Enter a whole number from 1 to {max} g.",
+  "@toastWeightError": {
+    "description": "Edible weight limit in whole grams",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "toastCalculate": "Calculate nutrition",
+  "toastEstimate": "Estimates based on USDA SR28. Adjust the weights to match your ingredients.",
+  "toastCalculating": "Calculating nutrition…",
+  "toastPerServing": "Per serving",
+  "toastEdit": "Edit weights",
+  "toastSave": "Save to my recipes",
+  "toastSaved": "In my recipes",
+  "toastEaten": "How much did you eat?",
+  "toastLog": "Add to diary",
+  "toastRecipeChanged": "The saved recipe changed or was deleted. Review the ingredients again before logging.",
+  "toastLogged": "Added to diary",
+  "toastUnavailable": "Nutrition is unavailable. You can still cook with these amounts.",
+  "toastSaveError": "Couldn’t confirm the save. You can try again without creating a duplicate.",
+  "toastCount": "{count, plural, one {1 slice} other {{count} slices}}",
+  "@toastCount": {
+    "description": "Count of individual slices of toast, two per serving",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toastFraction": "{amount} servings",
+  "@toastFraction": {
+    "description": "Localized serving quantity ending in a half, such as 0.5 or 1.5",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "toastLess": "One fewer slice of toast",
+  "toastMore": "One more slice of toast",
+  "toastBatchSize": "Made {count} of toast",
+  "@toastBatchSize": {
+    "description": "Total number of slices prepared with a localized count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "dishToast": "Avocado & egg toast",
   "dishToastOne": "Bring a small pan of water to a gentle simmer. Crack each egg into a separate cup.",
   "dishToastTwo": "Slide the eggs into the water. Cook for 5–7 minutes, until both whites and yolks are firm. Lift out with a slotted spoon.",

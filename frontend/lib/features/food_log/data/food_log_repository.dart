@@ -42,6 +42,7 @@ class FoodLogRepository {
   Future<FoodLogEntry> addRecipe({
     required String requestId,
     required String recipeId,
+    DateTime? expectedUpdatedAt,
     required DateTime consumedAt,
     required String servings,
     required int lifetime,
@@ -55,13 +56,26 @@ class FoodLogRepository {
       data: {
         'request_id': requestId,
         'recipe_id': recipeId,
+        if (expectedUpdatedAt != null)
+          'expected_recipe_updated_at': expectedUpdatedAt
+              .toUtc()
+              .toIso8601String(),
         'consumed_at': consumedAt.toUtc().toIso8601String(),
         'servings': servings,
       },
       sessionLifetime: lifetime,
       cancelToken: cancelToken,
     ),
-    parse: FoodLogEntry.fromJson,
+    parse: (data) {
+      final entry = FoodLogEntry.fromJson(data);
+      if (expectedUpdatedAt != null &&
+          (entry.source != FoodLogSource.recipe ||
+              data is! Map ||
+              data['recipe_id'] != recipeId)) {
+        throw const FormatException('Mismatched recipe receipt');
+      }
+      return entry;
+    },
   );
 
   Future<FoodLogEntry> update(
@@ -230,6 +244,7 @@ class FoodLogRepository {
       throw switch (error.response?.statusCode) {
         401 => FoodLogFailure.sessionExpired,
         404 => FoodLogFailure.unavailable,
+        409 when code == 'recipe_changed' => FoodLogFailure.unavailable,
         409 => FoodLogFailure.conflict,
         422 when code == 'incomplete_recipe_nutrition' =>
           FoodLogFailure.incompleteNutrition,
