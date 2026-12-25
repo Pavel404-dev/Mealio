@@ -32,6 +32,7 @@ from app.services.recipe_suggestion_personalization import (
     RecipeSuggestionPersonalization,
     RecipeSuggestionSortData,
 )
+from app.services.starter_catalog import checked_recipe_ingredients
 
 
 class RecipesService:
@@ -378,7 +379,7 @@ class RecipesService:
             ingredient_ids
         )
 
-        return {ingredient.id: ingredient for ingredient in existing_ingredients}
+        return checked_recipe_ingredients(existing_ingredients)
 
     def _validate_all_ingredients_exist(
         self,

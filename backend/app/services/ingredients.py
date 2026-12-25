@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.ddl.starter_toast_v1 import FOOD_IDS
+from app.db.ddl.starter_catalog_v1 import FOOD_IDS
 from app.repositories.exceptions import DuplicateResourceError
 from app.repositories.ingredients import IngredientsRepository
 from app.repositories.recipes import RecipesRepository
@@ -17,6 +17,7 @@ from app.schemas.ingredient import IngredientCreate, IngredientUpdate
 from app.services.ingredient_aliases import ingredient_aliases
 from app.services.nutrition_transaction import nutrition_transaction
 from app.services.recipe_nutrition import RecipeNutritionCalculator
+from app.services.starter_catalog import require_managed_food_match
 
 
 def _require_editable(ingredient_id: uuid.UUID) -> None:
@@ -165,6 +166,12 @@ class IngredientsService:
         ingredient_id: uuid.UUID,
     ) -> None:
         recipes = await self.recipes_repository.list_by_ingredient_id(ingredient_id)
+
+        # A public ingredient can share a recipe with a managed one. Reject a
+        # partial recalculation in the same transaction as the public edit.
+        for recipe in recipes:
+            for row in recipe.recipe_ingredients:
+                require_managed_food_match(row.ingredient)
 
         recipe_totals = {
             recipe.id: self.nutrition_calculator.calculate_from_recipe(recipe)

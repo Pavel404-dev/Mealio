@@ -108,9 +108,10 @@ explicitly passes the search to the diary picker. The pantry and diary use
 objects. Requests carry no typed text in the URL. Older GET clients keep
 their existing behavior.
 
-Search includes ordinary catalogue matches and curated aliases for the three
-foods. Exact names come before aliases when the two overlap. Pagination follows
-ranking. UUIDs stay distinct even for equal translated labels. The picker
+Search includes ordinary catalogue matches and curated aliases for the
+[13 starter foods](starter-catalog.md). Exact names come before aliases when
+the two overlap. Pagination follows ranking. UUIDs stay distinct even for
+equal translated labels. The picker
 retains loaded rows on a page failure and deduplicates UUIDs when pages overlap.
 Load more uses the count of server rows, excluding local suggestions. Exact
 ingredient matching and AI validation keep the [identity rules](ingredient-identity.md).
@@ -127,10 +128,10 @@ Blank browsing, rejected requests and continuation pages are excluded.
 Upgrade the backend schema and deploy the API before distributing a client
 that uses these endpoints. Review possible UUID and normalized name collisions
 before rollout. The migration fails atomically on collision. It never adopts
-a public record by name. Public edits and deletion of these three foods return
-`409 managed_ingredient`. Downgrade refuses referenced or changed foods, allergen
-evidence and active template links. Keep the data and plan a forward fix in
-those cases. Do not remove personal history to enable a rollback.
+a public record by name. Public edits and deletion of managed foods return
+`409 managed_ingredient`. The toast downgrade refuses referenced or changed
+foods, allergen evidence and active template links. Keep the data and plan a
+forward fix in those cases. Do not remove personal history to enable a rollback.
 
 For a local check, follow the repository's authorized disposable database
 workflow. Run `tests/test_starter_toast.py` and the Flutter tests under

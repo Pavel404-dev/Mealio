@@ -3,9 +3,10 @@
 Ingredient UUID is the only reference identity. `name` is a human-readable base
 label, independent of locale; historical labels are not assumed to be English.
 Renaming preserves UUID, Pantry/recipe links, quantities and ownership. Category
-remains optional free text. The [starter catalogue](starter-toast.md) provides
-display translations and search hints for three fixed UUIDs. These hints do
-not participate in identity checks, exact AI matches or automatic merging.
+remains optional free text. The [starter catalogue](starter-catalog.md) has
+search hints for 13 fixed UUIDs. The client also translates the three toast
+labels. These hints do not participate in identity checks, exact AI matches
+or automatic merging.
 W7 preferences and generated-recipe provider payloads retain their existing rules.
 
 ## Frozen equivalence

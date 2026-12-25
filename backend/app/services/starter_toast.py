@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.ddl.starter_toast_v1 import AVOCADO, BREAD, EGG, FOODS, SOURCE
+from app.db.ddl.starter_toast_v1 import AVOCADO, BREAD, EGG, FOOD_IDS, FOODS
 from app.models.ingredient import Ingredient
 from app.models.recipe import Recipe
 from app.repositories.recipes import RecipesRepository
@@ -24,6 +24,7 @@ from app.services.gram_nutrition import TOTALS
 from app.services.meal_plan_nutrition import rounded_nutrition
 from app.services.nutrition_transaction import nutrition_transaction
 from app.services.recipe_nutrition import RecipeNutritionCalculator
+from app.services.starter_catalog import checked_recipe_ingredients
 
 
 def _identity(data: ToastPortions) -> str:
@@ -98,31 +99,7 @@ class StarterToastService:
 
     async def _catalog(self) -> dict[UUID, Ingredient]:
         rows = await self.repository.get_ingredients_by_ids([f.id for f in FOODS])
-        catalog = {row.id: row for row in rows}
-        # Fail closed even after an out-of-band edit or a mixed-version rollout.
-        # The generic recipe calculator can otherwise silently skip a row.
-        for food in FOODS:
-            item = catalog.get(food.id)
-            value = item.nutrition_value if item is not None else None
-            if (
-                item is None
-                or item.name != food.name
-                or item.category != food.category
-                or value is None
-                or value.id != food.nutrition_id
-                or value.portion_g != 100
-                or value.calories != food.calories
-                or value.protein_g != food.protein_g
-                or value.carbs_g != food.carbs_g
-                or value.fat_g != food.fat_g
-                or value.source_name != SOURCE
-                or value.source_reference != food.reference
-            ):
-                raise HTTPException(
-                    status.HTTP_409_CONFLICT,
-                    detail={"code": "starter_catalog_unavailable"},
-                )
-        return catalog
+        return checked_recipe_ingredients(rows, required=FOOD_IDS)
 
     async def preview(self, user_id: UUID, data: ToastPortions) -> ToastPreview:
         catalog = await self._catalog()

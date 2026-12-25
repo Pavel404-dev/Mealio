@@ -652,6 +652,10 @@ async def test_other_expression_structures_fail_closed(
     db = migration_db
     await db.migrate("upgrade", "head")
     if object_kind == "index":
+        if expression.endswith("(category)"):
+            # Seeded foods share categories. Make this test column distinct so
+            # PostgreSQL can build the wrong index and the validator sees it.
+            await db.execute("UPDATE public.ingredients SET category = id::text")
         if expression.endswith("(name, name)"):
             await db.execute(
                 "CREATE FUNCTION public.mealio_ingredient_bits_v1(text,text) RETURNS varbit LANGUAGE sql IMMUTABLE AS 'SELECT NULL::varbit'"

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.ddl import starter_catalog_v1
 from app.db.ingredient_identity import register_alembic_validator, validate_identity_ddl
 import app.models  # noqa: F401
 
@@ -52,13 +53,18 @@ def do_run_migrations(connection) -> None:
         # Offline generation cannot inspect the target; its executable DDL
         # performs its own checks when run against the parent schema.
         script = ScriptDirectory.from_config(config)
+        migration = context.get_context()
         installed = {
             revision.revision
-            for head in context.get_context().get_current_heads()
+            for head in migration.get_current_heads()
             for revision in script.iterate_revisions(head, "base")
         }
         if "b205c8d15a01" in installed:
             validate_identity_ddl(connection)
+        # Recheck even a no-op upgrade. Keep schema inspection (check/current)
+        # usable when a column required by the data query is itself missing.
+        if "destination_rev" in migration.opts and "11efc3fcef2a" in installed:
+            connection.exec_driver_sql(starter_catalog_v1.validation_sql())
 
 
 async def run_async_migrations() -> None:
