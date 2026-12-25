@@ -232,6 +232,8 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
+    String ingredientName(_IngredientDraft item) =>
+        starterIngredientName(l10n, item.id) ?? item.title;
     final colors = Theme.of(context).colorScheme;
     final form = Form(
       key: _form,
@@ -298,13 +300,15 @@ class _FoodLogMealEditorState extends ConsumerState<FoodLogMealEditor> {
                           Row(
                             children: [
                               ExcludeSemantics(
-                                child: IngredientArt(item.title, size: 45),
+                                child: IngredientArt(
+                                  ingredientName(item),
+                                  size: 45,
+                                ),
                               ),
                               const SizedBox(width: 9),
                               Expanded(
                                 child: Text(
-                                  toastIngredientName(l10n, item.id) ??
-                                      item.title,
+                                  ingredientName(item),
                                   style: dayType(17),
                                 ),
                               ),

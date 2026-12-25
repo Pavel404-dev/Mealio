@@ -7,40 +7,41 @@ import '../../food_log/data/food_log_repository.dart';
 import '../../food_log/domain/food_log.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/domain/recipe_failure.dart';
-import '../domain/toast_batch.dart';
+import '../domain/starter_batch.dart';
 
 typedef _MealAttempt = ({
   String key,
   DateTime time,
   String title,
-  SavedToast? recipe,
+  SavedStarter? recipe,
   int halves,
   List<FoodLogIngredientAmount> ingredients,
 });
 
-/// Owned by one cooking visit and one login. Nothing is written when opening
-/// the recipe, checking ingredients, changing steps or leaving for Home.
-class ToastController extends ChangeNotifier {
-  ToastController({
+/// One template, one visit and one login. Preview and saving are independent
+/// of the optional toast diary action at the end of cooking.
+class StarterController extends ChangeNotifier {
+  StarterController({
     required this.owner,
     required this.storage,
     required this.recipes,
-    required this.diary,
     required this.onRecipesChanged,
-    required this.onDayChanged,
+    this.batch = const ToastBatch(),
+    this.diary,
+    this.onDayChanged,
   }) : lifetime = storage.sessionLifetime;
 
   final String owner;
   final int lifetime;
   final SecureStorageService storage;
   final RecipeRepository recipes;
-  final FoodLogRepository diary;
+  final FoodLogRepository? diary;
   final VoidCallback onRecipesChanged;
-  final ValueChanged<DateTime> onDayChanged;
+  final ValueChanged<DateTime>? onDayChanged;
 
-  ToastBatch batch = const ToastBatch();
-  ToastPreview? preview;
-  SavedToast? _saved;
+  StarterBatch batch;
+  StarterPreview? preview;
+  SavedStarter? _saved;
   String? get savedId => _saved?.id;
   int eatenHalves = 2;
   bool logged = false;
@@ -78,8 +79,8 @@ class ToastController extends ChangeNotifier {
 
   /// A confirmed weight edit also updates the local cooking instructions,
   /// including if the server is offline. Never show an older calculation.
-  Future<void> calculate(ToastBatch next) async {
-    if (!canEdit) return;
+  Future<void> calculate(StarterBatch next) async {
+    if (!canEdit || next.template != batch.template) return;
     _reading?.cancel();
     final token = _reading = CancelToken();
     batch = next;
@@ -92,7 +93,7 @@ class ToastController extends ChangeNotifier {
     logFailure = null;
     notifyListeners();
     try {
-      final result = await recipes.previewToast(
+      final result = await recipes.previewStarter(
         batch: next,
         lifetime: lifetime,
         cancelToken: token,
@@ -121,7 +122,7 @@ class ToastController extends ChangeNotifier {
     saveFailure = null;
     notifyListeners();
     try {
-      final saved = await recipes.saveToast(
+      final saved = await recipes.saveStarter(
         preview: calculation,
         title: title,
         steps: steps,
@@ -150,6 +151,8 @@ class ToastController extends ChangeNotifier {
   }
 
   Future<void> log(String title) async {
+    final diary = this.diary;
+    if (batch is! ToastBatch || diary == null) return;
     final calculation = preview;
     if (!current || writing || logged || recipeChanged || calculation == null) {
       return;
@@ -196,7 +199,7 @@ class ToastController extends ChangeNotifier {
         asRecipe: recipe != null,
       );
       if (!entry.consumedAt.isAtSameMomentAs(attempt.time) ||
-          !ToastPreview.sameNutrition(entry.nutrition, nutrition) ||
+          !StarterPreview.sameNutrition(entry.nutrition, nutrition) ||
           (recipe == null && !_matchesMeal(entry, attempt)) ||
           (recipe != null && entry.servings != attempt.halves / 2)) {
         throw FoodLogFailure.unexpected;
@@ -222,7 +225,7 @@ class ToastController extends ChangeNotifier {
     } finally {
       if (_owns(token)) {
         _logging = null;
-        onDayChanged(attempt.time);
+        onDayChanged?.call(attempt.time);
         notifyListeners();
       }
     }

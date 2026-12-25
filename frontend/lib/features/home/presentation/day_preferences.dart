@@ -16,6 +16,13 @@ const defaultMealTimes = {
   'dinner': 19 * 60 + 30,
 };
 
+/// Show saved meals in the same order as Today, even if a server returns
+/// slots alphabetically. Keep custom slots after the standard ones.
+int compareMealSlots(String left, String right) =>
+    (defaultMealTimes[left] ?? 24 * 60).compareTo(
+      defaultMealTimes[right] ?? 24 * 60,
+    );
+
 enum DayShortcut { recipes, pantry, shopping, favorites, plans, ideas }
 
 /// Device preferences contain artwork, shortcuts, meal times and recipe references.

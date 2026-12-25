@@ -1,5 +1,5 @@
 import 'package:mealio/features/auth/domain/auth_user.dart';
-import 'package:mealio/features/starter/domain/toast_batch.dart';
+import 'package:mealio/features/starter/domain/starter_batch.dart';
 
 import '../../helpers/recipe_test_fakes.dart';
 
@@ -94,6 +94,8 @@ Map<String, dynamic> previewJson(ToastBatch b, {String? savedId}) => {
 Map<String, dynamic> toastJson(ToastBatch b) => {
   ...recipeJson(id: savedToast, title: 'Avocado & egg toast'),
   'created_by_user_id': cook.id,
+  'meal_type': 'breakfast',
+  'prep_time_minutes': 15,
   'servings': b.servings,
   ...nutrition(b, b.servings * 2),
   'recipe_ingredients': [

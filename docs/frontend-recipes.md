@@ -3,14 +3,18 @@
 The Home **Recipes** card opens the protected `/recipes` route. This slice is a
 read-only list of saved recipes. Selecting a card opens protected
 `/recipes/:recipeId` detail with named ingredients, grams and instructions.
-The separate AI Recipe card still describes future generation. Editing,
-generation and planner integration remain follow-up work. W11.1 (list) and
-W11.2 (detail) have local test coverage; final-SHA CI/review and app delivery
-are separate gates, not established by this document.
+The [first plan](starter-catalog.md#saving-the-first-three-dishes) offers
+explicit saving from a cooking visit or the plan form. Breakfast, lunch and
+dinner have individual measured templates. A successful save refreshes the
+personal list. A lost response also triggers a refresh because the write may
+have succeeded. The heart still toggles device favorites independently.
 
-The [starter toast pilot](starter-toast.md) adds an explicit save from the
-cooking flow. It refreshes the personal list and can open the same detail
-route. The heart still toggles favorites independently of saving.
+The plan picker uses the same server preview, localized ingredients and
+weight editor as the cooking screen. It does not expose a diary action.
+[Toast](starter-toast.md) still offers separate logging after cooking.
+A new login cancels pending requests and discards the previous account's
+calculation and saved ID. The separate AI Recipe card still describes
+future generation.
 
 ## Data and presentation
 

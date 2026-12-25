@@ -36,7 +36,7 @@ Ingredient list/detail/create/update and nested Pantry responses return both
 fields, including null for unknown provenance. They serialize the existing eager
 nutrition row without source lookups, per-item queries or read mutations.
 `nutrition_value: null` remains null. Flutter keeps source fields out of numeric
-equality and calculations. The [starter toast pilot](starter-toast.md) displays
+equality and calculations. The [starter catalogue](starter-catalog.md) displays
 a fixed source label only for a managed product with its expected source name,
 reference and 100 g basis. It never echoes user-declared source text.
 

@@ -8,7 +8,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
 import '../../nutrition/domain/suggestion_reason.dart';
 import '../../pantry/domain/pantry_item.dart';
-import '../../starter/domain/toast_batch.dart';
+import '../../starter/domain/starter_batch.dart';
 import '../domain/pantry_recipe_suggestion.dart';
 import '../domain/recipe.dart';
 import '../domain/recipe_detail.dart';
@@ -35,28 +35,28 @@ class RecipeRepository {
   final SecureStorageService _storage;
   final String _apiV2BaseUrl;
 
-  Future<ToastPreview> previewToast({
-    required ToastBatch batch,
+  Future<StarterPreview> previewStarter({
+    required StarterBatch batch,
     required int lifetime,
     required CancelToken cancelToken,
   }) => _request(
-    '$_apiV2BaseUrl/recipes/starter/toast/preview',
+    '$_apiV2BaseUrl/recipes/starter/${batch.slug}/preview',
     body: batch.toJson(),
     lifetime: lifetime,
     cancelToken: cancelToken,
     notFound: RecipeFailureType.ingredientUnavailable,
-    parse: (data, _) => ToastPreview.fromJson(data, batch),
+    parse: (data, _) => StarterPreview.fromJson(data, batch),
   );
 
-  Future<Recipe> saveToast({
-    required ToastPreview preview,
+  Future<Recipe> saveStarter({
+    required StarterPreview preview,
     required String owner,
     required String title,
     required List<String> steps,
     required int lifetime,
     required CancelToken cancelToken,
   }) => _request(
-    '$_apiV2BaseUrl/recipes/starter/toast/save',
+    '$_apiV2BaseUrl/recipes/starter/${preview.batch.slug}/save',
     body: {...preview.batch.toJson(), 'title': title, 'steps': steps},
     lifetime: lifetime,
     cancelToken: cancelToken,

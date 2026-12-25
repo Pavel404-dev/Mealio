@@ -12,11 +12,6 @@ import '../../recipes/domain/recipe_failure.dart';
 import '../../starter/domain/starter_recipe.dart';
 import 'day_preferences.dart';
 
-int _slotOrder(String slot) {
-  final order = defaultMealTimes[slot];
-  return order ?? 24 * 60;
-}
-
 /// The calendar day is local. API dates are UTC midnight encodings of a
 /// calendar date, not instants that should be shifted to the device zone.
 final dayPlanProvider = FutureProvider.autoDispose
@@ -36,10 +31,7 @@ final dayPlanProvider = FutureProvider.autoDispose
           plan.meals
               .where((meal) => DateUtils.isSameDay(meal.date, request.date))
               .toList()
-            ..sort(
-              (a, b) =>
-                  _slotOrder(a.mealType).compareTo(_slotOrder(b.mealType)),
-            );
+            ..sort((a, b) => compareMealSlots(a.mealType, b.mealType));
       if (slots.isEmpty) return null;
       final details = <String, Recipe>{};
       // Older plans can have more than the four standard slots.

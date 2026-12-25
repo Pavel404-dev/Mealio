@@ -3,20 +3,25 @@ import 'package:intl/intl.dart';
 import '../../../core/localization/search_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../starter/domain/starter_recipe.dart';
-import '../../starter/domain/toast_batch.dart';
+import '../../starter/domain/starter_batch.dart';
 import '../../starter/presentation/food_search.dart';
 import '../../starter/presentation/starter_labels.dart';
 import '../domain/pantry_item.dart';
 
 extension IngredientLabel on Ingredient {
-  String displayName(AppLocalizations l) => toastIngredientName(l, id) ?? name;
+  String displayName(AppLocalizations l) =>
+      starterIngredientName(l, id) ?? name;
 
   String? description(AppLocalizations l) {
     final nutrients = nutritionValue;
     if (nutrients == null ||
         nutrients.ingredientId != id ||
         nutrients.portionG != 100 ||
-        !hasToastSource(id, nutrients.sourceName, nutrients.sourceReference)) {
+        !hasStarterSource(
+          id,
+          nutrients.sourceName,
+          nutrients.sourceReference,
+        )) {
       return category;
     }
     final energy = formatStockQuantity(nutrients.calories, l.localeName);
@@ -84,7 +89,7 @@ Product? productArtFor(String label) {
 final _annotation = RegExp(r'\s+\([^()]+\)(?:\s+—\s+.+)?$');
 
 String ingredientSearchText(Ingredient ingredient) {
-  final art = productArtFor(ingredient.name);
+  final art = starterProduct(ingredient.id) ?? productArtFor(ingredient.name);
   return [
     foldSearchText(ingredient.name),
     foldSearchText(ingredient.category ?? ''),

@@ -1981,6 +1981,31 @@
   "toastSinglePrep": "V menšom hrnci priveď vodu do mierneho varu. Vajce rozbi do šálky.",
   "toastSinglePoach": "Vajce opatrne vlej do vody. Var ho 5–7 minút, kým bielok aj žĺtok nestuhnú. Vyber ho dierovanou lyžicou.",
   "toastOneFinish": "Opeč chlieb a natri ho roztlačeným avokádom. Každé uvarené vajce rozkroj na polovicu a na každú hrianku polož jednu polovicu.",
+  "starterMealWeights": "Zadajte množstvá na jednu porciu. Obilniny odvážte v suchom stave, mäso, ryby a zeleninu pred prípravou. Pri olivovom oleji počítame s 0,9 g na 1 ml.",
+  "starterOilMass": "približne {grams} g",
+  "@starterOilMass": {
+    "description": "Approximate olive oil mass in grams, formatted for the selected language",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "starterMlUnit": "ml",
+  "starterMlError": "Zadajte celé číslo od 1 do {max} ml.",
+  "@starterMlError": {
+    "description": "Range for whole millilitres per serving",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "starterChooseMeals": "Vybrať jedlá",
+  "starterPlanTitle": "Jedlá do plánu",
+  "starterPlanIntro": "Uložte si vybrané jedlá po jednom a vráťte sa k náhľadu plánu. Denník a zásoby zostanú bez zmeny.",
+  "starterBackToPlan": "Späť k plánu",
+  "starterPlanSnack": "Na olovrant pridajte vlastný recept alebo zmeňte výber jedál.",
   "toastReview": "Hmotnosť a živiny",
   "toastIntro": "Skontroluj suroviny a ulož si recept.",
   "toastFinishIntro": "Skontroluj hmotnosť a vyber si porciu do denníka.",

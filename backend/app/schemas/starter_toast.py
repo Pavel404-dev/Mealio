@@ -1,13 +1,13 @@
 """Input describes a breakfast, never a catalogue identity or nutrient value."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.ingredient_text import validate_storage_text
 from app.schemas.recipe import RecipeNutritionTotals
+from app.schemas.starter_meals import StarterSteps, StarterTitle
 
 
 class ToastPortions(BaseModel):
@@ -22,16 +22,8 @@ class ToastPortions(BaseModel):
 
 
 class ToastSave(ToastPortions):
-    title: Annotated[
-        str, Field(min_length=1, max_length=255), AfterValidator(validate_storage_text)
-    ]
-    steps: list[
-        Annotated[
-            str,
-            Field(min_length=1, max_length=500),
-            AfterValidator(validate_storage_text),
-        ]
-    ] = Field(min_length=3, max_length=3)
+    title: StarterTitle
+    steps: StarterSteps
 
 
 class ToastComponent(BaseModel):

@@ -18,7 +18,7 @@ import 'package:mealio/features/home/presentation/day_data.dart';
 import 'package:mealio/features/meal_plan/domain/meal_plan_nutrition.dart';
 import 'package:mealio/features/nutrition/presentation/meal_profile_provider.dart';
 import 'package:mealio/features/recipes/presentation/recipe_list_controller.dart';
-import 'package:mealio/features/starter/domain/toast_batch.dart';
+import 'package:mealio/features/starter/domain/starter_batch.dart';
 import 'package:mealio/l10n/generated/app_localizations.dart';
 
 import '../../helpers/auth_test_fakes.dart';

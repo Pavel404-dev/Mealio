@@ -1981,6 +1981,31 @@
   "toastSinglePrep": "Bring a small pan of water to a gentle simmer. Crack the egg into a cup.",
   "toastSinglePoach": "Slide the egg into the water. Cook for 5–7 minutes, until the white and yolk are firm. Lift it out with a slotted spoon.",
   "toastOneFinish": "Toast the bread and spread the mashed avocado on it. Cut each cooked egg in half and place one half on each slice.",
+  "starterMealWeights": "Enter amounts for one serving. Weigh grains dry and meat, fish and vegetables before cooking. For olive oil we use 0.9 g per ml.",
+  "starterOilMass": "about {grams} g",
+  "@starterOilMass": {
+    "description": "Approximate olive oil mass in grams, formatted for the selected language",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "starterMlUnit": "ml",
+  "starterMlError": "Enter a whole number from 1 to {max} ml.",
+  "@starterMlError": {
+    "description": "Range for whole millilitres per serving",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "starterChooseMeals": "Choose dishes",
+  "starterPlanTitle": "Dishes for your plan",
+  "starterPlanIntro": "Save each dish you want to use, then return to preview your plan. Your diary and pantry stay unchanged.",
+  "starterBackToPlan": "Back to plan",
+  "starterPlanSnack": "For a snack, add your own recipe or change the selected meals.",
   "toastReview": "Weights & nutrition",
   "toastIntro": "Check the ingredients to save your recipe.",
   "toastFinishIntro": "Check the weights, then choose how much to log.",

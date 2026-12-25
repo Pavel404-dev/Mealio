@@ -5,10 +5,17 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.recipe import RecipePantrySuggestionV2Read, RecipeRead
+from app.schemas.starter_meals import (
+    GreensPortions,
+    GreensSave,
+    MealPreview,
+    SalmonBowlPortions,
+    SalmonBowlSave,
+)
 from app.schemas.starter_toast import ToastPortions, ToastPreview, ToastSave
 from app.services.meal_plan_candidates import SuggestionBlock
 from app.services.recipes import RecipesService
-from app.services.starter_toast import StarterToastService
+from app.services.starter_recipes import StarterRecipeService
 
 router = APIRouter(prefix="/recipes", tags=["Recipes v2"])
 
@@ -49,7 +56,7 @@ async def preview_starter_toast(
     db: AsyncSession = Depends(get_db),
 ):
     """Calculate the caller's portion choices without writing any records."""
-    return await StarterToastService(db).preview(current_user.id, payload)
+    return await StarterRecipeService(db).preview(current_user.id, payload)
 
 
 @router.post("/starter/toast/save", response_model=RecipeRead)
@@ -59,4 +66,44 @@ async def save_starter_toast(
     db: AsyncSession = Depends(get_db),
 ):
     """Create or return this user's copy. Never record food or modify stock."""
-    return await StarterToastService(db).save(current_user.id, payload)
+    return await StarterRecipeService(db).save(current_user.id, payload)
+
+
+@router.post("/starter/greens/preview", response_model=MealPreview)
+async def preview_starter_greens(
+    payload: GreensPortions,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Calculate the lunch without saving a recipe or logging food."""
+    return await StarterRecipeService(db).preview(current_user.id, payload)
+
+
+@router.post("/starter/greens/save", response_model=RecipeRead)
+async def save_starter_greens(
+    payload: GreensSave,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create or return this user's measured lunch."""
+    return await StarterRecipeService(db).save(current_user.id, payload)
+
+
+@router.post("/starter/salmon-bowl/preview", response_model=MealPreview)
+async def preview_starter_salmon_bowl(
+    payload: SalmonBowlPortions,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Calculate the dinner without saving a recipe or logging food."""
+    return await StarterRecipeService(db).preview(current_user.id, payload)
+
+
+@router.post("/starter/salmon-bowl/save", response_model=RecipeRead)
+async def save_starter_salmon_bowl(
+    payload: SalmonBowlSave,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create or return this user's measured dinner."""
+    return await StarterRecipeService(db).save(current_user.id, payload)

@@ -21,7 +21,7 @@ extension DiaryTitle on FoodLogEntry {
   String displayTitle(AppLocalizations l) {
     final product = ingredientId;
     if (source != FoodLogSource.ingredient || product == null) return title;
-    return toastIngredientName(l, product) ?? title;
+    return starterIngredientName(l, product) ?? title;
   }
 }
 

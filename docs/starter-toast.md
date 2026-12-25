@@ -3,7 +3,9 @@
 This pilot connects the existing offline avocado and egg toast to [saved
 recipes](frontend-recipes.md) and the [diary](food-log.md). It uses the curated
 steps in the four app languages. It makes no model calls and requires no new
-provider key. The other starter dishes remain local.
+provider key. The [first plan](starter-catalog.md#saving-the-first-three-dishes)
+also supports measured lunch and dinner recipes. Only the toast cooking
+flow has a direct diary action.
 
 ## Cooking and saving
 

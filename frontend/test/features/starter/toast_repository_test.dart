@@ -8,8 +8,8 @@ import 'package:mealio/core/storage/secure_storage_provider.dart';
 import 'package:mealio/features/food_log/data/food_log_repository.dart';
 import 'package:mealio/features/recipes/data/recipe_repository.dart';
 import 'package:mealio/features/recipes/domain/recipe_failure.dart';
-import 'package:mealio/features/starter/domain/toast_batch.dart';
-import 'package:mealio/features/starter/presentation/toast_controller.dart';
+import 'package:mealio/features/starter/domain/starter_batch.dart';
+import 'package:mealio/features/starter/presentation/starter_controller.dart';
 
 import '../../helpers/auth_test_fakes.dart';
 import 'toast_fixtures.dart';
@@ -19,7 +19,7 @@ void main() {
   late FakeHttpClientAdapter adapter;
   late FakeSecureStorageService storage;
   late RecipeRepository recipes;
-  late ToastController toast;
+  late StarterController toast;
   late int refreshes;
 
   setUp(() {
@@ -32,7 +32,7 @@ void main() {
       apiV2BaseUrl: 'http://test.local/api/v2',
     );
     refreshes = 0;
-    toast = ToastController(
+    toast = StarterController(
       owner: cook.id,
       storage: storage,
       recipes: recipes,
@@ -143,7 +143,7 @@ void main() {
     ]) {
       final data = previewJson(batch);
       mutate(data);
-      expect(() => ToastPreview.fromJson(data, batch), throwsFormatException);
+      expect(() => StarterPreview.fromJson(data, batch), throwsFormatException);
     }
   });
 
@@ -245,7 +245,7 @@ void main() {
   test(
     'save never confirms another owner, amounts or a different calculation',
     () {
-      final preview = ToastPreview.fromJson(previewJson(batch), batch);
+      final preview = StarterPreview.fromJson(previewJson(batch), batch);
       for (final mutate in <void Function(Map<String, dynamic>)>[
         (j) => j['created_by_user_id'] = 'other',
         (j) => j['id'] = 'invalid',
@@ -333,7 +333,7 @@ void main() {
       expect(adapter.requests, hasLength(2));
       expect(refreshes, 0);
       await expectLater(
-        recipes.previewToast(
+        recipes.previewStarter(
           batch: batch,
           lifetime: toast.lifetime,
           cancelToken: CancelToken(),

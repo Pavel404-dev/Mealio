@@ -12,39 +12,43 @@ import '../../recipes/domain/recipe_failure.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import 'starter_labels.dart';
 import 'starter_widgets.dart';
-import 'toast_controller.dart';
+import 'starter_controller.dart';
 
 /// The same calculation follows the user into the last cooking step.
 /// Only this last step offers to write the amount eaten to the diary.
-class ToastPanel extends StatelessWidget {
-  const ToastPanel({
+class StarterPanel extends StatelessWidget {
+  const StarterPanel({
     super.key,
-    required this.toast,
+    required this.starter,
     required this.edit,
     this.finished = false,
+    this.openSaved = true,
   });
-  final ToastController toast;
+  final StarterController starter;
   final VoidCallback edit;
   final bool finished;
+  final bool openSaved;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final result = toast.preview;
-    final saved = toast.savedId;
-    final batch = toast.batch;
+    final result = starter.preview;
+    final saved = starter.savedId;
+    final batch = starter.batch;
+    final slug = batch.slug;
+    final confirmed = saved != null && !openSaved;
     if (result == null &&
-        !toast.reading &&
-        toast.previewFailure == null &&
-        !toast.recipeChanged) {
+        !starter.reading &&
+        starter.previewFailure == null &&
+        !starter.recipeChanged) {
       return Semantics(
-        identifier: 'toast-review',
+        identifier: '$slug-review',
         child: TarelinoPanel(
           radius: 21,
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              key: const Key('toast-review'),
+              key: Key('$slug-review'),
               onTap: edit,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(13, 16, 12, 16),
@@ -85,25 +89,25 @@ class ToastPanel extends StatelessWidget {
       );
     }
     if (result == null) {
-      final failure = toast.previewFailure;
+      final failure = starter.previewFailure;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Status(
-            toast.recipeChanged
+            starter.recipeChanged
                 ? l.toastRecipeChanged
                 : failure == null
                 ? l.toastCalculating
                 : _message(context, failure, saving: false),
           ),
-          if (failure != null || toast.recipeChanged)
+          if (failure != null || starter.recipeChanged)
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               children: [
                 TextButton(onPressed: edit, child: Text(l.toastEdit)),
                 TextButton.icon(
-                  key: const Key('toast-retry'),
-                  onPressed: () => toast.calculate(batch),
+                  key: Key('$slug-retry'),
+                  onPressed: () => starter.calculate(batch),
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(l.retry),
                 ),
@@ -116,37 +120,38 @@ class ToastPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        if (finished) _Eaten(toast),
+        if (finished) _Eaten(starter),
         _Nutrition(
           result.nutrition(
-            finished ? toast.eatenHalves : 2,
-            asRecipe: toast.asRecipe,
+            finished ? starter.eatenHalves : 2,
+            asRecipe: starter.asRecipe,
           ),
-          edit: toast.canEdit ? edit : null,
+          slug: slug,
+          edit: starter.canEdit ? edit : null,
           finished: finished,
         ),
         if (finished) ...[
-          if (toast.logFailure case final failure?)
+          if (starter.logFailure case final failure?)
             _Status(
-              toast.unconfirmed
+              starter.unconfirmed
                   ? l.foodLogSaveUnconfirmed
                   : failure == FoodLogFailure.validation
                   ? l.toastUnavailable
                   : failure.localized(l),
               error: true,
             ),
-          if (!toast.logged)
+          if (!starter.logged)
             Semantics(
               identifier: 'toast-log',
               child: FilledButton(
                 key: const Key('toast-log'),
-                onPressed: toast.writing
+                onPressed: starter.writing
                     ? null
-                    : () => toast.log(batch.title(l)),
+                    : () => starter.log(batch.title(l)),
                 child: Text(
-                  toast.logging
+                  starter.logging
                       ? l.nutritionSaving
-                      : toast.unconfirmed
+                      : starter.unconfirmed
                       ? l.retry
                       : l.toastLog,
                   textAlign: TextAlign.center,
@@ -154,24 +159,32 @@ class ToastPanel extends StatelessWidget {
               ),
             ),
         ],
-        if (toast.saveFailure case final failure?)
+        if (starter.saveFailure case final failure?)
           _Status(_message(context, failure, saving: true), error: true),
         Semantics(
-          identifier: 'toast-save',
+          identifier: '$slug-save',
+          liveRegion: confirmed,
           child: OutlinedButton.icon(
-            key: const Key('toast-save'),
-            onPressed: toast.writing
+            key: Key('$slug-save'),
+            style: confirmed
+                ? OutlinedButton.styleFrom(
+                    disabledForegroundColor: ink,
+                    disabledBackgroundColor: const Color(0x33ffffff),
+                    side: BorderSide.none,
+                  )
+                : null,
+            onPressed: starter.writing || confirmed
                 ? null
                 : saved != null
                 ? () => context.push('/recipes/$saved')
-                : () => toast.save(batch.title(l), batch.steps(l)),
+                : () => starter.save(batch.title(l), batch.steps(l)),
             icon: Icon(
               saved == null
                   ? Icons.bookmark_add_outlined
                   : Icons.check_circle_rounded,
             ),
             label: Text(
-              toast.saving
+              starter.saving
                   ? l.nutritionSaving
                   : saved != null
                   ? l.toastSaved
@@ -219,14 +232,14 @@ class _Status extends StatelessWidget {
 }
 
 class _Eaten extends StatelessWidget {
-  const _Eaten(this.toast);
-  final ToastController toast;
+  const _Eaten(this.starter);
+  final StarterController starter;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final halves = toast.eatenHalves;
-    final count = toast.batch.servings;
+    final halves = starter.eatenHalves;
+    final count = starter.batch.servings;
     final eaten = halves.isEven
         ? l.recipeServings(halves ~/ 2)
         : l.toastFraction(formatRecipeNumber(context, halves / 2));
@@ -236,12 +249,12 @@ class _Eaten extends StatelessWidget {
         Semantics(
           liveRegion: true,
           child: Text(
-            toast.logged ? l.toastLogged : l.toastEaten,
+            starter.logged ? l.toastLogged : l.toastEaten,
             style: starterType(21),
             textAlign: TextAlign.center,
           ),
         ),
-        if (!toast.logged)
+        if (!starter.logged)
           Text(
             l.toastBatchSize(l.toastCount(count * 2)),
             style: starterType(14, color: softInk, weight: FontWeight.w500),
@@ -256,14 +269,14 @@ class _Eaten extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!toast.logged)
+              if (!starter.logged)
                 Semantics(
                   identifier: 'toast-less',
                   child: IconButton(
                     key: const Key('toast-less'),
                     tooltip: l.toastLess,
-                    onPressed: toast.canEdit && halves > 1
-                        ? () => toast.adjustEaten(-1)
+                    onPressed: starter.canEdit && halves > 1
+                        ? () => starter.adjustEaten(-1)
                         : null,
                     icon: const Icon(Icons.remove_rounded),
                   ),
@@ -286,14 +299,14 @@ class _Eaten extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!toast.logged)
+              if (!starter.logged)
                 Semantics(
                   identifier: 'toast-more',
                   child: IconButton(
                     key: const Key('toast-more'),
                     tooltip: l.toastMore,
-                    onPressed: toast.canEdit && halves < count * 2
-                        ? () => toast.adjustEaten(1)
+                    onPressed: starter.canEdit && halves < count * 2
+                        ? () => starter.adjustEaten(1)
                         : null,
                     icon: const Icon(Icons.add_rounded),
                   ),
@@ -307,7 +320,13 @@ class _Eaten extends StatelessWidget {
 }
 
 class _Nutrition extends StatelessWidget {
-  const _Nutrition(this.totals, {required this.edit, required this.finished});
+  const _Nutrition(
+    this.totals, {
+    required this.slug,
+    required this.edit,
+    required this.finished,
+  });
+  final String slug;
   final MealPlanNutrition totals;
   final VoidCallback? edit;
   final bool finished;
@@ -340,7 +359,7 @@ class _Nutrition extends StatelessWidget {
                       ),
                     Text(
                       '$calories ${l.dayKcal}',
-                      key: const Key('toast-calories'),
+                      key: Key('$slug-calories'),
                       style: starterType(
                         25,
                         weight: FontWeight.w800,
@@ -351,7 +370,7 @@ class _Nutrition extends StatelessWidget {
                 ),
                 if (edit != null)
                   TextButton(
-                    key: const Key('toast-edit'),
+                    key: Key('$slug-edit'),
                     onPressed: edit,
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.white,

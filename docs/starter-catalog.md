@@ -5,8 +5,8 @@ Revision `11efc3fcef2a` adds ten ingredients and ten nutrition records after
 they cover the default breakfast, lunch and dinner ideas. The migration creates
 no user recipes, diary entries, stock, plans, diet labels or allergen evidence.
 The [toast API](starter-toast.md#api-and-replay-behavior) still takes exactly
-three foods. Lunch and dinner remain local starter ideas. The existing personal
-recipe API can use the new ingredient IDs in grams.
+three foods. The measured lunch and dinner use the same managed catalogue
+and owner-scoped save path. No additional migration is needed.
 
 ## Food identity and quantities
 
@@ -50,13 +50,79 @@ egg, fish and soy require attention. SR28 nutrient data alone cannot verify
 allergen absence. The existing eligibility checks still require specific
 evidence for each ingredient and each allergy in the profile.
 
+## Saving the first three dishes
+
+The user can review weights while cooking or choose dishes from the plan
+form. The form keeps the selected day or range and meal slots. With no
+preview yet it offers the selected slots. After a library rejection it uses
+the [missing slots](ai-meal-plan-preview.md#explaining-unavailable-meals)
+when available. Only the three measured dishes have a save action. A snack
+needs a personal recipe or a change to the selection.
+
+The plan picker checks the profile before requesting nutrition. It withholds
+personal choices for allergies, an incompatible diet, an unresolved dislike
+or a pending or failed profile read. An exact excluded food removes every
+dish containing it. A user can still inspect the general collection. A recipe
+saved manually must pass the server's own plan checks.
+
+All routes use authenticated `POST /api/v2/recipes/starter/{slug}/preview`
+and `…/{slug}/save`. These calls are independent of the model provider.
+The following quantities describe one serving.
+
+| Slug | Meal | Minutes | Required quantities and defaults shown in the app |
+| --- | --- | ---: | --- |
+| [`toast`](starter-toast.md#api-and-replay-behavior) | breakfast | 15 | `eggs_per_serving=2`, `slice_g=32`, `egg_g=50`, `avocado_g=80` |
+| `greens` | lunch | 25 | `buckwheat_g=60`, `chicken_g=130`, `broccoli_g=150`, `oil_ml=5`, `water_ml=150` |
+| `salmon-bowl` | dinner | 30 | `salmon_g=130`, `rice_g=60`, `edamame_g=60`, `carrot_g=60`, `cucumber_g=60`, `oil_ml=5`, `water_ml=140` |
+
+Send whole numbers and `servings` from 1 to 6. Lunch and dinner accept
+1–1,000 g of each solid, 1–100 ml of oil and 1–2,000 ml of water. The
+server resolves all product IDs, converts volumes to grams and checks
+the entire composition before calculating. It rejects extra fields such as
+nutrition, an owner ID or a caller-selected slot. The toast contract and
+saved variant keys are unchanged.
+
+A preview returns the per-serving amounts, the saved ID and timestamp if
+present, and totals for each half serving through the whole batch. Lunch
+and dinner include `meal_type`, `servings` and decimal strings such as
+`"4.50"` for `grams_per_serving`. `nutrition_by_half_serving` scales the
+ingredients before rounding. `recipe_nutrition_by_half_serving` scales
+the rounded recipe totals. Half a default lunch has 5.04 g of fat by
+ingredients and 5.05 g in the saved recipe. The UI shows yield in servings
+until cooked weight has been measured.
+
+**Save to my recipes** adds the localized `title` and three `steps`
+to the preview inputs. The server stores grams for the entire batch and
+returns HTTP 200 with a personal `RecipeRead`. A nutrition write lock and
+the existing unique index protect each owner's variant. The lunch and
+dinner keys include the slug, version, serving count and ordered weights
+in tenths of a gram. Their maximum length fits `starter_key` (64 characters).
+A lost response, repeated tap or change of language returns the same ID
+and preserves the original text. Saving, listing and reopening the recipe
+all return ingredients in template order, regardless of database row order.
+Editing a personal copy detaches its key and ends template ordering. A later
+save can create a fresh copy without overwriting the edit.
+
+Hearts are device favorites. Opening the picker, saving a dish and returning
+to the form create no diary entries or pantry changes. **Generate preview**
+and **Save plan** each require a separate action. The existing explicit
+toast diary action remains available after cooking.
+
+[API scenarios](../backend/tests/test_starter_meals.py) cover real migrated
+ingredients, an empty library, repeated and concurrent requests, re-login,
+separate owners and a deterministic one-serving selector. The [Flutter
+journey](../frontend/test/features/starter/first_plan_flow_test.dart) checks
+a lost save response and recreates the app and providers before reopening
+each recipe and the saved day. Device acceptance still needs a fresh verified
+account, the migrated catalogue and an available plan provider.
+
 ## Search and writes
 
 Authenticated `POST /api/v1/ingredients/search` recognizes English, Russian,
 Ukrainian and Slovak starter labels, including `Белый рис, сухой` and
 `Biela ryža v suchom stave`. A hint only affects search. The server still
-returns the canonical name. The current mobile client has special display
-translations and source badges for the three toast IDs only. Exact matching
+returns the canonical name. The mobile client localizes all 13 managed
+IDs and displays the SR28 badge only for matching source details and basis. Exact matching
 follows the [existing identity policy](ingredient-identity.md).
 
 The ingredient API returns `409 managed_ingredient` on PATCH or DELETE of

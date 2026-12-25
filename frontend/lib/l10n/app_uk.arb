@@ -1981,6 +1981,31 @@
   "toastSinglePrep": "Доведіть воду в невеликій каструлі до легкого кипіння. Розбийте яйце в чашку.",
   "toastSinglePoach": "Обережно вилийте яйце у воду. Варіть 5–7 хвилин до повного застигання білка й жовтка. Дістаньте шумівкою.",
   "toastOneFinish": "Підсмажте хліб і намастіть його розім’ятим авокадо. Розріжте кожне готове яйце навпіл і покладіть по половинці на кожен тост.",
+  "starterMealWeights": "Укажіть кількість на одну порцію. Крупу зважте сухою, м’ясо, рибу й овочі — до приготування. Для оливкової олії рахуємо 0,9 г на 1 мл.",
+  "starterOilMass": "близько {grams} г",
+  "@starterOilMass": {
+    "description": "Approximate olive oil mass in grams, formatted for the selected language",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "starterMlUnit": "мл",
+  "starterMlError": "Введіть ціле число від 1 до {max} мл.",
+  "@starterMlError": {
+    "description": "Range for whole millilitres per serving",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "starterChooseMeals": "Вибрати страви",
+  "starterPlanTitle": "Страви для плану",
+  "starterPlanIntro": "Збережіть потрібні страви по одній і поверніться до перегляду плану. Щоденник і запаси залишаться без змін.",
+  "starterBackToPlan": "Повернутися до плану",
+  "starterPlanSnack": "Для перекусу додайте свій рецепт або змініть вибрані прийоми їжі.",
   "toastReview": "Вага та КБЖВ",
   "toastIntro": "Уточніть склад, щоб зберегти рецепт.",
   "toastFinishIntro": "Перевірте вагу й виберіть порцію для щоденника.",

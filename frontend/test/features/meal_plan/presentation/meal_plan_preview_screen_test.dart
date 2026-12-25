@@ -1131,10 +1131,20 @@ void main() {
       ).go('/meal-plan/saved/$_savedPlanId');
       await tester.pumpAndSettle();
       expect(key('saved-meal-plan-screen'), findsOneWidget);
-      expect(find.text('brunch'), findsOneWidget);
+      // A local diary button can push the legacy slot below the lazy list's
+      // initial viewport when the next UTC day is already today locally.
+      final legacy = find.text('brunch');
+      await tester.scrollUntilVisible(legacy, 140);
+      expect(legacy.hitTestable(), findsOneWidget);
       final action = find.text('Preview replacement');
-      await tester.scrollUntilVisible(action.hitTestable(), 140);
       expect(action, findsOneWidget);
+      expect(
+        tester.getTopLeft(action).dy,
+        lessThan(tester.getTopLeft(legacy).dy),
+      );
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      expect(action.hitTestable(), findsOneWidget);
       expect(previews, isEmpty);
 
       await tester.tap(action);

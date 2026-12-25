@@ -135,6 +135,8 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
       );
     }
     final recipe = detail.recipe;
+    String ingredientName(String id) =>
+        starterIngredientName(l10n, id) ?? detail.ingredientNames[id]!;
     return ListView(
       key: const Key('recipe-detail-content'),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -181,14 +183,13 @@ class _DetailVisitState extends ConsumerState<_DetailVisit> {
                   vertical: 7,
                 ),
                 child: IngredientRow(
-                  name: detail.ingredientNames[item.ingredientId]!,
+                  name: ingredientName(item.ingredientId),
                   description: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 3,
                     children: [
                       Text(
-                        toastIngredientName(l10n, item.ingredientId) ??
-                            detail.ingredientNames[item.ingredientId]!,
+                        ingredientName(item.ingredientId),
                         style: dayType(16),
                       ),
                       Text(

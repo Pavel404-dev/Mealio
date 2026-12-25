@@ -397,6 +397,9 @@ class _SavedPlanDetailState extends ConsumerState<_SavedPlanDetailView> {
     for (final meal in detail.plan.meals) {
       (days[meal.date] ??= []).add(meal);
     }
+    for (final meals in days.values) {
+      meals.sort((a, b) => compareMealSlots(a.mealType, b.mealType));
+    }
     final dates = days.keys.toList()..sort();
     final now = DateTime.now().toUtc();
     final today = DateTime.utc(now.year, now.month, now.day);

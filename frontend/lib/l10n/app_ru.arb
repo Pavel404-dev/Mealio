@@ -1981,6 +1981,31 @@
   "toastSinglePrep": "Доведите воду в небольшом сотейнике до слабого кипения. Разбейте яйцо в чашку.",
   "toastSinglePoach": "Аккуратно опустите яйцо из чашки в воду. Варите 5–7 минут, пока белок и желток полностью не застынут. Достаньте шумовкой.",
   "toastOneFinish": "Подрумяньте хлеб и намажьте его размятым авокадо. Разрежьте каждое готовое яйцо пополам и положите по половинке на каждый тост.",
+  "starterMealWeights": "Укажите количество на одну порцию. Крупу взвесьте сухой, мясо, рыбу и овощи — до приготовления. Для оливкового масла считаем 0,9 г на 1 мл.",
+  "starterOilMass": "около {grams} г",
+  "@starterOilMass": {
+    "description": "Approximate olive oil mass in grams, formatted for the selected language",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "starterMlUnit": "мл",
+  "starterMlError": "Введите целое число от 1 до {max} мл.",
+  "@starterMlError": {
+    "description": "Range for whole millilitres per serving",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "starterChooseMeals": "Выбрать блюда",
+  "starterPlanTitle": "Блюда для плана",
+  "starterPlanIntro": "Сохраните нужные блюда по одному и вернитесь к предпросмотру плана. Дневник и запасы останутся без изменений.",
+  "starterBackToPlan": "Вернуться к плану",
+  "starterPlanSnack": "Для перекуса добавьте свой рецепт или измените выбранные приёмы пищи.",
   "toastReview": "Вес и КБЖУ",
   "toastIntro": "Уточните состав, чтобы сохранить рецепт.",
   "toastFinishIntro": "Проверьте вес и выберите порцию для дневника.",

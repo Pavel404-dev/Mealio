@@ -1,25 +1,51 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../core/localization/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../recipes/presentation/recipe_localization.dart';
 import '../domain/starter_recipe.dart';
-import '../domain/toast_batch.dart';
+import '../domain/starter_batch.dart';
 
-extension ToastCopy on ToastBatch {
-  String title(AppLocalizations l) => eggs == 1 ? l.toastOneTitle : l.dishToast;
+extension StarterBatchCopy on StarterBatch {
+  String title(AppLocalizations l) => switch (this) {
+    ToastBatch(eggs: 1) => l.toastOneTitle,
+    _ => template.recipe.title(l),
+  };
 
-  List<String> steps(AppLocalizations l) => [
-    eggs * servings == 1 ? l.toastSinglePrep : l.dishToastOne,
-    eggs * servings == 1 ? l.toastSinglePoach : l.dishToastTwo,
-    eggs == 1 ? l.toastOneFinish : l.dishToastThree,
-  ];
+  String? extraWeight(BuildContext context, Product item, int count) {
+    if (item != Product.bread && item != Product.eggs && item != Product.oil) {
+      return null;
+    }
+    final grams = decigrams[item]! * count / 10;
+    final l = context.l10n;
+    if (item == Product.oil) {
+      return l.starterOilMass(formatRecipeNumber(context, grams));
+    }
+    return l.starterGrams(grams.toInt());
+  }
+
+  List<String> steps(AppLocalizations l) {
+    final batch = this;
+    if (batch is! ToastBatch) return template.recipe.steps(l);
+    return [
+      batch.eggs * servings == 1 ? l.toastSinglePrep : l.dishToastOne,
+      batch.eggs * servings == 1 ? l.toastSinglePoach : l.dishToastTwo,
+      batch.eggs == 1 ? l.toastOneFinish : l.dishToastThree,
+    ];
+  }
 }
 
-String? toastIngredientName(AppLocalizations l, String id) {
-  if (id == toastProductIds['bread']) return l.toastBreadName;
-  if (id == toastProductIds['eggs']) return l.toastEggName;
-  if (id == toastProductIds['avocado']) return l.toastAvocadoName;
-  return null;
-}
+String? starterIngredientName(AppLocalizations l, String id) =>
+    starterProduct(id)?.recipeLabel(l);
 
 extension ProductLabel on Product {
+  String recipeLabel(AppLocalizations l) => switch (this) {
+    Product.bread => l.toastBreadName,
+    Product.eggs => l.toastEggName,
+    Product.avocado => l.toastAvocadoName,
+    _ => fullLabel(l),
+  };
+
   String label(AppLocalizations l) => switch (this) {
     Product.eggs => l.itemEggs,
     Product.tomato => l.itemTomato,

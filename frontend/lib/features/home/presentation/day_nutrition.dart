@@ -376,7 +376,7 @@ class DayNutrients extends StatelessWidget {
               final value = change ? (goal - amount).abs() : amount;
               final number = value == null
                   ? '—'
-                  : dayNumber(context, value, decimals: 1);
+                  : dayNumber(context, value, decimals: preview ? 2 : 1);
               final quantity = '${change && amount > goal ? "+" : ""}$number';
               final goalText = goal == null
                   ? ' ${l.dayGram}'

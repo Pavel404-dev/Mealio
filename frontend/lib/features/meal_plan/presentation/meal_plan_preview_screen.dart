@@ -19,6 +19,7 @@ import '../../home/presentation/day_style.dart';
 import '../../nutrition/presentation/food_preference_notice.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/presentation/recipe_localization.dart';
+import '../../starter/presentation/starter_plan_picker.dart';
 import '../data/meal_plan_preview_repository.dart';
 import '../data/saved_meal_plan_repository.dart';
 import '../domain/meal_plan_preview.dart';
@@ -69,6 +70,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
   _RangePreview? _range;
   CancelToken? _saveToken;
   bool _generatingRange = false;
+  bool _choosing = false;
 
   MealPlanPreviewController get _controller => _days[_date]!.controller;
   Set<MealPlanSlot> get _slots => _range?.slots ?? _days[_date]!.slots;
@@ -208,6 +210,74 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
     }
   }
 
+  /// Missing slots take precedence over a fresh form or an unavailable
+  /// generation provider. A library action never spends a model attempt.
+  ({Set<MealPlanSlot> slots, bool missing}) _starterOptions() {
+    final missing = <MealPlanSlot>{};
+    var offerSelection = false;
+    var hasPreview = false;
+    for (final day in _visibleControllers) {
+      if (day.preview != null) {
+        hasPreview = true;
+        continue;
+      }
+      final failure = day.failure;
+      switch (failure?.type) {
+        case null:
+        case MealPlanPreviewFailureType.providerUnavailable:
+        case MealPlanPreviewFailureType.connection:
+        case MealPlanPreviewFailureType.rateLimited:
+          offerSelection = true;
+        case MealPlanPreviewFailureType.noEligibleRecipes:
+        case MealPlanPreviewFailureType.excludedIngredients:
+          missing.addAll(
+            failure!.missingSlots.isEmpty
+                ? _slots
+                : failure.missingSlots.where(_slots.contains),
+          );
+        case MealPlanPreviewFailureType.insufficientAllergenCoverage:
+        case MealPlanPreviewFailureType.dietMismatch:
+          return (slots: <MealPlanSlot>{}, missing: false);
+        default:
+          break;
+      }
+    }
+    return (
+      // A partial range already has eligible recipes. Keep day-by-day retry
+      // visible unless the server actually reported a missing meal.
+      slots: missing.isEmpty && offerSelection && !hasPreview
+          ? {..._slots}
+          : missing,
+      missing: missing.isNotEmpty,
+    );
+  }
+
+  Future<void> _chooseDishes() async {
+    if (!_canEdit || _choosing) return;
+    final options = _starterOptions();
+    if (options.slots.isEmpty) return;
+    _choosing = true;
+    try {
+      await showStarterPlanPicker(
+        context,
+        slots: options.slots,
+        lifetime: ref.read(secureStorageServiceProvider).sessionLifetime,
+        onSaved: () {
+          // Keep the original retry key on transport and provider failures.
+          // A range retains its successful days and individual retry actions.
+          if (mounted &&
+              _range == null &&
+              options.missing &&
+              _controller.failure != null) {
+            _controller.reset();
+          }
+        },
+      );
+    } finally {
+      _choosing = false;
+    }
+  }
+
   Future<void> _generate() async {
     if (!_canEdit || _slots.isEmpty) return;
     final range = _range;
@@ -322,6 +392,26 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
       final range = _range;
       final failure = range == null ? _controller.failure : null;
       final preview = range == null ? _controller.preview : null;
+      final options = _starterOptions();
+      final snackOnly =
+          options.slots.length == 1 &&
+          options.slots.contains(MealPlanSlot.snack);
+      final canChoose = !busy && !snackOnly && options.slots.isNotEmpty;
+      final needsDishes = canChoose && options.missing;
+      final secondary = FilledButton.styleFrom(
+        backgroundColor: Colors.transparent,
+        foregroundColor: dayLeaf,
+      );
+      final choose = Semantics(
+        identifier: 'meal-plan-choose-dishes',
+        child: FilledButton.icon(
+          key: const Key('meal-plan-choose-dishes'),
+          onPressed: _chooseDishes,
+          style: needsDishes ? null : secondary,
+          icon: const Icon(Icons.restaurant_menu_rounded),
+          label: Text(l10n.starterChooseMeals, textAlign: TextAlign.center),
+        ),
+      );
       final readyPlan = _readyPlan(l10n.mealPlan);
       final saveAttempt = _saveAttempts[readyPlan?.fingerprint];
       final partialPlan =
@@ -552,8 +642,14 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                     ),
                     const SizedBox(height: 12),
                   ],
+                  if (!busy && snackOnly) ...[
+                    FoodPreferenceNotice(message: l10n.starterPlanSnack),
+                    const SizedBox(height: 12),
+                  ],
+                  if (needsDishes) choose,
                   FilledButton.icon(
                     key: const Key('meal-plan-preview-generate'),
+                    style: needsDishes ? secondary : null,
                     onPressed: busy || _slots.isEmpty ? null : _generate,
                     icon: loading
                         ? const PendingDots(size: 18)
@@ -568,6 +664,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                           : l10n.mealPlanGenerate,
                     ),
                   ),
+                  if (canChoose && !needsDishes) choose,
                   if (readyPlan != null) ...[
                     const SizedBox(height: 8),
                     if (saveAttempt?.failure case final saveFailure?) ...[

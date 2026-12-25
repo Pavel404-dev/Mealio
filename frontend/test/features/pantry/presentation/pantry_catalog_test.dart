@@ -5,11 +5,41 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mealio/features/pantry/domain/pantry_item.dart';
 import 'package:mealio/features/pantry/presentation/pantry_catalog.dart';
 import 'package:mealio/features/starter/domain/starter_recipe.dart';
+import 'package:mealio/features/starter/domain/starter_batch.dart';
 import 'package:mealio/l10n/generated/app_localizations.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting());
   final today = DateTime.utc(2026, 12, 31, 23, 58);
+
+  test(
+    'all measured products keep their own art and search labels across locales',
+    () {
+      expect(starterFoods, hasLength(13));
+      for (final entry in starterFoods.entries) {
+        final product = entry.key;
+        final food = entry.value;
+        final item = Ingredient.fromJson({
+          'id': food.id,
+          'name': 'Untranslated label',
+          'category': null,
+          'created_at': today.toIso8601String(),
+          'nutrition_value': null,
+        });
+        for (final locale in AppLocalizations.supportedLocales) {
+          final l = lookupAppLocalizations(locale);
+          final title = item.displayName(l);
+          expect(productArtFor(title), product, reason: title);
+          final search = ingredientSearchText(item);
+          expect(
+            stockWords(title).every(search.contains),
+            isTrue,
+            reason: title,
+          );
+        }
+      }
+    },
+  );
 
   test('a declaration alone cannot earn the managed USDA label', () {
     final ru = lookupAppLocalizations(const Locale('ru'));

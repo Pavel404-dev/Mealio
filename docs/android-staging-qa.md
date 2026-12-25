@@ -67,6 +67,18 @@ screenshots for a consistent header, filter row and first tile position.
 Screenshots 19–26 cover this flow. Browsing and finishing the local recipe
 create no pantry entries, saved recipes or diary records. For the separate
 opt-in weight, save and logging checks see [starter toast](starter-toast.md).
+
+For [first-plan acceptance](starter-catalog.md#saving-the-first-three-dishes),
+use a new verified account with an empty library and a profile without
+restrictions. Record the build, server revision, selected day and slots.
+Request all three main meals and check the missing meals before choosing
+dishes. Save each dish separately. Interrupt the lunch response after the
+write, retry and confirm that there is one lunch. Return to the original day,
+request a preview, confirm the plan and restart the app. Open all three
+recipes and the saved plan. Check the date, meal slots, empty diary and
+unchanged pantry. With the one-serving fixture expect 1,514.84 kcal.
+A live provider can adjust portions. Repeat with a declared allergy to
+check that unverified suggestions remain hidden.
 Screenshots 32 and 33 show Add and More on this empty account. The profile
 avatar, favorites and preferred meal times are local to the account on the
 device. Scheduled times do not set alarms or change diary timestamps.

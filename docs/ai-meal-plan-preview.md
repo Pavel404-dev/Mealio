@@ -85,8 +85,11 @@ qualifies. An empty library alone gives no information about allergens.
 The pantry endpoint never reports missing slots.
 
 Flutter displays localized text for recognized codes and requested slots.
-It preserves the dates and selection while users review saved recipes or
-edit meals. Older servers can still return a validation list or the previous
+On a fresh form or a missing-recipe response, **Choose dishes** opens the
+[first-plan picker](starter-catalog.md#saving-the-first-three-dishes).
+It keeps dates, selected meals and successful days in the current form.
+Saving recipes never requests a generation. The user starts the next
+preview and confirms the plan separately. Older servers can still return a validation list or the previous
 allergen detail. Raw server text is never shown. The headers contain no
 ingredient names, allergen keys, account identifiers or recipe IDs.
 

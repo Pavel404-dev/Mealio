@@ -99,7 +99,7 @@ class IngredientCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
         child: IngredientRow(
-          name: item.name,
+          name: item.displayName(context.l10n),
           description: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -171,7 +171,10 @@ class IngredientChoice extends StatelessWidget {
             leading: large
                 ? null
                 : ExcludeSemantics(
-                    child: IngredientArt(ingredient.name, size: 46),
+                    child: IngredientArt(
+                      ingredient.displayName(context.l10n),
+                      size: 46,
+                    ),
                   ),
             title: Text(
               ingredient.displayName(context.l10n),

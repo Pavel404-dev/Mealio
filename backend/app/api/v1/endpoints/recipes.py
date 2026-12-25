@@ -24,6 +24,7 @@ from app.schemas.recipe import (
 from app.services.ai_recipe_generation import AIRecipeGenerationService
 from app.services.ingredients import IngredientsService
 from app.services.recipes import RecipesService
+from app.services.starter_recipes import recipe_for_read
 
 router = APIRouter(prefix="/recipes", tags=["Recipes"])
 
@@ -41,7 +42,7 @@ async def list_current_user_recipes(
 ):
     service = RecipesService(db)
 
-    return await service.list_user_recipes(
+    recipes = await service.list_user_recipes(
         user_id=current_user.id,
         search=search,
         diet_type=diet_type,
@@ -50,6 +51,7 @@ async def list_current_user_recipes(
         limit=limit,
         offset=offset,
     )
+    return [recipe_for_read(recipe) for recipe in recipes]
 
 
 @router.get(
@@ -155,10 +157,11 @@ async def get_recipe(
 ):
     service = RecipesService(db)
 
-    return await service.get_recipe(
+    recipe = await service.get_recipe(
         user_id=current_user.id,
         recipe_id=recipe_id,
     )
+    return recipe_for_read(recipe)
 
 
 @router.patch("/{recipe_id}", response_model=RecipeRead)
