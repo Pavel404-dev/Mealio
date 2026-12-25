@@ -2227,5 +2227,27 @@
   "stockList": "Show list",
   "stockEmptyHelp": "Start with what’s in your kitchen",
   "stockInPantry": "On the shelves",
-  "stockHint": "Check your saved recipes against your pantry."
+  "stockHint": "Check your saved recipes against your pantry.",
+  "generalIdeas": "General collection. Recipes are not checked against your profile. Check the ingredients before cooking.",
+  "suggestionAllergens": "There isn’t enough allergen information. Check every ingredient or choose a recipe with verified information.",
+  "suggestionDiet": "We can’t confirm a match for your diet. Check the ingredients before choosing a recipe.",
+  "suggestionExcluded": "The ingredients may include foods excluded in your profile. Check the ingredients or choose another recipe.",
+  "suggestionUnavailable": "We couldn’t check your food preferences. Personal suggestions are paused.",
+  "suggestionChecking": "Checking your food preferences…",
+  "suggestionClarify": "Some dislikes don’t match a product in this collection. Use full product names and check the ingredients.",
+  "reviewMatches": "Review matches",
+  "reviewIngredients": "View ingredients",
+  "reviewPreferences": "Review preferences",
+  "mealPlanMissingMeals": "Missing a recipe for {meals}",
+  "mealPlanInvalidParameters": "Check the date and selected meals, then try again.",
+  "mealPlanEditMeals": "Change meals",
+  "@mealPlanMissingMeals": {
+    "description": "List of localized requested meals with no candidate",
+    "placeholders": {
+      "meals": {
+        "type": "String"
+      }
+    }
+  },
+  "noPersonalIdeas": "No matching ideas yet"
 }

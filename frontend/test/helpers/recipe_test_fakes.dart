@@ -110,10 +110,10 @@ class FakeRecipeRepository implements RecipeRepository {
   }) => throw StateError('Unexpected toast save');
 
   @override
-  Future<List<PantryRecipeSuggestion>> getPantrySuggestions({
+  Future<PantrySuggestions> getPantrySuggestions({
     required int lifetime,
     CancelToken? cancelToken,
-  }) async => [];
+  }) async => (items: const <PantryRecipeSuggestion>[], reason: null);
 
   @override
   Future<Recipe> getRecipe({

@@ -10,6 +10,7 @@ import '../../home/presentation/day_style.dart';
 import '../domain/starter_recipe.dart';
 import 'collection_controls.dart';
 import 'food_search.dart';
+import 'starter_filter.dart';
 import 'milo_panel.dart';
 import 'recipe_heart.dart';
 import 'starter_art.dart';
@@ -59,6 +60,7 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final prefs = ref.watch(dayPreferencesProvider);
+    final filter = ref.watch(starterFilterProvider);
     final words = foodWords(_query.text);
     final recipes = StarterRecipe.values.where((r) {
       if (_quick && r.minutes > 15) return false;
@@ -109,7 +111,16 @@ class _RecipeShelfState extends ConsumerState<RecipeShelf> {
                 ),
                 const SizedBox(height: 10),
               ],
-              if (!keyboard && _query.text.isEmpty && featured != null) ...[
+              Text(
+                l.generalIdeas,
+                key: const Key('general-collection'),
+                style: dayType(14, weight: FontWeight.w500),
+              ),
+              const SizedBox(height: 10),
+              if (!keyboard &&
+                  _query.text.isEmpty &&
+                  featured != null &&
+                  filter.unrestricted) ...[
                 _Pick(
                   recipe: featured,
                   paused: prefs.paused,

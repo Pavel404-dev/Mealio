@@ -16,12 +16,13 @@ import 'package:mealio/features/food_log/domain/food_log.dart';
 import 'package:mealio/features/food_log/presentation/food_log_day_provider.dart';
 import 'package:mealio/features/home/presentation/day_data.dart';
 import 'package:mealio/features/meal_plan/domain/meal_plan_nutrition.dart';
-import 'package:mealio/features/nutrition/domain/nutrition_preferences.dart';
+import 'package:mealio/features/nutrition/presentation/meal_profile_provider.dart';
 import 'package:mealio/features/recipes/presentation/recipe_list_controller.dart';
 import 'package:mealio/features/starter/domain/toast_batch.dart';
 import 'package:mealio/l10n/generated/app_localizations.dart';
 
 import '../../helpers/auth_test_fakes.dart';
+import '../../helpers/empty_dashboard.dart';
 import '../../helpers/locale_test_fakes.dart';
 import 'toast_fixtures.dart';
 
@@ -66,9 +67,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         dayPlanProvider.overrideWith((ref, day) async => null),
-        dayTargetsProvider.overrideWith(
-          (ref, lifetime) async => const NutritionTargets(),
-        ),
+        mealProfileProvider.overrideWith((ref) async => mealProfile()),
         foodLogDayProvider.overrideWith((ref, request) async => diary),
         apiClientProvider.overrideWithValue(
           ApiClient(createFakeDio(http), storage: storage),

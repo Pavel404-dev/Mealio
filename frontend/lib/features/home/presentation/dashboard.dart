@@ -20,6 +20,7 @@ import '../../meal_plan/data/saved_meal_plan_repository.dart';
 import '../../meal_plan/presentation/meal_plan_result_widgets.dart';
 import '../../nutrition/domain/nutrition_preferences.dart';
 import '../../nutrition/domain/nutrition_failure.dart';
+import '../../nutrition/presentation/meal_profile_provider.dart';
 import '../../nutrition/presentation/nutrition_localization.dart';
 import '../../recipes/domain/recipe_failure.dart';
 import '../../recipes/presentation/recipe_localization.dart';
@@ -140,7 +141,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
     } else {
       ref.invalidate(foodLogDayProvider(_request));
     }
-    ref.invalidate(dayTargetsProvider(widget.lifetime));
+    ref.invalidate(mealProfileProvider);
     ref.invalidate(dayPlanProvider(_request));
   }
 
@@ -166,7 +167,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
     await context.push<void>(location, extra: extra);
     if (!_active) return;
     if (location.startsWith('/nutrition/')) {
-      ref.invalidate(dayTargetsProvider(widget.lifetime));
+      ref.invalidate(mealProfileProvider);
     }
     if (location.startsWith('/meal-plan')) {
       ref.invalidate(dayPlanProvider(_request));
@@ -591,7 +592,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
   Widget build(BuildContext context) {
     final request = _request;
     final preferences = ref.watch(dayPreferencesProvider);
-    final goals = ref.watch(dayTargetsProvider(widget.lifetime));
+    final goals = ref.watch(mealProfileProvider).whenData((p) => p.targets);
     final data = ref.watch(dayPlanProvider(request));
     final log = ref.watch(foodLogDayProvider(request));
     final addRequest = _date.isAfter(_today)
@@ -638,7 +639,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
                       _refresh();
                       try {
                         await Future.wait<Object?>([
-                          ref.read(dayTargetsProvider(widget.lifetime).future),
+                          ref.read(mealProfileProvider.future),
                           ref.read(dayPlanProvider(request).future),
                           ref.read(foodLogDayProvider(request).future),
                         ]);

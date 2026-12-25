@@ -225,6 +225,49 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a product clarifies a dislike only on explicit selection and save',
+    (tester) async {
+      configure();
+      repository.json.addAll(nutritionJson(full: true));
+      await start(tester);
+      await open(tester);
+      for (var i = 0; i < 3; i++) {
+        await tap(tester, 'nutrition-save');
+      }
+      final picker = find.byIcon(Icons.list_alt_rounded);
+      await tester.scrollUntilVisible(
+        picker,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(tester.element(picker), alignment: .5);
+      await tester.pumpAndSettle();
+      expect(picker, findsOneWidget);
+      expect(
+        find.descendant(of: key('ingredients-dislikes'), matching: picker),
+        findsOneWidget,
+      );
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('synthetic-dislike'), findsOneWidget);
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(key('dislike-eggs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eggs'), findsOneWidget);
+      expect(repository.patches, isEmpty);
+      await tap(tester, 'nutrition-save');
+      expect(repository.patches.single, {
+        'disliked_ingredients': ['Eggs'],
+      });
+      expect(repository.json['allergies'], ['synthetic-allergen']);
+    },
+  );
+
   for (final step in [0, 3, 4]) {
     testWidgets(
       'PATCH acknowledgement step $step rejects old response and retries explicitly',

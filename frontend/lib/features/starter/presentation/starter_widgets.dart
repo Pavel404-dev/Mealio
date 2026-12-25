@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/tarelino_motion.dart';
 import '../../auth/presentation/tarelino_header.dart';
+import '../../home/presentation/day_preferences.dart';
+import '../../home/presentation/day_shortcuts.dart';
 import '../domain/starter_recipe.dart';
-import 'starter_art.dart';
 import 'starter_visit.dart';
 
 const softInk = Color(0xff48655a);
@@ -135,33 +136,25 @@ class StarterCard extends StatelessWidget {
               onTap: () => context.push('/ideas'),
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final showPhoto =
+                  final showIcon =
                       box.maxWidth >=
                       96 + MediaQuery.textScalerOf(context).scale(14) * 11;
                   return Stack(
                     children: [
-                      if (showPhoto)
-                        Positioned(
+                      if (showIcon)
+                        const Positioned(
                           top: 0,
                           bottom: 0,
-                          right: -20,
-                          width: 124,
-                          child: OverflowBox(
-                            maxHeight: 124,
-                            minHeight: 124,
-                            child: SizedBox.square(
-                              dimension: 124,
-                              child: ClipOval(
-                                child: StarterArt.dish(StarterRecipe.toast),
-                              ),
-                            ),
+                          right: 10,
+                          child: Center(
+                            child: ToolArt(DayShortcut.pantry, size: 90),
                           ),
                         ),
                       Padding(
                         padding: EdgeInsets.fromLTRB(
                           19,
                           20,
-                          showPhoto ? 116 : 19,
+                          showIcon ? 104 : 19,
                           20,
                         ),
                         child: Column(

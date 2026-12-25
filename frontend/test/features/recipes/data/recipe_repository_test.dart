@@ -47,8 +47,9 @@ void main() {
     expect(request.method, 'GET');
     expect(request.uri.path, '/api/v2/recipes/suggestions/from-pantry');
     expect(request.extra[sessionLifetimeKey], lifetime);
-    expect(suggestions.single.servings, 2);
-    expect(suggestions.single.missingIngredients.single.missingGrams, 50);
+    expect(suggestions.reason, isNull);
+    expect(suggestions.items.single.servings, 2);
+    expect(suggestions.items.single.missingIngredients.single.missingGrams, 50);
   });
 
   test(

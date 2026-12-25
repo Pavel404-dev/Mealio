@@ -67,6 +67,39 @@ and recalculation after an ordinary ingredient edit. These paths return
 to the foods in that recipe. The toast still works with its original three
 records. A missing ordinary recipe ingredient keeps its existing 404 response.
 
+## Personal suggestions and the general collection
+
+The starter picker, matching recipes and Today use the same in-memory profile
+read as the dashboard targets. They hide personalized ideas during a reload,
+after a failed read and while the account is unverified. Saving food preferences
+triggers a new read, including when a lost response leaves the write uncertain.
+The general collection stays available for inspection. Its label explains that
+the recipes have not been checked against the profile. A saved plan, favorite,
+diary entry or manual recipe selection is never rewritten by this filter.
+
+All 13 local recipes lack verified allergen coverage and a confirmed diet
+label. A declared allergy blocks every local suggestion. A diet other than
+an empty value or `balanced` also blocks them. A saved recipe can still qualify
+through the [server checks](ai-meal-plan-preview.md#verified-allergen-information).
+Opening a recipe in the general collection keeps the warning visible.
+
+For dislikes, check every ingredient including water and oil. Those two foods
+are excluded only from the picker’s count of extra groceries. Match whole
+labels across English, Russian, Ukrainian and Slovak, retaining the original
+text in the profile. For example, `Eggs`, `Яйца`, `Яйця` and `Vajcia` exclude
+the same local product and the managed egg UUID. A similar public product
+does not inherit that UUID. Its exact name still counts as an exclusion.
+Partial search hints and names such as `egg powder` cannot identify an egg.
+The app prompts users to clarify unknown dislikes and offers a product picker
+in the dislikes field. The selection becomes a preference only on explicit save.
+Allergen keys remain separate from product labels.
+
+Keep the [reviewed backend names](../backend/app/services/starter_preferences.py)
+in sync with the [local labels](../frontend/lib/features/starter/presentation/starter_filter.dart)
+when editing the catalogue. Test the same product in each language, including
+switching languages after making a selection. The suggestion endpoints expose
+[optional reason codes](ai-meal-plan-preview.md#explaining-unavailable-meals).
+
 ## Deployment and rollback
 
 1. Check the target against both UUIDs and the normalized names in the

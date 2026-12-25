@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/l10n.dart';
 import '../../../core/widgets/loading_motion.dart';
@@ -7,14 +8,16 @@ import '../../meal_plan/presentation/meal_plan_result_widgets.dart';
 import '../../starter/domain/starter_recipe.dart';
 import '../../starter/presentation/recipe_heart.dart';
 import '../../starter/presentation/starter_art.dart';
+import '../../starter/presentation/starter_filter.dart';
 import '../../starter/presentation/starter_labels.dart';
+import '../../starter/presentation/starter_notice.dart';
 import '../../starter/presentation/starter_widgets.dart';
 import 'day_data.dart';
 import 'day_preferences.dart';
 import 'day_style.dart';
 import 'meal_pager.dart';
 
-class DayMenu extends StatefulWidget {
+class DayMenu extends ConsumerStatefulWidget {
   const DayMenu({
     super.key,
     required this.plan,
@@ -33,23 +36,25 @@ class DayMenu extends StatefulWidget {
   final ValueChanged<DayDish> onTime;
   final bool busy;
   @override
-  State<DayMenu> createState() => _DayMenuState();
+  ConsumerState<DayMenu> createState() => _DayMenuState();
 }
 
-class _DayMenuState extends State<DayMenu> {
+class _DayMenuState extends ConsumerState<DayMenu> {
   String? _slot;
   int _current(List<DayDish> meals) {
     final index = meals.indexWhere((m) => m.slot == _slot);
     if (index >= 0) return index;
     if (widget.plan != null) return widget.plan!.next;
     final hour = DateTime.now().hour;
-    return hour < 11
-        ? 0
+    final slot = hour < 11
+        ? 'breakfast'
         : hour < 15
-        ? 1
+        ? 'lunch'
         : hour < 18
-        ? 2
-        : 3;
+        ? 'snack'
+        : 'dinner';
+    final suggested = meals.indexWhere((meal) => meal.slot == slot);
+    return suggested < 0 ? 0 : suggested;
   }
 
   @override
@@ -65,8 +70,14 @@ class _DayMenuState extends State<DayMenu> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final plan = widget.plan;
-    final meals = plan?.meals ?? DayDish.suggestions;
-    final current = _current(meals);
+    final filter = plan == null ? ref.watch(starterFilterProvider) : null;
+    final meals =
+        plan?.meals ??
+        [
+          for (final meal in DayDish.suggestions)
+            if (filter!.allows(meal.idea!)) meal,
+        ];
+    final current = meals.isEmpty ? 0 : _current(meals);
     final heading = plan == null
         ? l.dayIdeas
         : plan.complete
@@ -139,28 +150,36 @@ class _DayMenuState extends State<DayMenu> {
           ],
         ),
         const SizedBox(height: 3),
-        _Slots(meals: meals, current: current, onChanged: choose),
-        const SizedBox(height: 9),
-        MealPager(
-          key: ValueKey(plan?.id),
-          current: current,
-          count: meals.length,
-          enabled: !widget.busy,
-          onChanged: choose,
-          itemBuilder: (context, index) {
-            final item = meals[index];
-            return DayMealCard(
-              key: ValueKey((item.reference, item.slot)),
-              scheduled: widget.preferences.timeFor(item.slot),
-              onTime: () => widget.onTime(item),
-              dish: item,
-              busy: widget.busy,
-              onOpen: () => widget.onOpen(item),
-              onMark: () => widget.onMark(item),
-              onDetails: () => widget.onDetails(item),
-            );
-          },
-        ),
+        if (meals.isEmpty)
+          StarterNotice(filter?.block ?? StarterBlock.excluded)
+        else ...[
+          if (filter?.needsClarification == true) ...[
+            const StarterNotice(StarterBlock.clarify),
+            const SizedBox(height: 8),
+          ],
+          _Slots(meals: meals, current: current, onChanged: choose),
+          const SizedBox(height: 9),
+          MealPager(
+            key: ValueKey(plan?.id ?? meals.map((meal) => meal.slot).join(',')),
+            current: current,
+            count: meals.length,
+            enabled: !widget.busy,
+            onChanged: choose,
+            itemBuilder: (context, index) {
+              final item = meals[index];
+              return DayMealCard(
+                key: ValueKey((item.reference, item.slot)),
+                scheduled: widget.preferences.timeFor(item.slot),
+                onTime: () => widget.onTime(item),
+                dish: item,
+                busy: widget.busy,
+                onOpen: () => widget.onOpen(item),
+                onMark: () => widget.onMark(item),
+                onDetails: () => widget.onDetails(item),
+              );
+            },
+          ),
+        ],
       ],
     );
   }

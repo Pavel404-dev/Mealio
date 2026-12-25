@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.recipe import RecipePantrySuggestionV2Read, RecipeRead
 from app.schemas.starter_toast import ToastPortions, ToastPreview, ToastSave
+from app.services.meal_plan_candidates import SuggestionBlock
 from app.services.recipes import RecipesService
 from app.services.starter_toast import StarterToastService
 
@@ -13,17 +14,32 @@ router = APIRouter(prefix="/recipes", tags=["Recipes v2"])
 
 
 @router.get(
-    "/suggestions/from-pantry", response_model=list[RecipePantrySuggestionV2Read]
+    "/suggestions/from-pantry",
+    response_model=list[RecipePantrySuggestionV2Read],
+    responses={
+        200: {
+            "headers": {
+                "X-Mealio-Reason": {
+                    "description": "Only present when no saved recipe qualifies",
+                    "schema": {"type": "string", "enum": list(SuggestionBlock)},
+                }
+            }
+        }
+    },
 )
 async def suggest_cookable_recipes(
+    response: Response,
     limit: int = Query(default=10, ge=1, le=50),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Rank the caller's saved recipes using usable stock and profile constraints."""
-    return await RecipesService(db).suggest_cookable_recipes(
+    items, reason = await RecipesService(db).suggest_cookable_recipes(
         user_id=current_user.id, limit=limit
     )
+    if reason is not None:
+        response.headers["X-Mealio-Reason"] = reason.value
+    return items
 
 
 @router.post("/starter/toast/preview", response_model=ToastPreview)

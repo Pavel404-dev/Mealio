@@ -61,6 +61,35 @@ Nutrition is summed as exact fractions and rounded half up for each meal and
 for the day, using the same policy as saved plans. The sum of displayed meal
 values can differ from the independently rounded daily total.
 
+## Explaining unavailable meals
+
+With preview configured, a request that cannot fill every meal returns
+HTTP 422 before reserving a model attempt. An unconfigured provider still
+returns HTTP 503 at the configuration check. The v2 pantry endpoint
+`GET /api/v2/recipes/suggestions/from-pantry` keeps HTTP 200 and an empty array
+when no recipe qualifies. Existing clients can keep reading the same response
+shapes. New clients use the optional `X-Mealio-Reason` response header.
+
+| Code | Meaning |
+| --- | --- |
+| `no_eligible_recipes` | No complete saved recipe covers the requested meal. |
+| `insufficient_allergen_coverage` | An ingredient lacks a required allergen review. |
+| `excluded_ingredients` | A food matches a profile exclusion, or evidence indicates presence or possible contact. |
+| `diet_mismatch` | A required diet label is missing or different. |
+| `invalid_parameters` | Preview validation failed, for example on duplicate meal types. |
+
+When known, preview also returns `X-Mealio-Missing-Slots` with comma-separated
+meal types in request order. Only unfilled slots influence the explanation.
+A rejected lunch cannot explain a missing dinner when a different lunch
+qualifies. An empty library alone gives no information about allergens.
+The pantry endpoint never reports missing slots.
+
+Flutter displays localized text for recognized codes and requested slots.
+It preserves the dates and selection while users review saved recipes or
+edit meals. Older servers can still return a validation list or the previous
+allergen detail. Raw server text is never shown. The headers contain no
+ingredient names, allergen keys, account identifiers or recipe IDs.
+
 ## Verified allergen information
 
 The preview checks the recipe's structured ingredient list against the allergies

@@ -16,6 +16,7 @@ import '../../home/presentation/collection_page.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_shortcuts.dart';
 import '../../home/presentation/day_style.dart';
+import '../../nutrition/presentation/food_preference_notice.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/presentation/recipe_localization.dart';
 import '../data/meal_plan_preview_repository.dart';
@@ -58,6 +59,8 @@ class _PreviewForm extends ConsumerStatefulWidget {
 }
 
 class _PreviewFormState extends ConsumerState<_PreviewForm> {
+  final _scroll = ScrollController();
+  final _mealHeading = GlobalKey();
   final _days = <DateTime, _DayPreview>{};
   final _saveAttempts = <String, _SaveAttempt>{};
   late DateTime _date = DateUtils.dateOnly(
@@ -114,12 +117,26 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _saveToken?.cancel();
     _range?.dispose();
     for (final day in _days.values) {
       day.controller.dispose();
     }
     super.dispose();
+  }
+
+  void _editMeals() {
+    if (!_canEdit || !_scroll.hasClients) return;
+    // The slot controls can be outside the built portion of a long date range.
+    if (_mealHeading.currentContext == null) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _mealHeading.currentContext == null) return;
+      Scrollable.ensureVisible(
+        _mealHeading.currentContext!,
+        duration: motionTime(context, 200),
+      );
+    });
   }
 
   Future<void> _selectDate() async {
@@ -339,6 +356,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: ListView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(17, 10, 17, 32),
                 children: [
                   Arrive(
@@ -424,6 +442,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                   const SizedBox(height: 24),
                   Text(
                     l10n.mealPlanMealTypes,
+                    key: _mealHeading,
                     style: dayType(21, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 11),
@@ -526,15 +545,10 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                   ),
                   const SizedBox(height: 22),
                   if (failure != null) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _failureMessage(context, failure.type),
-                        key: const Key('meal-plan-preview-error'),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
+                    _PreviewFailure(
+                      messageKey: const Key('meal-plan-preview-error'),
+                      failure: failure,
+                      onEdit: busy ? null : _editMeals,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -608,6 +622,7 @@ class _PreviewFormState extends ConsumerState<_PreviewForm> {
                           key: ValueKey(entry.key),
                           date: entry.key,
                           controller: entry.value,
+                          onEdit: busy ? null : _editMeals,
                           onRetry: busy ? null : () => _retryDay(entry.value),
                         ),
                       ],
@@ -669,11 +684,13 @@ class _RangeDayResult extends StatelessWidget {
     super.key,
     required this.date,
     required this.controller,
+    required this.onEdit,
     required this.onRetry,
   });
 
   final DateTime date;
   final MealPlanPreviewController controller;
+  final VoidCallback? onEdit;
   final VoidCallback? onRetry;
 
   @override
@@ -700,13 +717,7 @@ class _RangeDayResult extends StatelessWidget {
             semanticsLabel: context.l10n.mealPlanGenerating,
           ),
         if (failure != null) ...[
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _failureMessage(context, failure.type),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
+          _PreviewFailure(failure: failure, onEdit: onEdit),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: onRetry, child: Text(context.l10n.retry)),
         ],
@@ -769,12 +780,71 @@ class _PreviewResult extends StatelessWidget {
   }
 }
 
+class _PreviewFailure extends StatelessWidget {
+  const _PreviewFailure({
+    required this.failure,
+    required this.onEdit,
+    this.messageKey,
+  });
+
+  final MealPlanPreviewFailure failure;
+  final VoidCallback? onEdit;
+  final Key? messageKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final canChoose = switch (failure.type) {
+      MealPlanPreviewFailureType.noEligibleRecipes ||
+      MealPlanPreviewFailureType.insufficientAllergenCoverage ||
+      MealPlanPreviewFailureType.dietMismatch ||
+      MealPlanPreviewFailureType.excludedIngredients => true,
+      _ => false,
+    };
+    final meals = failure.missingSlots
+        .map((slot) => mealPlanSlotLabel(context, slot.name))
+        .join(', ');
+    final message = _failureMessage(context, failure.type);
+    if (canChoose ||
+        failure.type == MealPlanPreviewFailureType.invalidParameters) {
+      return FoodPreferenceNotice(
+        title: meals.isEmpty ? null : l.mealPlanMissingMeals(meals),
+        message: message,
+        messageKey: messageKey,
+        actions: [
+          if (canChoose)
+            TextButton(
+              onPressed: onEdit == null ? null : () => context.push('/recipes'),
+              child: Text(l.bookMyRecipes),
+            ),
+          TextButton(onPressed: onEdit, child: Text(l.mealPlanEditMeals)),
+        ],
+      );
+    }
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        message,
+        key: messageKey,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
+    );
+  }
+}
+
 String _failureMessage(BuildContext context, MealPlanPreviewFailureType type) =>
     switch (type) {
       MealPlanPreviewFailureType.authentication =>
         context.l10n.mealPlanAuthentication,
       MealPlanPreviewFailureType.noEligibleRecipes =>
         context.l10n.mealPlanNoEligibleRecipes,
+      MealPlanPreviewFailureType.insufficientAllergenCoverage =>
+        context.l10n.suggestionAllergens,
+      MealPlanPreviewFailureType.dietMismatch => context.l10n.suggestionDiet,
+      MealPlanPreviewFailureType.excludedIngredients =>
+        context.l10n.suggestionExcluded,
+      MealPlanPreviewFailureType.invalidParameters =>
+        context.l10n.mealPlanInvalidParameters,
       MealPlanPreviewFailureType.inProgress => context.l10n.mealPlanInProgress,
       MealPlanPreviewFailureType.inputsChanged =>
         context.l10n.mealPlanInputsChanged,

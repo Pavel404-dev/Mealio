@@ -1,3 +1,10 @@
+import '../../nutrition/domain/suggestion_reason.dart';
+
+typedef PantrySuggestions = ({
+  List<PantryRecipeSuggestion> items,
+  SuggestionReason? reason,
+});
+
 class PantryRecipeSuggestion {
   const PantryRecipeSuggestion._({
     required this.recipeId,

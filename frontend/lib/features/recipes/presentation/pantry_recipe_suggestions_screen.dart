@@ -10,6 +10,7 @@ import '../../home/presentation/collection_page.dart';
 import '../../home/presentation/day_preferences.dart';
 import '../../home/presentation/day_style.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../nutrition/domain/suggestion_reason.dart';
 import '../../starter/presentation/starter_widgets.dart';
 import '../data/recipe_repository.dart';
 import '../domain/pantry_recipe_suggestion.dart';
@@ -17,7 +18,7 @@ import '../domain/recipe_failure.dart';
 import 'recipe_localization.dart';
 
 final _suggestionsProvider = FutureProvider.autoDispose
-    .family<List<PantryRecipeSuggestion>, int>((ref, lifetime) {
+    .family<PantrySuggestions, int>((ref, lifetime) {
       final cancelToken = CancelToken();
       ref.onDispose(cancelToken.cancel);
       return ref
@@ -79,7 +80,7 @@ class PantryRecipeSuggestionsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          data: (items) => items.isEmpty
+          data: (result) => result.items.isEmpty
               ? ListView(
                   key: const Key('pantry-recipe-suggestions-empty'),
                   padding: const EdgeInsets.all(24),
@@ -87,6 +88,16 @@ class PantryRecipeSuggestionsScreen extends ConsumerWidget {
                     CollectionEmpty(
                       art: DayShortcut.recipes,
                       title: l10n.pantryRecipesEmpty,
+                      body: switch (result.reason) {
+                        SuggestionReason.allergens => l10n.suggestionAllergens,
+                        SuggestionReason.diet => l10n.suggestionDiet,
+                        SuggestionReason.excluded => l10n.suggestionExcluded,
+                        _ => null,
+                      },
+                      action: OutlinedButton(
+                        onPressed: () => context.push('/recipes'),
+                        child: Text(l10n.bookMyRecipes),
+                      ),
                     ),
                     const SizedBox(height: 18),
                     const StarterCard(),
@@ -94,10 +105,10 @@ class PantryRecipeSuggestionsScreen extends ConsumerWidget {
                 )
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
+                  itemCount: result.items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (_, index) =>
-                      _SuggestionCard(suggestion: items[index]),
+                      _SuggestionCard(suggestion: result.items[index]),
                 ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage_provider.dart';
+import '../../nutrition/domain/suggestion_reason.dart';
 import '../../pantry/domain/pantry_item.dart';
 import '../../starter/domain/toast_batch.dart';
 import '../domain/pantry_recipe_suggestion.dart';
@@ -44,7 +45,7 @@ class RecipeRepository {
     lifetime: lifetime,
     cancelToken: cancelToken,
     notFound: RecipeFailureType.ingredientUnavailable,
-    parse: (data) => ToastPreview.fromJson(data, batch),
+    parse: (data, _) => ToastPreview.fromJson(data, batch),
   );
 
   Future<Recipe> saveToast({
@@ -60,17 +61,25 @@ class RecipeRepository {
     lifetime: lifetime,
     cancelToken: cancelToken,
     notFound: RecipeFailureType.ingredientUnavailable,
-    parse: (data) => preview.verifySave(data, owner),
+    parse: (data, _) => preview.verifySave(data, owner),
   );
 
-  Future<List<PantryRecipeSuggestion>> getPantrySuggestions({
+  Future<PantrySuggestions> getPantrySuggestions({
     required int lifetime,
     CancelToken? cancelToken,
   }) => _request(
     '$_apiV2BaseUrl/recipes/suggestions/from-pantry',
     lifetime: lifetime,
     cancelToken: cancelToken,
-    parse: PantryRecipeSuggestion.parseList,
+    parse: (data, headers) {
+      final items = PantryRecipeSuggestion.parseList(data);
+      return (
+        items: items,
+        reason: items.isEmpty
+            ? SuggestionReason.parse(headers['x-mealio-reason'])
+            : null,
+      );
+    },
   );
 
   Future<List<Recipe>> getRecipes({
@@ -81,7 +90,7 @@ class RecipeRepository {
     '/recipes',
     lifetime: lifetime,
     queryParameters: {'limit': limit, 'offset': offset},
-    parse: (data) {
+    parse: (data, _) {
       if (data is! List) {
         throw const FormatException('Invalid recipe list response');
       }
@@ -98,7 +107,7 @@ class RecipeRepository {
     lifetime: lifetime,
     cancelToken: cancelToken,
     notFound: RecipeFailureType.unavailable,
-    parse: (data) {
+    parse: (data, _) {
       final recipe = Recipe.fromJson(data);
       if (recipe.id != recipeId ||
           recipe.ingredients.any((item) => item.recipeId != recipeId)) {
@@ -135,7 +144,7 @@ class RecipeRepository {
             lifetime: lifetime,
             cancelToken: cancelToken,
             notFound: RecipeFailureType.ingredientUnavailable,
-            parse: (data) {
+            parse: (data, _) {
               final ingredient = Ingredient.fromJson(data);
               if (ingredient.id != id) {
                 throw const FormatException('Mismatched ingredient response');
@@ -160,7 +169,7 @@ class RecipeRepository {
   Future<T> _request<T>(
     String path, {
     required int lifetime,
-    required T Function(Object?) parse,
+    required T Function(Object?, Headers) parse,
     Map<String, dynamic>? queryParameters,
     Map<String, Object>? body,
     CancelToken? cancelToken,
@@ -185,7 +194,7 @@ class RecipeRepository {
       if (response.statusCode != 200) {
         throw const FormatException('Unexpected recipe response status');
       }
-      return parse(response.data);
+      return parse(response.data, response.headers);
     } on SessionSuperseded {
       rethrow;
     } on DioException catch (error) {

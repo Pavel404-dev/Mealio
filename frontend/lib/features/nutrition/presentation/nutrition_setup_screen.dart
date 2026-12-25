@@ -15,10 +15,12 @@ import '../../home/presentation/collection_page.dart';
 import '../../home/presentation/day_style.dart';
 import '../../starter/domain/starter_recipe.dart';
 import '../../starter/presentation/starter_art.dart';
+import '../../starter/presentation/starter_labels.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/nutrition_profile.dart';
 import '../domain/nutrition_preferences.dart';
 import '../domain/nutrition_calculation.dart';
+import 'meal_profile_provider.dart';
 import 'nutrition_localization.dart';
 import 'nutrition_setup_controller.dart';
 
@@ -78,8 +80,14 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
   Future<void> _save() async {
     if (_locked || _confirmExit || !_controller.checkOwnership()) return;
     setState(() => _submitting = true);
+    final savedStep = _controller.step;
     final result = await _controller.save();
     if (!mounted || !_controller.checkOwnership()) return;
+    // A lost response can conceal a successful restriction change.
+    if ((savedStep == 3 && _controller.lastSaveWrote != false) ||
+        result == NutritionSaveResult.targetsApplied) {
+      ref.invalidate(mealProfileProvider);
+    }
     setState(() => _submitting = false);
     if (result == NutritionSaveResult.finishedWithoutWrite ||
         result == NutritionSaveResult.targetsApplied) {
@@ -335,6 +343,7 @@ class _NutritionWizardState extends ConsumerState<_NutritionWizard> {
           _IngredientEditor(
             key: ValueKey('ingredients-${field.name}'),
             label: preferenceListLabel(field, l10n),
+            chooseProduct: field == PreferenceList.dislikes,
             values: _controller.ingredients(field),
             enabled: !_locked,
             onChanged: (values) => _controller.editIngredients(field, values),
@@ -609,11 +618,13 @@ class _IngredientEditor extends StatefulWidget {
   const _IngredientEditor({
     super.key,
     required this.label,
+    required this.chooseProduct,
     required this.values,
     required this.enabled,
     required this.onChanged,
   });
   final String label;
+  final bool chooseProduct;
   final List<String> values;
   final bool enabled;
   final ValueChanged<List<String>> onChanged;
@@ -629,6 +640,50 @@ class _IngredientEditorState extends State<_IngredientEditor> {
   // be mounted for the remainder of the current frame.
   final retired = <TextEditingController>[];
   void changed() => widget.onChanged([for (final e in entries) e.text]);
+
+  // Only for dislikes. A product selection must never replace an allergen key.
+  Future<void> _chooseProduct(TextEditingController entry) async {
+    final product = await showModalBottomSheet<Product>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: ListView.builder(
+          itemCount: Product.values.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Text(
+                  context.l10n.foodLogChooseIngredient,
+                  style: dayType(20, weight: FontWeight.w700),
+                ),
+              );
+            }
+            final item = Product.values[index - 1];
+            return ListTile(
+              key: ValueKey('dislike-${item.name}'),
+              leading: SizedBox.square(
+                dimension: 40,
+                child: StarterArt.product(item),
+              ),
+              title: Text(item.label(context.l10n)),
+              onTap: () => Navigator.pop(context, item),
+            );
+          },
+        ),
+      ),
+    );
+    if (!mounted ||
+        !widget.enabled ||
+        product == null ||
+        !entries.contains(entry)) {
+      return;
+    }
+    entry.text = product.label(context.l10n);
+    changed();
+  }
+
   @override
   void dispose() {
     for (final e in [...entries, ...retired]) {
@@ -652,6 +707,15 @@ class _IngredientEditorState extends State<_IngredientEditor> {
             onChanged: (_) => changed(),
             decoration: InputDecoration(
               labelText: context.l10n.nutritionIngredient,
+              prefixIcon: widget.chooseProduct
+                  ? IconButton(
+                      tooltip: context.l10n.foodLogChooseIngredient,
+                      onPressed: widget.enabled
+                          ? () => _chooseProduct(entry)
+                          : null,
+                      icon: const Icon(Icons.list_alt_rounded),
+                    )
+                  : null,
               suffixIcon: IconButton(
                 tooltip: context.l10n.nutritionRemoveIngredient,
                 onPressed: !widget.enabled

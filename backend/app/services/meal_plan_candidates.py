@@ -1,6 +1,7 @@
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 from fractions import Fraction
 from typing import get_args
 
@@ -47,32 +48,65 @@ def profile_allergen_keys(profile: UserNutritionProfileRead) -> set[str]:
     return {key for value in profile.allergies if (key := value.strip().casefold())}
 
 
+class SuggestionBlock(StrEnum):
+    NO_RECIPES = "no_eligible_recipes"
+    ALLERGENS = "insufficient_allergen_coverage"
+    EXCLUDED = "excluded_ingredients"
+    DIET = "diet_mismatch"
+
+
+@dataclass(frozen=True)
+class CandidateAssessment:
+    candidates: dict[int, MealPlanCandidate]
+    missing_slots: tuple[MealSlot, ...]
+    reason: SuggestionBlock | None
+
+
 def build_meal_plan_candidates(
     recipes: list[Recipe],
     profile: UserNutritionProfileRead,
     slots: list[MealSlot],
     allergen_keys: set[str],
 ) -> dict[int, MealPlanCandidate]:
+    return assess_meal_plan_candidates(
+        recipes, profile, slots, allergen_keys
+    ).candidates
+
+
+def assess_meal_plan_candidates(
+    recipes: list[Recipe],
+    profile: UserNutritionProfileRead,
+    slots: list[MealSlot],
+    allergen_keys: set[str],
+) -> CandidateAssessment:
     candidates: dict[int, MealPlanCandidate] = {}
+    blocked: dict[SuggestionBlock, set[MealSlot]] = {
+        SuggestionBlock.ALLERGENS: set(),
+        SuggestionBlock.EXCLUDED: set(),
+        SuggestionBlock.DIET: set(),
+    }
+    covered: set[MealSlot] = set()
     preferred_diet = (profile.diet_type or "").strip().casefold()
     liked = {name.strip().casefold() for name in profile.liked_ingredients}
     for recipe in recipes:
-        if (
-            preferred_diet not in ("", "balanced")
-            and (recipe.diet_type or "").strip().casefold() != preferred_diet
-        ):
-            continue
-        if not _has_complete_nutrition(recipe):
-            continue
-        if not matches_ingredient_preferences(recipe, profile, allergen_keys):
-            continue
         allowed = tuple(
             slot
             for slot in slots
             if recipe.meal_type not in CANONICAL_SLOTS or slot == recipe.meal_type
         )
-        if not allowed:
+        if not allowed or not _has_complete_nutrition(recipe):
             continue
+        reason = ingredient_block(recipe, profile, allergen_keys)
+        if (
+            reason is None
+            and preferred_diet not in ("", "balanced")
+            and (recipe.diet_type or "").strip().casefold() != preferred_diet
+        ):
+            reason = SuggestionBlock.DIET
+        if reason is not None:
+            blocked[reason].update(allowed)
+            continue
+        covered.update(allowed)
         candidates[len(candidates) + 1] = MealPlanCandidate(
             recipe_id=recipe.id,
             servings=recipe.servings,
@@ -84,19 +118,48 @@ def build_meal_plan_candidates(
                 for row in recipe.recipe_ingredients
             ),
         )
-    return candidates
+    missing = tuple(slot for slot in slots if slot not in covered)
+    if not missing:
+        return CandidateAssessment(candidates, (), None)
+    # A rejected recipe in an already filled slot cannot explain a missing meal.
+    reason = next(
+        (
+            block
+            for block, rejected in blocked.items()
+            if not rejected.isdisjoint(missing)
+        ),
+        SuggestionBlock.NO_RECIPES,
+    )
+    return CandidateAssessment(candidates, missing, reason)
 
 
-def matches_ingredient_preferences(
+def ingredient_block(
     recipe: Recipe,
     profile: UserNutritionProfileRead,
     allergen_keys: set[str],
-) -> bool:
-    if allergen_keys and not _has_verified_allergen_coverage(recipe, allergen_keys):
-        return False
-    return not RecipeSuggestionPersonalization().should_exclude_recipe(
+) -> SuggestionBlock | None:
+    if allergen_keys:
+        if not recipe.recipe_ingredients:
+            return SuggestionBlock.ALLERGENS
+        incomplete = False
+        for row in recipe.recipe_ingredients:
+            if row.ingredient is None:
+                return SuggestionBlock.ALLERGENS
+            verified = set()
+            for evidence in row.ingredient.allergen_verifications:
+                if evidence.allergen_key in allergen_keys:
+                    if evidence.status != "absent":
+                        return SuggestionBlock.EXCLUDED
+                    verified.add(evidence.allergen_key)
+            if not allergen_keys <= verified:
+                incomplete = True
+        if incomplete:
+            return SuggestionBlock.ALLERGENS
+    if RecipeSuggestionPersonalization().should_exclude_recipe(
         recipe=recipe, nutrition_profile=profile
-    )
+    ):
+        return SuggestionBlock.EXCLUDED
+    return None
 
 
 def _has_complete_nutrition(recipe: Recipe) -> bool:
@@ -121,16 +184,3 @@ def _has_complete_nutrition(recipe: Recipe) -> bool:
         ):
             return False
     return True
-
-
-def _has_verified_allergen_coverage(recipe: Recipe, allergen_keys: set[str]) -> bool:
-    return bool(recipe.recipe_ingredients) and all(
-        row.ingredient is not None
-        and allergen_keys
-        <= {
-            evidence.allergen_key
-            for evidence in row.ingredient.allergen_verifications
-            if evidence.status == "absent"
-        }
-        for row in recipe.recipe_ingredients
-    )

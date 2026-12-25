@@ -22,7 +22,8 @@ from app.schemas.recipe import (
 from app.schemas.user_nutrition_profile import UserNutritionProfileRead, utc_today
 from app.services.meal_plan_candidates import (
     CANONICAL_SLOTS,
-    build_meal_plan_candidates,
+    SuggestionBlock,
+    assess_meal_plan_candidates,
     profile_allergen_keys,
 )
 from app.services.meal_plan_nutrition import daily_nutrition_targets
@@ -173,7 +174,7 @@ class RecipesService:
 
     async def suggest_cookable_recipes(
         self, *, user_id: uuid.UUID, limit: int
-    ) -> list[RecipePantrySuggestionV2Read]:
+    ) -> tuple[list[RecipePantrySuggestionV2Read], SuggestionBlock | None]:
         stored_profile = await self.user_nutrition_profiles_repository.get_by_user_id(
             user_id
         )
@@ -189,12 +190,15 @@ class RecipesService:
             include_allergen_verifications=bool(allergens),
             max_prep_time_minutes=profile.max_cooking_time_minutes,
         )
+        assessment = assess_meal_plan_candidates(
+            recipes, profile, list(CANONICAL_SLOTS), allergens
+        )
         candidates = {
             candidate.recipe_id: candidate
-            for candidate in build_meal_plan_candidates(
-                recipes, profile, list(CANONICAL_SLOTS), allergens
-            ).values()
+            for candidate in assessment.candidates.values()
         }
+        if not candidates:
+            return [], assessment.reason
         pantry = await self.repository.list_user_pantry_by_ingredient_id(
             user_id=user_id
         )
@@ -253,10 +257,11 @@ class RecipesService:
             ranked.append((rank, suggestion, recipe.servings))
 
         ranked.sort(key=lambda result: result[0])
-        return [
+        suggestions = [
             RecipePantrySuggestionV2Read(**suggestion.model_dump(), servings=servings)
             for _, suggestion, servings in ranked[:limit]
         ]
+        return suggestions, None if suggestions else SuggestionBlock.NO_RECIPES
 
     async def get_recipe(
         self,

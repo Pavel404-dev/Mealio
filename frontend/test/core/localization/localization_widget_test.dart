@@ -353,7 +353,9 @@ void main() {
           findsOneWidget,
         );
       }
-      expect(find.text(uk.starterFind(1)), findsOneWidget);
+      // This legacy session is unverified. No profile has been loaded.
+      expect(find.text(uk.reviewMatches), findsOneWidget);
+      expect(find.text(uk.starterFind(1)), findsNothing);
       container.read(appRouterProvider).pop();
       await tester.pumpAndSettle();
       await tap(tester, 'pantry-card');

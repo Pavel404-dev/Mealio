@@ -6,8 +6,6 @@ import '../../food_log/domain/food_log.dart';
 import '../../food_log/presentation/food_log_day_provider.dart';
 import '../../meal_plan/data/saved_meal_plan_repository.dart';
 import '../../meal_plan/domain/saved_meal_plan.dart';
-import '../../nutrition/data/nutrition_repository.dart';
-import '../../nutrition/domain/nutrition_preferences.dart';
 import '../../recipes/data/recipe_repository.dart';
 import '../../recipes/domain/recipe.dart';
 import '../../recipes/domain/recipe_failure.dart';
@@ -70,14 +68,6 @@ final dayPlanProvider = FutureProvider.autoDispose
             DayDish.saved(meal: meal, recipe: details[meal.recipeId]),
         ],
       );
-    }, retry: (_, _) => null);
-
-final dayTargetsProvider = FutureProvider.autoDispose
-    .family<NutritionTargets, int>((ref, lifetime) async {
-      final profile = await ref
-          .watch(nutritionRepositoryProvider)
-          .load(lifetime: lifetime);
-      return profile.targets;
     }, retry: (_, _) => null);
 
 class DayPlan {

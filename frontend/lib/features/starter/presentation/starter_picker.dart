@@ -14,6 +14,7 @@ import '../../auth/presentation/milo_scene.dart';
 import '../../auth/presentation/tarelino_header.dart';
 import '../domain/starter_recipe.dart';
 import 'starter_art.dart';
+import 'starter_filter.dart';
 import 'starter_labels.dart';
 import 'starter_visit.dart';
 import 'starter_widgets.dart';
@@ -134,6 +135,9 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final count = _selected.isEmpty
+        ? 0
+        : ref.watch(starterFilterProvider).suggestions(_selected).length;
     final visible = Product.values.where(
       (item) =>
           !item.isBasic && (_group == _Group.all || _Group.of(item) == _group),
@@ -177,9 +181,9 @@ class _StarterPickerState extends ConsumerState<StarterPicker> {
                     buttonKey: const Key('starter-show'),
                     label: _selected.isEmpty
                         ? l.starterBrowse
-                        : l.starterFind(
-                            StarterRecipe.suggestions(_selected).length,
-                          ),
+                        : count == 0
+                        ? l.reviewMatches
+                        : l.starterFind(count),
                     onPressed: _open,
                   ),
                 ),

@@ -8,7 +8,9 @@ import '../../auth/presentation/tarelino_header.dart';
 import '../domain/starter_recipe.dart';
 import 'recipe_shelf.dart';
 import 'starter_art.dart';
+import 'starter_filter.dart';
 import 'starter_labels.dart';
+import 'starter_notice.dart';
 import 'starter_widgets.dart';
 
 class StarterResults extends ConsumerWidget {
@@ -19,7 +21,8 @@ class StarterResults extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final recipes = StarterRecipe.suggestions(selected);
+    final filter = ref.watch(starterFilterProvider);
+    final recipes = filter.suggestions(selected);
     return Theme(
       data: tarelinoAuthTheme(context),
       child: Scaffold(
@@ -58,6 +61,16 @@ class StarterResults extends ConsumerWidget {
                   Expanded(
                     child: selected.isEmpty
                         ? const RecipeShelf()
+                        : recipes.isEmpty
+                        ? ListView(
+                            padding: const EdgeInsets.all(19),
+                            children: [
+                              StarterNotice(
+                                filter.block ?? StarterBlock.excluded,
+                                emptyResults: true,
+                              ),
+                            ],
+                          )
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(19, 8, 19, 24),
                             itemCount: recipes.length + 1,
@@ -67,6 +80,10 @@ class StarterResults extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const SizedBox(height: 8),
+                                    if (filter.needsClarification) ...[
+                                      const StarterNotice(StarterBlock.clarify),
+                                      const SizedBox(height: 14),
+                                    ],
                                     Text(
                                       l.starterIdeas,
                                       style: starterType(

@@ -7,16 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mealio/app/app.dart';
 import 'package:mealio/app/router/app_router.dart';
 import 'package:mealio/core/localization/locale_controller.dart';
+import 'package:mealio/core/localization/l10n.dart';
 import 'package:mealio/core/storage/secure_storage_provider.dart';
 import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/auth/presentation/auth_controller.dart';
 import 'package:mealio/features/auth/presentation/welcome_screen.dart';
+import 'package:mealio/features/nutrition/data/nutrition_repository.dart';
+import 'package:mealio/features/nutrition/domain/nutrition_profile.dart';
+import 'package:mealio/features/nutrition/presentation/meal_profile_provider.dart';
 import 'package:mealio/features/starter/presentation/starter_visit.dart';
 
 import '../../helpers/auth_test_fakes.dart';
 import '../../helpers/empty_dashboard.dart';
 import '../../helpers/locale_test_fakes.dart';
+import '../../helpers/nutrition_test_fakes.dart';
 
 AuthUser profile(String name, {bool verified = true}) => AuthUser(
   id: name,
@@ -83,13 +88,22 @@ void main() {
 
   Finder id(String value) => find.byKey(Key(value));
 
-  Future<void> launch(WidgetTester tester, {String locale = 'en'}) async {
+  Future<void> launch(
+    WidgetTester tester, {
+    String locale = 'en',
+    FakeNutritionRepository? nutrition,
+  }) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     container = ProviderContainer(
       overrides: [
-        ...emptyDashboard,
+        if (nutrition == null)
+          ...emptyDashboard
+        else ...[
+          ...emptyDay,
+          nutritionRepositoryProvider.overrideWithValue(nutrition),
+        ],
         authRepositoryProvider.overrideWithValue(auth),
         flutterSecureStorageProvider.overrideWithValue(visits),
         showWelcomeProvider.overrideWith((ref) async => false),
@@ -120,6 +134,216 @@ void main() {
   Future<void> back(WidgetTester tester) async {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+  }
+
+  FakeNutritionRepository preferences({
+    List<String> allergies = const [],
+    List<String> dislikes = const [],
+    String? diet,
+  }) => FakeNutritionRepository(
+    json: {
+      ...nutritionJson(),
+      'allergies': allergies,
+      'disliked_ingredients': dislikes,
+      'diet_type': diet,
+    },
+  );
+
+  for (final locale in ['en', 'ru', 'uk', 'sk']) {
+    testWidgets(
+      '$locale egg allergy hides unverified picks and keeps a general collection',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 600);
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final nutrition = preferences(allergies: ['egg']);
+        await launch(tester, locale: locale, nutrition: nutrition);
+        await tap(tester, 'starter-filter-grains');
+        await tap(tester, 'starter-bread');
+        await tap(tester, 'starter-filter-produce');
+        await tap(tester, 'starter-avocado');
+        final l = tester.element(id('starter-show')).l10n;
+        expect(find.text(l.reviewMatches), findsOneWidget);
+        await tap(tester, 'starter-show');
+        expect(find.text(l.suggestionAllergens), findsOneWidget);
+        expect(id('idea-toast'), findsNothing);
+        expect(id('idea-hummusToast'), findsNothing);
+        await tap(tester, 'review-ingredients');
+        expect(id('general-collection'), findsOneWidget);
+        expect(id('book-pick'), findsNothing);
+        expect(nutrition.loads, 1);
+        expect(nutrition.patches, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'dislikes update the picker count and all matches, not just the first card',
+    (tester) async {
+      await launch(tester, nutrition: preferences(dislikes: ['Яйця']));
+      await tap(tester, 'starter-bread');
+      await tap(tester, 'starter-avocado');
+      expect(find.text('Show 2 recipes'), findsOneWidget);
+      await tap(tester, 'starter-show');
+      expect(find.text('2 recipes'), findsOneWidget);
+      expect(id('idea-toast'), findsNothing);
+      expect(id('idea-hummusToast'), findsOneWidget);
+      await back(tester);
+      await tap(tester, 'starter-remove-bread');
+      await tap(tester, 'starter-remove-avocado');
+      await tap(tester, 'starter-eggs');
+      await tap(tester, 'starter-show');
+      expect(
+        find.text(
+          tester.element(id('starter-results')).l10n.suggestionExcluded,
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'refresh hides stale matches through failure and checks a retry',
+    (tester) async {
+      final nutrition = preferences();
+      await launch(tester, nutrition: nutrition);
+      await tap(tester, 'starter-eggs');
+      await tap(tester, 'starter-show');
+      expect(id('idea-toast'), findsOneWidget);
+      final l = tester.element(id('starter-results')).l10n;
+      final pending = Completer<NutritionProfile>();
+      nutrition.loadHandler = () => pending.future;
+      container.invalidate(mealProfileProvider);
+      await tester.pump();
+      expect(id('idea-toast'), findsNothing);
+      expect(find.text(l.suggestionChecking), findsOneWidget);
+      pending.completeError(StateError('private failure'));
+      await tester.pumpAndSettle();
+      expect(id('idea-toast'), findsNothing);
+      expect(find.text(l.suggestionUnavailable), findsOneWidget);
+      expect(find.textContaining('private failure'), findsNothing);
+      nutrition.loadHandler = null;
+      nutrition.json['diet_type'] = 'vegan';
+      await tester.tap(find.text(l.retry));
+      await tester.pumpAndSettle();
+      expect(id('idea-toast'), findsNothing);
+      expect(find.text(l.suggestionDiet), findsOneWidget);
+      expect(nutrition.patches, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'a late profile cannot restore personalized ideas in another account',
+    (tester) async {
+      final pending = Completer<NutritionProfile>();
+      final nutrition = preferences(allergies: ['egg'])
+        ..loadHandler = () => pending.future;
+      await launch(tester, nutrition: nutrition);
+      await tap(tester, 'starter-eggs');
+      await tap(tester, 'starter-show');
+      final controller = container.read(authControllerProvider.notifier);
+      await controller.logout();
+      await tester.pumpAndSettle();
+      nutrition.loadHandler = null;
+      await controller.login(
+        email: 'Bob@example.org',
+        password: 'synthetic password',
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, 'starter-eggs');
+      await tap(tester, 'starter-show');
+      pending.complete(NutritionProfile.fromJson(preferences().json));
+      await tester.pumpAndSettle();
+      expect(id('idea-toast'), findsNothing);
+      expect(
+        find.text(
+          tester.element(id('starter-results')).l10n.suggestionAllergens,
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'a verified profile retains a localized count across language changes',
+    (tester) async {
+      await launch(tester, nutrition: preferences());
+      await tap(tester, 'starter-eggs');
+      expect(find.text('Show 1 recipe'), findsOneWidget);
+      await container
+          .read(localeControllerProvider.notifier)
+          .setLocale(const Locale('uk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Показати 1 рецепт'), findsOneWidget);
+      expect(id('starter-remove-eggs'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'unrecognized dislikes can be clarified without guessing or writing',
+    (tester) async {
+      final nutrition = preferences(dislikes: ['egg powder']);
+      await launch(tester, nutrition: nutrition);
+      await tap(tester, 'starter-eggs');
+      await tap(tester, 'starter-show');
+      final l = tester.element(id('starter-results')).l10n;
+      expect(find.text(l.suggestionClarify), findsOneWidget);
+      expect(id('idea-toast'), findsOneWidget);
+      await tester.tap(find.text(l.reviewPreferences));
+      await tester.pumpAndSettle();
+      expect(id('nutrition-setup-screen'), findsOneWidget);
+      expect(nutrition.patches, isEmpty);
+    },
+  );
+
+  for (final lost in [false, true]) {
+    testWidgets(
+      'rechecks the active suggestions after editing a dislike, lost response $lost',
+      (tester) async {
+        final nutrition = FakeNutritionRepository(
+          json: {
+            ...nutritionJson(full: true),
+            'allergies': <String>[],
+            'disliked_ingredients': ['egg powder'],
+          },
+        );
+        await launch(tester, nutrition: nutrition);
+        await tap(tester, 'starter-eggs');
+        await tap(tester, 'starter-show');
+        final l = tester.element(id('starter-results')).l10n;
+        expect(id('idea-toast'), findsOneWidget);
+        await tester.tap(find.text(l.reviewPreferences));
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 3; i++) {
+          await tap(tester, 'nutrition-save');
+        }
+        final dislike = find.descendant(
+          of: id('ingredients-dislikes'),
+          matching: find.byType(TextField),
+        );
+        await tester.ensureVisible(dislike);
+        await tester.enterText(dislike, 'Eggs');
+        await tester.pumpAndSettle();
+        if (lost) {
+          nutrition.saveHandler = (change) async {
+            nutrition.json.addAll(change.json);
+            throw StateError('lost response');
+          };
+        }
+        final reads = nutrition.loads;
+        await tap(tester, 'nutrition-save');
+        expect(nutrition.patches.single, {
+          'disliked_ingredients': ['Eggs'],
+        });
+        // Route listeners can pause while the wizard covers the results.
+        final refreshed = await container.read(mealProfileProvider.future);
+        expect(nutrition.loads, greaterThan(reads));
+        expect(refreshed.preferences.dislikes, ['Eggs']);
+      },
+    );
   }
 
   testWidgets('a fresh login can skip, another account has its own visit', (

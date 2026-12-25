@@ -51,8 +51,9 @@ from app.services.gram_nutrition import TOTALS, round_nutrition_hundredths
 from app.services.meal_plan_candidates import (
     TRIAL_SERVING_HUNDREDTHS,
     MealPlanCandidate,
-    build_meal_plan_candidates,
-    matches_ingredient_preferences,
+    SuggestionBlock,
+    assess_meal_plan_candidates,
+    ingredient_block,
     profile_allergen_keys,
 )
 from app.services.meal_plan_nutrition import daily_nutrition_targets, rounded_nutrition
@@ -62,6 +63,21 @@ INSUFFICIENT_ALLERGEN_COVERAGE = (
     "Not enough eligible saved recipes with verified allergen information "
     "for the requested meal slots"
 )
+
+
+def _unavailable_meals(
+    reason: SuggestionBlock, slots: tuple[MealSlot, ...]
+) -> HTTPException:
+    return HTTPException(
+        422,
+        INSUFFICIENT_ALLERGEN_COVERAGE
+        if reason == SuggestionBlock.ALLERGENS
+        else "Not enough eligible saved recipes for the requested meal slots",
+        headers={
+            "X-Mealio-Reason": reason.value,
+            "X-Mealio-Missing-Slots": ",".join(slots),
+        },
+    )
 
 
 class _MissingMealSlots(MealPlanProviderInvalidOutput):
@@ -99,21 +115,12 @@ class AIMealPlanPreviewService:
             limit=MAX_PLAN_CANDIDATES,
             include_allergen_verifications=bool(allergen_keys),
         )
-        candidates = build_meal_plan_candidates(
+        assessment = assess_meal_plan_candidates(
             recipes, profile, request.meal_types, allergen_keys
         )
-        allowed_slots = {
-            slot
-            for candidate in candidates.values()
-            for slot in candidate.allowed_slots
-        }
-        if not set(request.meal_types) <= allowed_slots:
-            raise HTTPException(
-                422,
-                INSUFFICIENT_ALLERGEN_COVERAGE
-                if allergen_keys
-                else "Not enough eligible saved recipes for the requested meal slots",
-            )
+        if assessment.reason is not None:
+            raise _unavailable_meals(assessment.reason, assessment.missing_slots)
+        candidates = assessment.candidates
 
         # Release the read snapshot before reserving a model attempt.
         await self.db.rollback()
@@ -217,11 +224,17 @@ class AIMealPlanPreviewService:
                 recipe_ids=recipe_ids,
                 include_allergen_verifications=True,
             )
-            if len(recipes) != len(recipe_ids) or any(
-                not matches_ingredient_preferences(recipe, profile, allergen_keys)
+            checked = {
+                recipe.id: ingredient_block(recipe, profile, allergen_keys)
                 for recipe in recipes
-            ):
-                raise HTTPException(422, INSUFFICIENT_ALLERGEN_COVERAGE)
+            }
+            blocked = {
+                item.meal_type: reason
+                for item in preview.items
+                if (reason := checked.get(item.recipe_id, SuggestionBlock.NO_RECIPES))
+            }
+            if blocked:
+                raise _unavailable_meals(next(iter(blocked.values())), tuple(blocked))
 
     async def _generate_preview(
         self,

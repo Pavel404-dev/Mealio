@@ -2227,5 +2227,27 @@
   "stockList": "Zobraziť zoznam",
   "stockEmptyHelp": "Čo máte v kuchyni?",
   "stockInPantry": "Na policiach",
-  "stockHint": "Porovnajte svoje recepty so zásobami."
+  "stockHint": "Porovnajte svoje recepty so zásobami.",
+  "generalIdeas": "Všeobecná zbierka bez zohľadnenia profilu. Pred varením si skontrolujte zloženie.",
+  "suggestionAllergens": "Chýbajú údaje o alergénoch. Skontrolujte zloženie každej suroviny alebo vyberte recept s overenými údajmi.",
+  "suggestionDiet": "Zhoda s vašou diétou nie je potvrdená. Pred výberom jedla si skontrolujte zloženie.",
+  "suggestionExcluded": "Jedlo môže obsahovať potraviny vylúčené vo vašom profile. Skontrolujte zloženie alebo vyberte iný recept.",
+  "suggestionUnavailable": "Nepodarilo sa overiť stravovacie obmedzenia. Osobné odporúčania sú dočasne skryté.",
+  "suggestionChecking": "Overujeme stravovacie obmedzenia…",
+  "suggestionClarify": "Niektoré neobľúbené potraviny sa v zbierke nenašli. Spresnite celé názvy a skontrolujte zloženie.",
+  "reviewMatches": "Skontrolovať výber",
+  "reviewIngredients": "Zobraziť zloženie",
+  "reviewPreferences": "Spresniť preferencie",
+  "mealPlanMissingMeals": "Chýba recept na jedlo – {meals}",
+  "mealPlanInvalidParameters": "Skontrolujte dátum a vybrané jedlá a skúste to znova.",
+  "mealPlanEditMeals": "Zmeniť jedlá",
+  "@mealPlanMissingMeals": {
+    "description": "List of localized requested meals with no candidate",
+    "placeholders": {
+      "meals": {
+        "type": "String"
+      }
+    }
+  },
+  "noPersonalIdeas": "Zatiaľ nemáme vhodné tipy"
 }

@@ -13,17 +13,18 @@ import 'package:mealio/features/auth/data/auth_repository.dart';
 import 'package:mealio/features/auth/domain/auth_user.dart';
 import 'package:mealio/features/food_log/domain/food_log.dart';
 import 'package:mealio/features/food_log/presentation/food_log_day_provider.dart';
-import 'package:mealio/features/home/presentation/day_data.dart';
 import 'package:mealio/features/meal_plan/data/saved_meal_plan_repository.dart';
 import 'package:mealio/features/meal_plan/domain/meal_plan_nutrition.dart';
 import 'package:mealio/features/meal_plan/domain/saved_meal_plan.dart';
 import 'package:mealio/features/meal_plan/presentation/meal_plan_preview_screen.dart';
 import 'package:mealio/features/nutrition/domain/nutrition_preferences.dart';
+import 'package:mealio/features/nutrition/presentation/meal_profile_provider.dart';
 import 'package:mealio/features/recipes/data/recipe_repository.dart';
 import 'package:mealio/features/recipes/domain/recipe.dart';
 import 'package:mealio/features/recipes/domain/recipe_failure.dart';
 
 import '../../helpers/auth_test_fakes.dart';
+import '../../helpers/empty_dashboard.dart';
 import '../../helpers/locale_test_fakes.dart';
 
 const _zero = MealPlanNutrition(calories: 0, proteinG: 0, carbsG: 0, fatG: 0);
@@ -202,6 +203,7 @@ void main() {
     double scale = 1,
     bool reduced = false,
     NutritionTargets targets = _goals,
+    MealProfile? profile,
   }) async {
     final view = tester.view;
     view.devicePixelRatio = 1;
@@ -231,7 +233,9 @@ void main() {
         overrides: [
           savedMealPlanRepositoryProvider.overrideWithValue(plans),
           recipeRepositoryProvider.overrideWithValue(recipes),
-          dayTargetsProvider.overrideWith((ref, lifetime) async => targets),
+          mealProfileProvider.overrideWith(
+            (ref) async => profile ?? mealProfile(targets: targets),
+          ),
           foodLogDayProvider.overrideWith(
             (ref, request) => plans.diary(request),
           ),
@@ -245,6 +249,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(id('home-screen'), findsOneWidget);
   }
+
+  testWidgets(
+    'personal ideas never show unreviewed allergens or unknown diets',
+    (tester) async {
+      plans.empty = true;
+      for (final (profile, message) in [
+        (mealProfile(allergies: ['egg']), 'allergen information'),
+        (mealProfile(diet: 'vegan'), 'match for your diet'),
+      ]) {
+        await open(tester, profile: profile, reduced: true);
+        expect(find.textContaining(message), findsOneWidget);
+        expect(id('day-slot-breakfast'), findsNothing);
+        expect(id('day-slot-lunch'), findsNothing);
+        expect(id('day-meal-action'), findsNothing);
+        expect(id('review-ingredients'), findsOneWidget);
+        expect(plans.marks, isEmpty);
+        expect(recipes.reads, isEmpty);
+      }
+    },
+  );
+
+  testWidgets('dislikes can leave a single slot without stale pager indices', (
+    tester,
+  ) async {
+    plans.empty = true;
+    await open(
+      tester,
+      profile: mealProfile(dislikes: ['Vajcia', 'Вода']),
+      reduced: true,
+    );
+    for (final slot in ['breakfast', 'lunch', 'dinner']) {
+      expect(id('day-slot-$slot'), findsNothing);
+    }
+    expect(id('day-slot-snack'), findsOneWidget);
+    await tap(tester, 'day-meal-action');
+    expect(id('starter-detail'), findsOneWidget);
+    expect(plans.marks, isEmpty);
+  });
+
+  testWidgets('a saved plan is preserved even if local ideas are unavailable', (
+    tester,
+  ) async {
+    await open(tester, profile: mealProfile(allergies: ['egg']));
+    expect(id('day-slot-lunch'), findsOneWidget);
+    expect(id('day-meal-action'), findsOneWidget);
+    expect(recipes.reads, unorderedEquals(['stew', 'toast']));
+    expect(plans.marks, isEmpty);
+  });
 
   testWidgets(
     'a new account can browse ideas and log manually without creating data',

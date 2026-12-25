@@ -115,6 +115,77 @@ void main() {
     );
   });
 
+  for (final (reason, type) in const [
+    ('no_eligible_recipes', MealPlanPreviewFailureType.noEligibleRecipes),
+    (
+      'insufficient_allergen_coverage',
+      MealPlanPreviewFailureType.insufficientAllergenCoverage,
+    ),
+    ('excluded_ingredients', MealPlanPreviewFailureType.excludedIngredients),
+    ('diet_mismatch', MealPlanPreviewFailureType.dietMismatch),
+    ('invalid_parameters', MealPlanPreviewFailureType.invalidParameters),
+  ]) {
+    test('maps $reason and accepts only requested meals', () async {
+      adapter.enqueue(
+        FakeHttpResponse(
+          statusCode: 422,
+          headers: {
+            'x-mealio-reason': [reason],
+            'x-mealio-missing-slots': ['snack,dinner, dinner,unknown'],
+          },
+          body: {'detail': 'Never display'},
+        ),
+      );
+      await expectLater(
+        generate(),
+        throwsA(
+          isA<MealPlanPreviewFailure>()
+              .having((error) => error.type, 'reason', type)
+              .having(
+                (error) => error.missingSlots,
+                'meals',
+                type == MealPlanPreviewFailureType.invalidParameters
+                    ? []
+                    : [MealPlanSlot.dinner],
+              ),
+        ),
+      );
+    });
+  }
+
+  for (final (detail, type) in const <(Object, MealPlanPreviewFailureType)>[
+    ([], MealPlanPreviewFailureType.invalidParameters),
+    ('Invalid Idempotency-Key', MealPlanPreviewFailureType.invalidParameters),
+    (
+      'Not enough eligible saved recipes with verified allergen information for the requested meal slots',
+      MealPlanPreviewFailureType.insufficientAllergenCoverage,
+    ),
+  ]) {
+    test(
+      'supports legacy rejection $detail without trusting malformed headers',
+      () async {
+        adapter.enqueue(
+          FakeHttpResponse(
+            statusCode: 422,
+            headers: const {
+              'x-mealio-reason': ['unknown', 'excluded_ingredients'],
+              'x-mealio-missing-slots': ['lunch', 'dinner'],
+            },
+            body: {'detail': detail},
+          ),
+        );
+        await expectLater(
+          generate(),
+          throwsA(
+            isA<MealPlanPreviewFailure>()
+                .having((error) => error.type, 'reason', type)
+                .having((error) => error.missingSlots, 'meals', isEmpty),
+          ),
+        );
+      },
+    );
+  }
+
   for (final (status, hasRetryAfter, type) in const [
     (401, false, MealPlanPreviewFailureType.authentication),
     (409, true, MealPlanPreviewFailureType.inProgress),

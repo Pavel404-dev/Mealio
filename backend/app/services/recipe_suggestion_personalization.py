@@ -4,6 +4,7 @@ from decimal import Decimal
 from app.models.recipe import Recipe
 from app.models.user_nutrition_profile import UserNutritionProfile
 from app.schemas.user_nutrition_profile import UserNutritionProfileRead
+from app.services.starter_preferences import excluded_starter_ids
 
 NutritionProfile = UserNutritionProfile | UserNutritionProfileRead
 
@@ -29,10 +30,11 @@ class RecipeSuggestionPersonalization:
         if not blocked_ingredient_names:
             return False
 
+        blocked_ids = excluded_starter_ids(blocked_ingredient_names)
         return any(
-            self._normalize_text(recipe_ingredient.ingredient.name)
-            in blocked_ingredient_names
-            for recipe_ingredient in recipe.recipe_ingredients
+            self._normalize_text(row.ingredient.name) in blocked_ingredient_names
+            or (blocked_ids and row.ingredient.id in blocked_ids)
+            for row in recipe.recipe_ingredients
         )
 
     def build_sort_data(

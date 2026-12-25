@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.db.ddl import starter_catalog_v1 as catalog
 from app.db.ddl.starter_toast_v1 import FOODS as TOAST_FOODS
+from app.models.user_nutrition_profile import UserNutritionProfile
 from app.services.ingredient_aliases import ingredient_aliases
 from app.services.starter_catalog import checked_recipe_ingredients
 from tests import test_ingredient_portion_migration as migrations
@@ -253,6 +254,39 @@ def _recipe(slot, amounts):
             for food, grams in amounts
         ],
     }
+
+
+async def test_pantry_applies_owners_localized_exclusions_and_reports_missing_evidence(
+    client, db_session
+):
+    endpoint = "/api/v2/recipes/suggestions/from-pantry"
+    account, owner = await create_authenticated_user(client)
+    _, other = await create_authenticated_user(client)
+    for headers in (owner, other):
+        response = await client.post(
+            RECIPES_URL, headers=headers, json=_recipe("lunch", LUNCH)
+        )
+        assert response.status_code == 201
+    profile = UserNutritionProfile(
+        user_id=UUID(account["id"]), disliked_ingredients=["Kuracie prsia"]
+    )
+    db_session.add(profile)
+    await db_session.commit()
+    result = await client.get(endpoint, headers=owner)
+    assert result.status_code == 200 and result.json() == []
+    assert result.headers["X-Mealio-Reason"] == "excluded_ingredients"
+    other_result = await client.get(endpoint, headers=other)
+    assert [item["recipe_id"] for item in other_result.json()] == [
+        response.json()["id"]
+    ]
+    assert "X-Mealio-Reason" not in other_result.headers
+
+    profile.disliked_ingredients = []
+    profile.allergies = ["Яйцо"]
+    await db_session.commit()
+    result = await client.get(endpoint, headers=owner)
+    assert result.status_code == 200 and result.json() == []
+    assert result.headers["X-Mealio-Reason"] == "insufficient_allergen_coverage"
 
 
 async def test_missing_managed_nutrition_never_becomes_a_partial_recipe(

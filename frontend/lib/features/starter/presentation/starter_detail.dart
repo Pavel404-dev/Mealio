@@ -21,7 +21,9 @@ import '../domain/toast_batch.dart';
 import 'cooking_timer.dart';
 import 'recipe_heart.dart';
 import 'starter_art.dart';
+import 'starter_filter.dart';
 import 'starter_labels.dart';
+import 'starter_notice.dart';
 import 'starter_widgets.dart';
 import 'toast_controller.dart';
 import 'toast_panel.dart';
@@ -243,6 +245,7 @@ class _CookingVisitState extends ConsumerState<_CookingVisit> {
   Widget _overview(BuildContext context) {
     final l = context.l10n;
     final recipe = widget.recipe;
+    final filter = ref.watch(starterFilterProvider);
     final toast = _toast;
     final steps = toast?.batch.steps(l) ?? recipe.steps(l);
     return SingleChildScrollView(
@@ -315,6 +318,15 @@ class _CookingVisitState extends ConsumerState<_CookingVisit> {
                     ),
                   ),
                 ),
+                if (!filter.allows(recipe) || filter.needsClarification) ...[
+                  const SizedBox(height: 12),
+                  StarterNotice(
+                    filter.allows(recipe)
+                        ? StarterBlock.clarify
+                        : filter.block ?? StarterBlock.excluded,
+                    inRecipe: true,
+                  ),
+                ],
                 const SizedBox(height: 13),
                 Wrap(
                   spacing: 16,

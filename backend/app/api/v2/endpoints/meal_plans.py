@@ -27,6 +27,7 @@ from app.schemas.meal_plan_v2 import (
 )
 from app.services.ai_meal_plan_preview import AIMealPlanPreviewService
 from app.services.food_log import FoodLogService
+from app.services.meal_plan_candidates import SuggestionBlock
 from app.services.meal_plan_replacement import MealPlanReplacementService
 from app.services.meal_plans import MealPlansService
 
@@ -34,16 +35,37 @@ router = APIRouter(prefix="/meal-plans", tags=["Meal Plans V2"])
 IDEMPOTENCY_KEY_PATTERN = r"^[A-Za-z0-9._~-]{1,128}$"
 
 
-def _validate_idempotency_key(key: str | None) -> None:
+def _validate_idempotency_key(key: str | None, *, preview: bool = False) -> None:
     if key is not None and not re.fullmatch(IDEMPOTENCY_KEY_PATTERN, key):
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid Idempotency-Key"
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "Invalid Idempotency-Key",
+            headers={"X-Mealio-Reason": "invalid_parameters"} if preview else None,
         )
 
 
 @router.post(
     "/ai/generate-preview",
     response_model=AIMealPlanPreview,
+    openapi_extra={
+        "responses": {
+            "422": {
+                "description": "Invalid parameters or unavailable requested meals",
+                "headers": {
+                    "X-Mealio-Reason": {
+                        "schema": {
+                            "type": "string",
+                            "enum": [*SuggestionBlock, "invalid_parameters"],
+                        },
+                    },
+                    "X-Mealio-Missing-Slots": {
+                        "description": "Comma-separated meal types in request order, when known",
+                        "schema": {"type": "string"},
+                    },
+                },
+            },
+        },
+    },
     responses={
         409: {
             "description": "AI meal plan preview is in progress or the key conflicts",
@@ -78,7 +100,7 @@ async def generate_meal_plan_preview(
     ),
 ):
     """Suggest one day of assignments from the authenticated user's saved recipes."""
-    _validate_idempotency_key(idempotency_key)
+    _validate_idempotency_key(idempotency_key, preview=True)
     return await AIMealPlanPreviewService(db, provider).generate(
         user_id=current_user.id, request=payload, idempotency_key=idempotency_key
     )

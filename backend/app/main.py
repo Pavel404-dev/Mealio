@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import api_router
+from app.api.v2.endpoints.meal_plans import generate_meal_plan_preview
 from app.api.v2.router import api_router as api_v2_router
 from app.core.config import get_settings
 from app.db.session import check_database_connection, close_database_connection
@@ -33,7 +34,7 @@ app.include_router(api_v2_router)
 
 @app.exception_handler(RequestValidationError)
 async def request_validation_exception_handler(
-    _request: Request,
+    request: Request,
     exc: RequestValidationError,
 ) -> JSONResponse:
     errors_without_inputs = [
@@ -42,6 +43,9 @@ async def request_validation_exception_handler(
     ]
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        headers={"X-Mealio-Reason": "invalid_parameters"}
+        if request.scope.get("endpoint") is generate_meal_plan_preview
+        else None,
         content={"detail": jsonable_encoder(errors_without_inputs)},
     )
 

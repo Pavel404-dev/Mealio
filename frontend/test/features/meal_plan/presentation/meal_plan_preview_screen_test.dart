@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mealio/app/app.dart';
 import 'package:mealio/core/config/app_config.dart';
+import 'package:mealio/core/localization/l10n.dart';
 import 'package:mealio/core/localization/locale_controller.dart';
 import 'package:mealio/core/network/api_client.dart';
 import 'package:mealio/core/storage/secure_storage_provider.dart';
@@ -72,7 +73,11 @@ void main() {
 
   setUp(() => adapter = FakeHttpClientAdapter());
 
-  Future<void> pumpApp(WidgetTester tester, {bool authenticated = true}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool authenticated = true,
+    String locale = 'en',
+  }) async {
     final storage = FakeSecureStorageService(
       accessToken: 'test-access',
       refreshToken: 'test-refresh',
@@ -89,7 +94,7 @@ void main() {
         ),
         authRepositoryProvider.overrideWithValue(auth),
         secureStorageServiceProvider.overrideWithValue(storage),
-        localeStorageProvider.overrideWithValue(MemoryLocaleStorage()),
+        localeStorageProvider.overrideWithValue(MemoryLocaleStorage(locale)),
       ],
     );
     addTearDown(container.dispose);
@@ -238,6 +243,79 @@ void main() {
       );
     },
   );
+
+  for (final locale in ['en', 'ru', 'uk', 'sk']) {
+    testWidgets(
+      '$locale explains missing coverage and keeps the selected day',
+      (tester) async {
+        adapter.responseHandler = (_) => const FakeHttpResponse(
+          statusCode: 422,
+          headers: {
+            'x-mealio-reason': ['insufficient_allergen_coverage'],
+            'x-mealio-missing-slots': ['dinner,untrusted'],
+          },
+          body: {'detail': 'untrusted'},
+        );
+        await pumpApp(tester, locale: locale);
+        await openPreview(tester);
+        final date = DateUtils.addDaysToDate(DateTime.now(), 2);
+        await chooseDate(tester, date);
+        await tester.ensureVisible(generate);
+        await tester.tap(generate);
+        await tester.pumpAndSettle();
+        final message = key('meal-plan-preview-error');
+        final context = tester.element(message);
+        final l = context.l10n;
+        expect(find.textContaining(l.suggestionAllergens), findsOneWidget);
+        final missing = l.mealPlanMissingMeals(
+          mealPlanSlotLabel(context, 'dinner'),
+        );
+        expect(find.textContaining(missing), findsOneWidget);
+        expect(find.textContaining('untrusted'), findsNothing);
+        final edit = find.text(l.mealPlanEditMeals);
+        await tester.ensureVisible(edit);
+        await tester.tap(edit);
+        await tester.pumpAndSettle();
+        await tester.tap(key('meal-plan-slot-dinner'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(generate);
+        await tester.tap(generate);
+        await tester.pumpAndSettle();
+        expect(
+          adapter.requests.last.data['planned_date'],
+          date.toIso8601String().split('T').first,
+        );
+        expect(adapter.requests.last.data['meal_types'], [
+          'breakfast',
+          'lunch',
+        ]);
+        expect(adapter.requests.last.data['locale'], locale);
+        expect(find.textContaining(missing), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('invalid request is distinct from an empty recipe library', (
+    tester,
+  ) async {
+    adapter.responseHandler = (_) => const FakeHttpResponse(
+      statusCode: 422,
+      body: {
+        'detail': [
+          {'msg': 'untrusted'},
+        ],
+      },
+    );
+    await pumpApp(tester);
+    await openPreview(tester);
+    await tester.tap(generate);
+    await tester.pumpAndSettle();
+    final l = tester.element(generate).l10n;
+    expect(find.text(l.mealPlanInvalidParameters), findsOneWidget);
+    expect(find.text(l.mealPlanNoEligibleRecipes), findsNothing);
+    expect(find.text(l.mealPlanEditMeals), findsOneWidget);
+    expect(find.textContaining('untrusted'), findsNothing);
+  });
 
   testWidgets('changing meals after a coverage error starts a new request', (
     tester,
@@ -495,6 +573,53 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'a missing meal on the last day returns to the same range and selection',
+    (tester) async {
+      adapter.responseHandler = (_) => const FakeHttpResponse(
+        statusCode: 422,
+        headers: {
+          'x-mealio-reason': ['insufficient_allergen_coverage'],
+          'x-mealio-missing-slots': ['lunch'],
+        },
+        body: {'detail': 'untrusted'},
+      );
+      await pumpApp(tester);
+      await openPreview(tester);
+      final first = DateTime.utc(2026, 12, 1);
+      final last = DateTime.utc(2026, 12, 5);
+      await chooseRange(tester, first, last);
+      await tester.ensureVisible(key('meal-plan-slot-dinner'));
+      await tester.tap(key('meal-plan-slot-dinner'));
+      await tester.pumpAndSettle();
+      final l = tester.element(generate).l10n;
+      await submitPreview(tester);
+      final edit = find.descendant(
+        of: find.byKey(ValueKey(last)),
+        matching: find.text(l.mealPlanEditMeals),
+      );
+      await tester.scrollUntilVisible(edit, 160);
+      await tester.pumpAndSettle();
+      expect(find.text(l.mealPlanMissingMeals(l.mealPlanLunch)), findsWidgets);
+      expect(find.textContaining('untrusted'), findsNothing);
+      expect(adapter.requests, hasLength(5));
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      expect(key('meal-plan-slot-lunch').hitTestable(), findsOneWidget);
+      await tester.tap(key('meal-plan-slot-lunch'));
+      await tester.pumpAndSettle();
+      await submitPreview(tester);
+      expect(adapter.requests, hasLength(10));
+      for (final (i, request) in adapter.requests.skip(5).indexed) {
+        expect(
+          request.data['planned_date'],
+          adapter.requests[i].data['planned_date'],
+        );
+        expect(request.data['meal_types'], ['breakfast']);
+      }
+    },
+  );
 
   testWidgets('a date range includes at most five calendar days', (
     tester,
